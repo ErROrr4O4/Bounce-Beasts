@@ -6,7 +6,7 @@
 script = ExtResource("1_ud")
 id = &"lucky_streak"
 display_name = "Lucky Streak"
-description = "Each monster {creature} hits adds 10% more glow."
+description = "Each monster {creature} hits adds 15% more glow."
 modifier = &"glimbun.per_hit"
-amount = 0.1
+amount = 0.15
 creature = &"glimbun"

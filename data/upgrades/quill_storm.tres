@@ -6,7 +6,7 @@
 script = ExtResource("1_ud")
 id = &"quill_storm"
 display_name = "Quill Storm"
-description = "{creature} fires 2 more quills."
+description = "{creature} fires 4 more quills."
 modifier = &"thornhog.count"
-amount = 2.0
+amount = 4.0
 creature = &"thornhog"

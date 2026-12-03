@@ -6,7 +6,7 @@
 script = ExtResource("1_ud")
 id = &"heavier_paws"
 display_name = "Heavier Paws"
-description = "{creature} knocks monsters back 10 px further."
+description = "{creature} knocks monsters back 16 px further."
 modifier = &"pebblepup.knockback"
-amount = 10.0
+amount = 16.0
 creature = &"pebblepup"

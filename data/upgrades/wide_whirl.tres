@@ -6,7 +6,7 @@
 script = ExtResource("1_ud")
 id = &"wide_whirl"
 display_name = "Wide Whirl"
-description = "{creature}'s whirl pulls from 16 px further."
+description = "{creature}'s whirl pulls from 24 px further."
 modifier = &"cometail.radius"
-amount = 16.0
+amount = 24.0
 creature = &"cometail"
