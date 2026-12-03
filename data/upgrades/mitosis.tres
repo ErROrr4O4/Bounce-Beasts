@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://systems/upgrade_data.gd" id="1_ud"]
+
+[resource]
+script = ExtResource("1_ud")
+id = &"mitosis"
+display_name = "Mitosis"
+description = "Jelly Slime splits into one more slime."
+modifier = &"split_count_bonus"
+amount = 1.0

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RunConfig" format=3]
+
+[ext_resource type="Script" path="res://systems/run_config.gd" id="1_rc"]
+[ext_resource type="Script" path="res://systems/floor_data.gd" id="1_fd"]
+[ext_resource type="Script" path="res://systems/upgrade_data.gd" id="1_ud"]
+[ext_resource type="Resource" path="res://data/floors/floor_1.tres" id="2_floor_1"]
+[ext_resource type="Resource" path="res://data/floors/floor_2.tres" id="3_floor_2"]
+[ext_resource type="Resource" path="res://data/floors/floor_3.tres" id="4_floor_3"]
+[ext_resource type="Resource" path="res://data/upgrades/sharp_claws.tres" id="5_sharp_claws"]
+[ext_resource type="Resource" path="res://data/upgrades/momentum.tres" id="6_momentum"]
+[ext_resource type="Resource" path="res://data/upgrades/springy.tres" id="7_springy"]
+[ext_resource type="Resource" path="res://data/upgrades/snack.tres" id="8_snack"]
+[ext_resource type="Resource" path="res://data/upgrades/thick_hide.tres" id="9_thick_hide"]
+[ext_resource type="Resource" path="res://data/upgrades/hotter_embers.tres" id="10_hotter_embers"]
+[ext_resource type="Resource" path="res://data/upgrades/wider_blast.tres" id="11_wider_blast"]
+[ext_resource type="Resource" path="res://data/upgrades/static_charge.tres" id="12_static_charge"]
+[ext_resource type="Resource" path="res://data/upgrades/mitosis.tres" id="13_mitosis"]
+[ext_resource type="Resource" path="res://data/upgrades/power_launch.tres" id="14_power_launch"]
+
+[resource]
+script = ExtResource("1_rc")
+floors = Array[ExtResource("1_fd")]([ExtResource("2_floor_1"), ExtResource("3_floor_2"), ExtResource("4_floor_3")])
+upgrade_pool = Array[ExtResource("1_ud")]([ExtResource("5_sharp_claws"), ExtResource("6_momentum"), ExtResource("7_springy"), ExtResource("8_snack"), ExtResource("9_thick_hide"), ExtResource("10_hotter_embers"), ExtResource("11_wider_blast"), ExtResource("12_static_charge"), ExtResource("13_mitosis"), ExtResource("14_power_launch")])

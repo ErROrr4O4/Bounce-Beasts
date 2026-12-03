@@ -25,6 +25,9 @@ jobs:
       - name: Run GDScript tests
         timeout-minutes: 5
         run: godot --headless --path . --script res://tests/test_runner.gd > test.log 2> test.err
+      - name: Bot plays 30 full runs
+        timeout-minutes: 5
+        run: godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 30 > bot.log 2> bot.err
       - name: Show test output
         if: always()
-        run: cat test.log test.err
+        run: cat test.log test.err; grep -E "BALANCE|Results" bot.log || true; cat bot.err || true

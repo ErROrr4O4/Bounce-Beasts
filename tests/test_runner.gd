@@ -12,6 +12,12 @@ const TESTS := [
 	"test_seeded_pulls_repeat",
 	"test_pity_state_round_trip",
 	"test_boot_scene_loads",
+	"test_run_config_valid",
+	"test_squad_rotation",
+	"test_damage_formula",
+	"test_upgrades_apply",
+	"test_upgrade_choices_distinct",
+	"test_run_scene_builds_floor",
 ]
 
 var passed := 0
@@ -22,7 +28,8 @@ var data: Node
 func _initialize() -> void:
 	data = load("res://systems/game_data.gd").new()
 	for t: String in TESTS:
-		if call(t) != true:
+		var ok: Variant = await call(t)
+		if ok != true:
 			failed += 1
 			push_error("FAIL %s: did not finish (runtime error?)" % t)
 	data.free()
@@ -149,4 +156,88 @@ func test_pity_state_round_trip() -> bool:
 func test_boot_scene_loads() -> bool:
 	var scene: PackedScene = load("res://scenes/boot/boot.tscn")
 	check(scene != null and scene.can_instantiate(), "boot scene loads")
+	return true
+
+
+func _new_run(seed_value := 5) -> RunState:
+	return RunState.new(load("res://data/run/run_config.tres"), data.creatures, seed_value)
+
+
+func test_run_config_valid() -> bool:
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	check(cfg.floors.size() >= 3, "run has at least 3 floors")
+	check(cfg.floors[-1].boss, "last floor is a boss")
+	check(cfg.upgrade_pool.size() >= cfg.upgrade_choices, "enough upgrades to offer a choice")
+	for id in cfg.squad:
+		check(data.creatures.has(id), "squad creature %s exists" % id)
+	var ids := {}
+	for u in cfg.upgrade_pool:
+		check(u.modifier != &"", "%s has a modifier" % u.id)
+		check(not ids.has(u.id), "upgrade id %s unique" % u.id)
+		ids[u.id] = true
+	return true
+
+
+func test_squad_rotation() -> bool:
+	var r := _new_run()
+	var first := r.next_creature()
+	check(r.upcoming(3).size() == 3, "upcoming shows 3")
+	r.shots_taken = r.squad.size()
+	check(r.next_creature() == first, "squad wraps around")
+	return true
+
+
+func test_damage_formula() -> bool:
+	var r := _new_run()
+	var c: CreatureData = data.creatures[&"ember_fox"]
+	var no_combo := r.compute_damage(c, 0)
+	check(no_combo == c.base_damage, "no combo = base damage")
+	check(r.compute_damage(c, 10) > no_combo, "combo raises damage")
+	check(r.compute_damage(c, 0, 0.1) >= 1, "damage is at least 1")
+	return true
+
+
+func test_upgrades_apply() -> bool:
+	var r := _new_run()
+	var by_id := {}
+	for u in r.config.upgrade_pool:
+		by_id[u.id] = u
+	r.damage_player(20)
+	var hp_before := r.hp
+	r.apply_upgrade(by_id[&"snack"])
+	check(r.hp == mini(r.max_hp, hp_before + 15), "snack heals 15")
+	var max_before := r.max_hp
+	r.apply_upgrade(by_id[&"thick_hide"])
+	check(r.max_hp == max_before + 10, "thick hide raises max hp")
+	var c: CreatureData = data.creatures[&"ember_fox"]
+	var dmg_before := r.compute_damage(c, 0)
+	r.apply_upgrade(by_id[&"sharp_claws"])
+	check(r.compute_damage(c, 0) == dmg_before + 1, "sharp claws adds 1 damage")
+	return true
+
+
+func test_upgrade_choices_distinct() -> bool:
+	var r := _new_run()
+	for i in 20:
+		var ids := {}
+		for u in r.roll_upgrade_choices():
+			ids[u.id] = true
+		check(ids.size() == r.config.upgrade_choices, "choices are distinct")
+	return true
+
+
+func test_run_scene_builds_floor() -> bool:
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 3
+	await process_frame
+	root.add_child(run)
+	check(run.enemies().size() == run.cfg.floors[0].enemy_count, "floor 1 spawns its enemies")
+	check(run.pegs().size() > 20, "floor 1 has pegs (%d)" % run.pegs().size())
+	var clear := true
+	for e in run.enemies():
+		for p in run.pegs():
+			if p.position.distance_to(e.position) < e.radius + p.radius:
+				clear = false
+	check(clear, "no peg overlaps an enemy")
+	run.free()
 	return true
