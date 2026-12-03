@@ -5,7 +5,10 @@
 |---|---|---|---|
 | Coins (soft) | Everyday progress | Every run, daily quests | Creature level-ups, upgrade rerolls |
 | Pull Tickets | Gacha only | Runs (slow), daily login, pass, events, Gems | Banner pulls |
-| Shards (per creature) | Stars and traits | Duplicate pulls, shard shop | Star-ups (unlock on-hit traits) |
+| Shards (per creature) | Stars and traits; ★2/★4 gate evolution | Duplicate pulls (C5/R10/E20/L40), story (starters), event shops | Star-ups |
+| Wild Shards | Shards for any creature | Daily quests, boss clears, event shops, overflow past ★5 (50%) | Star-ups |
+| Sunseeds | Evolution (never sold) | Boss clears, first clears, daily quests | Form 2 and Form 3 |
+| Element Crystals | Skill levels (never sold) | Stages of that element's world, daily quests | Skill-ups |
 | Gems (premium) | Convenience and cosmetics | Purchase, monthly pass, small free drips | Tickets, cosmetics, pass |
 | Event tokens | One event only | Event runs | Event shop; leftovers convert to Coins at event end |
 

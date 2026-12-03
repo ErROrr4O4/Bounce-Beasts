@@ -62,7 +62,8 @@ PDF "Gacha Market Research and Game Concept".
 
 ## Reminders for Claude (tell the owner at the right time)
 - Style locked with the Emberkit hero (`STYLE.md`). Theme, squad relay and 3-form evolution are
-  decided (`docs/design/theme_and_evolution.md`); evolution UI and Sunseeds come with save in
+  decided (`docs/design/theme_and_evolution.md`); starters, rarities, levels, skills, stars,
+  shards and evolution costs in `docs/design/progression.md`; evolution UI and Sunseeds come with save in
   Phase 3. Warn the owner about the art budget (≈45 generations per 3-form line). PixelLab sound/music need Tier 2; sound is code-made
   for now (owner's choice), revisit before Phase 4 clips.
 - **Whenever a task lacks a good skill, tell the owner** and suggest one to add (they asked

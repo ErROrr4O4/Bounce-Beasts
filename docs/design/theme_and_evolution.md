@@ -36,7 +36,8 @@ Every creature is a **line of three forms**, each with its own name, art and pos
 - Form 2: more damage, slightly bigger body, its ability gets stronger.
 - Form 3: more again, plus its **relay link** (the bonus it gives or takes in the chain).
 
-**How you evolve: by playing, never only by paying** (gacha-economy rules 1, 4, 9):
+**How you evolve** (superseded in detail by `docs/design/progression.md`: evolution now also
+needs a star level from shards, with Wild Shards as the free path):
 - Creatures gain levels with Coins (earned every run). Form 2 needs level 10, Form 3 level 20.
 - Each evolution also costs **Sunseeds**, a new free currency that comes from healing worlds:
   boss clears, first clears and daily quests. Sunseeds are never sold for Gems, so the
