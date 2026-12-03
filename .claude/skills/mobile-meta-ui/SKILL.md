@@ -54,7 +54,7 @@ pixel, names or sounds**, even with a reference video open: take the pattern, no
 | Pushed screen (creature detail, odds, stage list) | stack | Pop to the screen below |
 | Popup (claim, confirm, level-up) | modal | Close it, same as its Close/OK button; a *claim* popup still grants the reward |
 | Stage select, pre-battle | stack | Pop (pre-battle → stage select → hub) |
-| Run (`scenes/run/`) | own | Pause menu / resume (built). Restart and Quit from the pause menu should confirm, since run progress is lost (not built yet) |
+| Run (`scenes/run/`) | own | Pause menu / resume (built). Restart and Quit from the pause menu confirm first (built); back on a confirm returns to the pause menu |
 | Results (win or loss) | stack root of the run | Back to stage select, same as its button; Retry is a separate one-tap button |
 | Pull animation | modal | Skip to the results; never cancels or re-rolls a pull |
 

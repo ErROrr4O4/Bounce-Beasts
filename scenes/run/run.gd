@@ -24,6 +24,7 @@ const C_UI := Color("1b2236")
 const C_UI_BORDER := Color("4a5f8a")
 const C_UI_TEXT := Color("dfe8f2")
 const C_UI_GOLD := Color("c9a04a")
+const C_DANGER := Color("d9534a")
 
 ## Bot mode plays by itself (used by tests and balance checks).
 @export var bot := false
@@ -78,6 +79,8 @@ var _overlay: Control
 var _pause_button: Button
 ## True while the pause menu is open (the tree is paused under it).
 var paused := false
+## True while a Restart/Quit confirm is open on top of the pause menu.
+var confirming := false
 var juice: Juice
 var sfx: Sfx
 
@@ -515,24 +518,57 @@ func pause() -> void:
 	queue_redraw()
 	get_tree().paused = true
 	_pause_button.visible = false
+	_show_pause_menu()
+
+
+func _show_pause_menu() -> void:
+	confirming = false
 	var box := _open_overlay("Paused")
 	var resume_b := _button("Resume", 56)
 	resume_b.pressed.connect(resume)
-	# Esc (or the gamepad's back) closes the menu again.
-	var esc := InputEventAction.new()
-	esc.action = &"ui_cancel"
-	resume_b.shortcut = Shortcut.new()
-	resume_b.shortcut.events = [esc]
+	_esc_presses(resume_b)
 	box.add_child(resume_b)
 	var restart := _button("Restart run", 44)
-	restart.pressed.connect(func() -> void:
-		_unpause_tree()
-		get_tree().reload_current_scene())
+	restart.pressed.connect(_confirm.bind("Restart this run?", "Restart", restart_run))
 	box.add_child(restart)
 	var quit := _button("Quit to menu", 44)
-	quit.pressed.connect(quit_to_menu)
+	quit.pressed.connect(_confirm.bind("Quit to the menu?", "Quit", quit_to_menu))
 	box.add_child(quit)
 	resume_b.grab_focus.call_deferred()
+
+
+## Restart and Quit throw the run away, so they ask first. Back, Esc or Cancel returns to the
+## pause menu; the safe choice has the focus.
+func _confirm(title: String, yes_text: String, on_yes: Callable) -> void:
+	confirming = true
+	var box := _open_overlay(title)
+	var note := Label.new()
+	note.text = "This run's progress will be lost."
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(note)
+	var cancel := _button("Cancel", 56)
+	cancel.pressed.connect(_show_pause_menu)
+	_esc_presses(cancel)
+	box.add_child(cancel)
+	var yes := _button(yes_text, 44)
+	yes.add_theme_stylebox_override("normal", _box_style(C_UI.lerp(C_DANGER, 0.25), C_DANGER))
+	yes.add_theme_stylebox_override("hover", _box_style(C_UI.lerp(C_DANGER, 0.4), C_DANGER.lightened(0.2)))
+	yes.pressed.connect(on_yes)
+	box.add_child(yes)
+	cancel.grab_focus.call_deferred()
+
+
+## Esc (or the gamepad's back) presses this button.
+func _esc_presses(b: Button) -> void:
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	b.shortcut = Shortcut.new()
+	b.shortcut.events = [esc]
+
+
+func restart_run() -> void:
+	_unpause_tree()
+	get_tree().reload_current_scene()
 
 
 func resume() -> void:
@@ -559,9 +595,11 @@ func _notification(what: int) -> void:
 		# Phone call, app switch, browser tab hidden: stop the run under the player's thumb.
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
 			pause()
-		# Android back: pause, and back again resumes.
+		# Android back: pause; back again resumes, or leaves a confirm for the pause menu.
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if paused:
+			if confirming:
+				_show_pause_menu()
+			elif paused:
 				resume()
 			else:
 				pause()
