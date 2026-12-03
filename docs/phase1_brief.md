@@ -1,7 +1,7 @@
 # Phase 1 brief: greybox
 
-QUESTION:   Is aiming and launching creatures through a peg board, with on-hit abilities
-            chaining off each other, fun with zero art? (yes/no)
+QUESTION:   Is launching creatures up at marching monsters, bouncing off walls and monsters
+            with abilities chaining, fun with zero art? (yes/no)
 CORE VERB:  Drag to aim, release to launch a creature, watch it bounce.
 THROWAWAY:  No. The run code is kept for Phase 2, so every tuning number lives in
             data/run/, data/floors/ and data/upgrades/ and can be retuned without code.
@@ -11,16 +11,19 @@ KEEP IF:    Uncoached players launch within ~30 s without explanation, and at le
 KILL IF:    The bounce only feels good once explained, or players stop after one run and
             don't come back, or it needs art to be fun.
 RETUNE IF:  One value is clearly off (launch too slow, enemies too tanky, runs too long):
-            change one number in data/, play again.
+            change one number in data/, play again## What is in the greybox (rebuilt to the owner's concept art)
+- World 1, Sunny Meadow: grass floor. Monsters march down in real time; 5 waves, the last
+  with a boss. A monster that crosses the dashed red line costs HP.
+- Squad panel on the left: tap a ready creature, drag anywhere to aim (or pull back below
+  the launcher), release to launch. It flies straight, bounces off walls and monsters, and
+  returns to its slot when it comes back down.
+- Every bounce of one launch raises its combo, which multiplies its damage.
+- Ember Fox sets monsters on fire; a burning monster that dies spreads the fire.
+- Jelly Slime splits into two on its first monster hit.
+- Bolt Beetle zaps the nearest monster every time it bounces off a wall.
+- Pick 1 of 3 upgrades between waves. Win after the boss wave, lose at 0 HP.
 
-## What is in the greybox
-- 3 creatures (Ember Fox, Jelly Slime, Bolt Beetle) launched in rotation.
-- Ember Fox ignites the pegs it touches; a burning peg explodes when hit again.
-- Jelly Slime splits into two on its first enemy hit.
-- Bolt Beetle zaps the nearest enemy every time it hits a peg.
-- Every peg hit in a shot raises the combo, which multiplies damage.
-- Surviving enemies hit back after each shot. 3 floors, the last one a boss. Pick 1 of 3
-  upgrades between floors. Win after floor 3, lose at 0 HP.
+.
 
 ## Playtest script (for the owner)
 1. Hand the phone over with the game open. Say only "try this". Don't explain controls.
