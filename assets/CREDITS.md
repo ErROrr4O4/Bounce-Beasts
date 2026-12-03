@@ -10,4 +10,4 @@
 | `sprites/creatures/jelly_slime.png`, `bolt_beetle.png` | PixelLab `create_image_pro_from_style` with the fox as style (jobs 13284553 #12, d37cdcac #1), 2026-12-03 | PixelLab ToS: generated output owned by the subscriber | Dewdrop and Sparkbug, owner's picks |
 | `sprites/creatures/{jelly_slime,bolt_beetle}_ready.png`, `*_anim_*.png` | PixelLab `edit_image_pro_flash` and `animate_image`, 2026-12-03 | PixelLab ToS: generated output owned by the subscriber | Dewdrop and Sparkbug pose sets |
 | `sprites/monsters/{gloomlet,murkbat,shadebeetle,gloom_king}*.png` | PixelLab `create_image_pro_from_style` (jobs a060a74d #1, 3bb9dc90 #11, fb7f1de9 #6, a0c3287a #3) and `animate_image`, 2026-12-03 | PixelLab ToS: generated output owned by the subscriber | Gloom monsters and boss with idle and hit poses |
-
+| `fx/gloom-poof.png`, `fx/gloom-poof-boss.png` | Rendered with pixelfx (github.com/patch-gg/pixelfx, commit 5294518) from `tools/fx/*.js`, adapted from its `spawn/poof` | MIT, Copyright (c) 2026 Patch and Hugo Duprez | Gloom death poofs |

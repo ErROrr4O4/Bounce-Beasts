@@ -97,4 +97,9 @@
   Poses: idle (8 frames, 8 fps, loop, **made with the last frame pinned to the first**, or
   the loop drifts and snaps) and hit (4+1 frames, 16 fps). Monsters draw at 1:1 with their feet
   on a flat shadow; the body is about as wide as the collision circle (wings may stick out).
+- **Effects (pixelfx):** baked sprite sheets in `assets/fx/`, data in `data/fx/*.tres` (`FxData`),
+  played by `FxSprite` at their pivot. Sources and steps in `tools/fx/README.md`. Effects use the
+  same pixel scale as sprites: make a bigger effect with a `scale` option on a bigger canvas,
+  never by scaling the sheet. Gloom colours: `#1e1430 #3b2a5c #5e4590 #8f73c0 #d6c8f4`, light
+  is gold `#ffd84a #fff3a6`. Top-down: avoid effects whose particles fall to a side-view floor.
 

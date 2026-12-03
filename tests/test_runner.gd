@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_fx_sheets",
 	"test_monster_art",
 	"test_creatures_load",
 	"test_banners_valid",
@@ -359,6 +360,26 @@ func test_pose_animations() -> bool:
 	var bare := CreatureData.new()
 	check(not bare.has_anim(&"idle") and bare.anim_frame(&"idle", 0.0) == bare.icon(), "missing pose falls back")
 	check(data.creatures[&"jelly_slime"].art(3) == data.creatures[&"jelly_slime"], "a form without art falls back to form 1")
+	return true
+
+
+## Effect sheets match their data (every frame inside the texture, the last frame not empty-
+## sized), every monster has a death effect, and an FxSprite frees itself when it ends.
+func test_fx_sheets() -> bool:
+	for path in ["res://data/fx/gloom_poof.tres", "res://data/fx/gloom_poof_boss.tres"]:
+		var fx: FxData = load(path)
+		check(fx != null and fx.sheet != null, "%s loads" % path)
+		var size := Vector2(fx.sheet.get_size())
+		var last := fx.region(fx.frames - 1)
+		check(last.end.x <= size.x and last.end.y <= size.y, "%s frames fit the sheet" % path)
+		check(fx.pivot.x <= fx.frame_size.x and fx.pivot.y <= fx.frame_size.y, "%s pivot inside a frame" % path)
+	for f in DirAccess.get_files_at("res://data/monsters"):
+		if f.ends_with(".tres"):
+			var m: MonsterData = load("res://data/monsters/" + f)
+			check(m.death_fx != null, "%s has a death effect" % m.display_name)
+	var s := FxSprite.spawn(root, load("res://data/fx/gloom_poof.tres"), Vector2.ZERO)
+	s._process(s.fx.length() + 0.01)
+	check(s.is_queued_for_deletion(), "an effect frees itself when it ends")
 	return true
 
 

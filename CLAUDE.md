@@ -54,8 +54,8 @@ PDF "Gacha Market Research and Game Concept".
   sparks, squash), code-made SFX (`tools/make_sfx.py`), Emberkit hero approved and style LOCKED, ready pose + flight spin,
   automatic launch order, idle "alive" animation (breathing, hops, hover, blinks), PixelLab pose
   animations (idle/ready/hit/cheer/ability, recipe in `STYLE.md`), Gloom monsters (3 + Gloom King
-  boss, `data/monsters/`). Still to do:
-  8 creatures, 1 biome, particles via pixelfx. Gate: a 15-s clip looks good muted.
+  boss, `data/monsters/`), Gloom death poofs via pixelfx (`data/fx/`, `tools/fx/`). Still to do:
+  8 creatures, 1 biome, more pixelfx (ability effects). Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
 - **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.

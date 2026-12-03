@@ -178,6 +178,9 @@ func _on_monster_died(m: Enemy) -> void:
 	state.stats.kills += 1
 	var f := cfg.feel
 	juice.sparks(m.position, f.kill_sparks, Color(1, 0.6, 0.2))
+	var look := m.art as MonsterData
+	if look and look.death_fx and not bot:
+		FxSprite.spawn(_fx, look.death_fx, m.position + Vector2(0, m.radius * 0.9))
 	juice.add_trauma(f.boss_kill_trauma if m.is_boss else f.kill_trauma)
 	sfx.play(&"boss_kill" if m.is_boss else &"kill")
 	if not juice.is_stopped() and not bot:
