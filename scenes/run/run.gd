@@ -26,6 +26,12 @@ const C_UI_TEXT := Color("dfe8f2")
 
 ## Bot mode plays by itself (used by tests and balance checks).
 @export var bot := false
+## With bot: the bot plays with every effect, sound and hit-stop on (for recording clips).
+@export var showcase := false
+## Start at this wave (0 = first); for clips and checks of later waves.
+@export var start_wave := 0
+## Bot runs without showcase skip effects, sound and hit-stop.
+var quiet := false
 @export var run_seed := 0
 
 var cfg: RunConfig
@@ -101,10 +107,12 @@ func _ready() -> void:
 	juice.make_current()
 	sfx = Sfx.new()
 	sfx.setup(cfg.feel)
-	sfx.muted = bot
+	quiet = bot and not showcase
+	sfx.muted = quiet
 	add_child(sfx)
 	_build_walls()
 	_build_hud()
+	state.wave_index = clampi(start_wave, 0, cfg.waves.size() - 1)
 	_start_wave()
 
 
@@ -180,11 +188,11 @@ func _on_monster_died(m: Enemy) -> void:
 	var f := cfg.feel
 	juice.sparks(m.position, f.kill_sparks, Color(1, 0.6, 0.2))
 	var look := m.art as MonsterData
-	if look and look.death_fx and not bot:
+	if look and look.death_fx and not quiet:
 		FxSprite.spawn(_fx, look.death_fx, m.position + Vector2(0, m.radius * 0.9))
 	juice.add_trauma(f.boss_kill_trauma if m.is_boss else f.kill_trauma)
 	sfx.play(&"boss_kill" if m.is_boss else &"kill")
-	if not juice.is_stopped() and not bot:
+	if not juice.is_stopped() and not quiet:
 		juice.hit_stop(f.boss_kill_stop if m.is_boss else f.kill_stop)
 	if m.burn_left > 0.0:  # is_burning() is false once dead
 		_spread_fire(m)
@@ -360,7 +368,7 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 		if target:
 			state.stats.zaps += 1
 			Fx.line(_fx, ball.position, target.position, Color(1, 0.95, 0.45))
-			if cfg.zap_fx and not bot:
+			if cfg.zap_fx and not quiet:
 				FxSprite.spawn(_fx, cfg.zap_fx, target.position)
 			sfx.play(&"zap")
 			_damage(target, cfg.zap_damage + int(state.mod(&"zap_damage_bonus")), 0)
@@ -374,7 +382,7 @@ func _on_burn_tick(m: Enemy) -> void:
 
 func _spread_fire(from: Enemy) -> void:
 	var r := cfg.burn_spread_radius * (1.0 + state.mod(&"burn_spread_bonus"))
-	if cfg.spread_fx and not bot:
+	if cfg.spread_fx and not quiet:
 		FxSprite.spawn(_fx, cfg.spread_fx, from.position)
 	else:
 		Fx.ring(_fx, from.position, r, Color(1, 0.5, 0.15), 0.3)
@@ -394,7 +402,7 @@ func _split(ball: CreatureBall) -> void:
 	for i in n:
 		var angle := 0.5 * (1.0 if i % 2 == 0 else -1.0) * (1 + i / 2)
 		_spawn_ball(ball.creature, ball.position, ball.velocity.rotated(angle), cfg.split_scale, true)
-	if cfg.split_fx and not bot:
+	if cfg.split_fx and not quiet:
 		FxSprite.spawn(_fx, cfg.split_fx, ball.position)
 	else:
 		Fx.ring(_fx, ball.position, 18.0, ball.creature.placeholder_color, 0.2)
