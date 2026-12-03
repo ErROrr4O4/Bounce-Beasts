@@ -11,7 +11,7 @@ const ABILITY_STATS := {
 	&"burn": ["burns", "spreads"], &"wall_zap": ["zaps"], &"split": ["splits"],
 	&"knockback": ["knockbacks"], &"tailwind": [], &"lucky_glow": ["glows"],
 	&"quill_burst": ["quills"], &"lamp_flash": ["flashes"], &"phase_pounce": ["pierces"],
-	&"bubble_pop": ["bubbles"], &"star_whirl": ["whirls"],
+	&"bubble_pop": ["bubbles"], &"star_whirl": ["whirls"], &"string_of_lights": ["strings"],
 }
 const MAX_FRAMES_PER_RUN := 60 * 60 * 15  # 15 simulated minutes
 
@@ -71,7 +71,7 @@ func _report() -> void:
 	var floors := {}
 	var sum := {"shots": 0.0, "time_s": 0.0, "best_combo": 0.0, "damage": 0.0, "burns": 0.0,
 			"spreads": 0.0, "zaps": 0.0, "splits": 0.0, "leaks": 0.0, "knockbacks": 0.0, "glows": 0.0,
-			"quills": 0.0, "flashes": 0.0, "pierces": 0.0, "bubbles": 0.0, "whirls": 0.0}
+			"quills": 0.0, "flashes": 0.0, "pierces": 0.0, "bubbles": 0.0, "whirls": 0.0, "strings": 0.0}
 	for r in results:
 		wins += 1 if r.won else 0
 		floors[r.wave] = floors.get(r.wave, 0) + 1

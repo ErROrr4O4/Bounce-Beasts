@@ -29,6 +29,8 @@ var just_pierced := false
 var boost := 1.0
 var quills_fired := 0
 var whirl_done := false
+## Twinkledeer's String of Lights: monsters hit this launch, in order (zapped when it comes home).
+var strung: Array[Enemy] = []
 ## Bubbles (Budhop): drawn as a bubble, pop when max_life runs out (0 = no limit).
 var is_bubble := false
 var max_life := 0.0
@@ -178,6 +180,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_draw_light_string()
 	# Shadow, body, outline, initial.
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
 	if is_bubble:
@@ -206,3 +209,25 @@ func _draw() -> void:
 		var fs := int(radius * 1.1)
 		draw_string(ThemeDB.fallback_font, Vector2(-fs * 0.3, fs * 0.35),
 				creature.display_name.left(1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.08, 0.06, 0.1))
+
+
+const BULB_COLORS := [Color(1, 0.3, 0.3), Color(0.4, 1, 0.45), Color(1, 0.85, 0.3), Color(0.45, 0.7, 1)]
+
+## A wire from the ball through every strung monster, with coloured bulbs along it.
+func _draw_light_string() -> void:
+	var pts := PackedVector2Array([Vector2.ZERO])
+	for i in range(strung.size() - 1, -1, -1):
+		if is_instance_valid(strung[i]) and not strung[i].dead:
+			pts.append(to_local(strung[i].global_position))
+	if pts.size() < 2:
+		return
+	draw_polyline(pts, Color(0.1, 0.12, 0.1, 0.9), 1.5)
+	var n := 0
+	for i in pts.size() - 1:
+		var seg := pts[i + 1] - pts[i]
+		var steps := maxi(1, int(seg.length() / 14.0))
+		for k in steps:
+			var p := pts[i] + seg * (float(k) + 0.5) / steps
+			var on := fmod(_life * 4.0 + n * 0.5, 2.0) < 1.4
+			draw_circle(p, 2.0, BULB_COLORS[n % BULB_COLORS.size()] if on else Color(0.3, 0.3, 0.3))
+			n += 1

@@ -375,6 +375,8 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 func _on_ball_returned(b: CreatureBall) -> void:
 	if b.is_bubble:
 		_bubble_pop(b)
+	if not b.strung.is_empty():
+		_string_flash(b)
 	if b.is_split_child or not b.has_meta("slot"):
 		return
 	var i: int = b.get_meta("slot")
@@ -473,6 +475,9 @@ func _batch2_on_hit(ball: CreatureBall, m: Enemy) -> void:
 				_vortices.add_child(Vortex.make(m.position, state.ability(c, "radius"), state.ability(c, "pull_speed"),
 						state.ability(c, "duration")))
 				sfx.play(&"chime")
+		&"string_of_lights":
+			if not ball.strung.has(m) and ball.strung.size() < int(state.ability(c, "max_links")):
+				ball.strung.append(m)
 
 
 ## Bounce-count abilities (wall or monster): Thornhog's quills on its Nth bounce.
@@ -496,6 +501,19 @@ func _fire_quills(pos: Vector2, c: CreatureData, scale_factor: float) -> void:
 		var dir := Vector2.RIGHT.rotated(TAU * (i + 0.5) / n)
 		_quills.add_child(Quill.make(pos, dir * state.ability(c, "speed"), dmg))
 	sfx.play(&"wall", 0.3)
+
+
+## Twinkledeer comes home: the light string flashes and zaps every monster still on it.
+func _string_flash(ball: CreatureBall) -> void:
+	var c := ball.creature
+	var dmg := maxi(1, roundi(state.compute_damage(c, 0, ball.damage_scale) * state.ability(c, "share")))
+	state.stats.strings += 1
+	sfx.play(&"chime", 0.1)
+	for m in ball.strung:
+		if is_instance_valid(m) and not m.dead:
+			Fx.ring(_fx, m.position, m.radius + 6.0, Color(1, 0.9, 0.45), 0.25)
+			_damage(m, dmg, 0, Color(1, 0.9, 0.45))
+	ball.strung.clear()
 
 
 func _lamp_flash(ball: CreatureBall) -> void:

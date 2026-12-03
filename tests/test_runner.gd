@@ -36,6 +36,8 @@ const TESTS := [
 	"test_batch2_abilities",
 	"test_chosen_squad",
 	"test_control_limit",
+	"test_limited_events",
+	"test_string_of_lights",
 ]
 
 ## Every ability the run implements and the ability_params keys it reads.
@@ -49,6 +51,7 @@ const ABILITY_PARAMS := {
 	&"phase_pounce": ["pierce", "weak_time", "weak_mult"],
 	&"bubble_pop": ["every", "bubble_scale", "bubble_life", "bubble_damage", "pop_radius", "pop_damage"],
 	&"star_whirl": ["radius", "pull_speed", "duration", "squad_speed_aura"],
+	&"string_of_lights": ["share", "max_links"],
 }
 
 var passed := 0
@@ -717,6 +720,80 @@ func test_evolution_forms() -> bool:
 
 ## A run with the given squad and one monster parked at pos (marching stopped by a long stun
 ## only where a test wants it).
+## Every limited event follows the recipe in docs/design/limited_events.md: its creature is only
+## in its own banner, hard pity always gives it, and the free path fits inside the event.
+func test_limited_events() -> bool:
+	check(not data.events.is_empty(), "at least one limited event in data/events")
+	var standard: BannerData = data.banners[&"standard"]
+	for c: CreatureData in data.creatures.values():
+		if c.event_id != &"":
+			check(data.events.has(c.event_id), "%s belongs to a known event" % c.id)
+			for r: Array in data.pool_by_rarity(standard).values():
+				check(not r.has(c), "limited %s is not in the standard summon" % c.id)
+			for r: Array in data.pool_by_rarity().values():
+				check(not r.has(c), "limited %s is not in the default pool" % c.id)
+	for ev: EventData in data.events.values():
+		var c: CreatureData = data.creatures.get(ev.creature)
+		check(c != null and c.event_id == ev.id, "%s creature %s is marked with the event" % [ev.id, ev.creature])
+		check(c != null and c.rarity == CreatureData.Rarity.LEGENDARY, "%s creature has the Legendary budget" % ev.id)
+		var b := ev.banner
+		check(b != null and b.featured.size() == 1 and b.featured[0] == ev.creature, "%s banner features only its creature" % ev.id)
+		check(b.featured_chance == 1.0, "%s banner: every top result is the event creature" % ev.id)
+		check(data.banners.has(b.id), "%s banner is loaded" % ev.id)
+		check(ev.length_days() >= 14, "%s runs at least 2 weeks (%d days)" % [ev.id, ev.length_days()])
+		# Free path: a daily player can buy enough tickets for hard pity before the event ends.
+		check(ev.ticket_cap >= b.hard_pity, "%s ticket cap reaches hard pity" % ev.id)
+		check(ev.ticket_price * b.hard_pity <= ev.daily_tokens * ev.length_days(),
+				"%s: hard pity is affordable free in %d days" % [ev.id, ev.length_days()])
+		check(ev.coins_per_token > 0, "%s leftover tokens convert to Coins" % ev.id)
+		# The roll: every top result on this banner is the creature; hard pity always triggers.
+		var pool: Dictionary = data.pool_by_rarity(b)
+		var rng := RandomNumberGenerator.new()
+		for seed_value in 20:
+			rng.seed = seed_value
+			var st := Gacha.PityState.new()
+			var got: CreatureData = null
+			for i in b.hard_pity:
+				var p := Gacha.pull(b, pool, st, rng)
+				if p.rarity == CreatureData.Rarity.LEGENDARY:
+					got = p
+					break
+			check(got == c, "%s seed %d: the creature by hard pity" % [ev.id, seed_value])
+		rng.seed = 7
+		var st2 := Gacha.PityState.new()
+		var seen := false
+		for i in 3000:
+			seen = seen or Gacha.pull(standard, data.pool_by_rarity(standard), st2, rng).event_id != &""
+		check(not seen, "3000 standard pulls never give a limited creature")
+	return true
+
+
+## Twinkledeer strings every monster it hits (once each, up to max_links) and zaps them all
+## when it comes home.
+func test_string_of_lights() -> bool:
+	var run := await _ability_run([&"twinkledeer", &"jelly_slime", &"bolt_beetle"] as Array[StringName])
+	var c: CreatureData = data.creatures[&"twinkledeer"]
+	var b := _ball(run, c, Vector2(180, 500))
+	var a := _monster_at(run, Vector2(100, 200))
+	var d := _monster_at(run, Vector2(260, 200))
+	a.hp = 999
+	d.hp = 999
+	run._batch2_on_hit(b, a)
+	run._batch2_on_hit(b, d)
+	run._batch2_on_hit(b, a)
+	check(b.strung.size() == 2, "each monster is strung once (%d)" % b.strung.size())
+	run._on_ball_returned(b)
+	check(a.hp < 999 and d.hp < 999, "coming home zaps every strung monster")
+	check(b.strung.is_empty() and run.state.stats.strings == 1, "the string is used up")
+	var cap := int(c.param("max_links"))
+	for i in cap + 3:
+		var m := _monster_at(run, Vector2(40 + i * 25, 150))
+		run._batch2_on_hit(b, m)
+	check(b.strung.size() == cap, "the string holds at most %d monsters" % cap)
+	run.free()
+	return true
+
+
 func _ability_run(squad: Array[StringName]) -> Node:
 	var run: Node = load("res://scenes/run/run.tscn").instantiate()
 	run.run_seed = 11

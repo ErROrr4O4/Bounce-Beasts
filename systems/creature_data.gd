@@ -24,6 +24,9 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export var evolutions: Array[CreatureForm] = []
 ## Placeholder colour used for greybox shapes until art exists.
 @export var placeholder_color: Color = Color.WHITE
+## Limited event this creature belongs to (data/events/). Empty for normal creatures. A limited
+## creature is only in its own event banner, never in any other (docs/design/limited_events.md).
+@export var event_id: StringName = &""
 
 ## Name of form 1, 2 or 3 (clamped to the forms that exist).
 func form_name(form: int) -> String:

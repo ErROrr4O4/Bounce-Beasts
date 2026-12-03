@@ -4,12 +4,14 @@ extends Node
 
 const CREATURE_DIR := "res://data/creatures"
 const BANNER_DIR := "res://data/banners"
+const EVENT_DIR := "res://data/events"
 
 var creatures: Dictionary = {}  # StringName -> CreatureData
 ## Playtest only: when 1-3, every squad slot uses this evolution form (title screen button).
 ## 0 = use the run config. Replaced by saved forms in Phase 3.
 var preview_form := 0
 var banners: Dictionary = {}  # StringName -> BannerData
+var events: Dictionary = {}  # StringName -> EventData
 const WORLD_PATH := "res://data/stages/world_1.tres"
 ## The world shown on the Battle tab (one world until World 2 is built).
 var world: WorldData
@@ -63,16 +65,23 @@ func reload() -> void:
 	for res in _load_dir(BANNER_DIR):
 		if res is BannerData:
 			banners[res.id] = res
+	events.clear()
+	for res in _load_dir(EVENT_DIR):
+		if res is EventData:
+			events[res.id] = res
 
 
 func get_creature(id: StringName) -> CreatureData:
 	return creatures.get(id)
 
 
-## Creatures grouped by rarity, the shape Gacha.pull() expects.
-func pool_by_rarity() -> Dictionary:
+## Creatures grouped by rarity, the shape Gacha.pull() expects. Limited event creatures are
+## only in the pool of a banner that features them.
+func pool_by_rarity(banner: BannerData = null) -> Dictionary:
 	var pool := {}
 	for c: CreatureData in creatures.values():
+		if c.event_id != &"" and not (banner and banner.featured.has(c.id)):
+			continue
 		if not pool.has(c.rarity):
 			pool[c.rarity] = []
 		pool[c.rarity].append(c)
