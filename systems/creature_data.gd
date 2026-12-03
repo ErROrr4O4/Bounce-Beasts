@@ -17,19 +17,35 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export_multiline var description: String = ""
 ## Sprite sheet; empty until the Phase 2 art pass.
 @export var sprite: Texture2D
+## Ready-to-launch pose: shown at the launcher and spun in flight. Falls back to sprite.
+@export var ready_sprite: Texture2D
 ## Placeholder colour used for greybox shapes until art exists.
 @export var placeholder_color: Color = Color.WHITE
 
 var _icon: Texture2D
+var _ready_icon: Texture2D
 
 
 ## The sprite cropped to its drawn pixels (null when the creature has no art yet).
 func icon() -> Texture2D:
-	if sprite == null:
-		return null
 	if _icon == null:
-		var at := AtlasTexture.new()
-		at.atlas = sprite
-		at.region = Rect2(sprite.get_image().get_used_rect())
-		_icon = at
+		_icon = _crop(sprite)
 	return _icon
+
+
+## The ready pose cropped to its drawn pixels, or the plain icon when there is none.
+func ready_icon() -> Texture2D:
+	if ready_sprite == null:
+		return icon()
+	if _ready_icon == null:
+		_ready_icon = _crop(ready_sprite)
+	return _ready_icon
+
+
+static func _crop(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2(tex.get_image().get_used_rect())
+	return at

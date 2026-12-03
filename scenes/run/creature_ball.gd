@@ -27,6 +27,10 @@ var _age := 0.0
 var _flash := 0.0
 var _recalled := false
 var _done := false
+## Visual spin angle (clockwise) and art scale for split children.
+var _spin := 0.0
+var _spin_speed := 0.0
+var _art_scale := 1.0
 
 
 func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vector2) -> void:
@@ -36,6 +40,8 @@ func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vect
 	home = home_pos
 	timeout = cfg.shot_timeout
 	min_vertical = cfg.min_vertical
+	_spin_speed = TAU * cfg.feel.spin_turns_per_sec if cfg.feel else 0.0
+	_art_scale = r / cfg.creature_radius
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	var shape := CircleShape2D.new()
 	shape.radius = r
@@ -115,6 +121,7 @@ func _keep_angle() -> void:
 
 
 func _process(delta: float) -> void:
+	_spin = fmod(_spin + _spin_speed * delta, TAU)
 	if _flash > 0.0:
 		_flash -= delta
 	queue_redraw()
@@ -123,11 +130,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	# Shadow, body, outline, initial.
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
-	var tex := creature.icon() if creature else null
+	var tex := creature.ready_icon() if creature else null
 	if tex:
-		# Pixel art at 1x, centred on the body; flashes bright on a hit.
-		var at := (-tex.get_size() / 2.0).round()
-		draw_texture(tex, at, Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
+		# Ready pose spinning clockwise, centred on the body; flashes bright on a hit.
+		draw_set_transform(Vector2.ZERO, _spin, Vector2.ONE * _art_scale)
+		draw_texture(tex, (-tex.get_size() / 2.0).round(), Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
+		draw_set_transform(Vector2.ZERO)
 		return
 	var c := creature.placeholder_color if creature else Color.WHITE
 	draw_circle(Vector2.ZERO, radius, Color.WHITE if _flash > 0.0 else c)

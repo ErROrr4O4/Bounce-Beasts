@@ -10,7 +10,12 @@ enum Slot { READY, OUT, COOLDOWN }
 
 const CONFIG_PATH := "res://data/run/run_config.tres"
 const RUN_LOG := "user://runs.log"
-const PANEL_W := 52.0
+## Grass margin each side of the arena.
+const SIDE := 8.0
+## Squad slot button size; the squad row sits bottom right, opposite the HP bar.
+const SLOT := Vector2(36, 42)
+const SLOT_GAP := 4.0
+const BAR_W := 116.0
 const TOP_Y := 44.0
 const BOTTOM_UI := 70.0
 
@@ -68,7 +73,7 @@ func _ready() -> void:
 	biome = cfg.biome
 	state = RunState.new(cfg, GameData.creatures, run_seed)
 	view = get_viewport_rect().size
-	arena = Rect2(PANEL_W, TOP_Y, view.x - PANEL_W, view.y - TOP_Y - BOTTOM_UI)
+	arena = Rect2(SIDE, TOP_Y, view.x - SIDE * 2.0, view.y - TOP_Y - BOTTOM_UI)
 	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
 	defend_y = launcher.y - 34.0
 	RenderingServer.set_default_clear_color(biome.edge)
@@ -232,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if event.position.x > PANEL_W and selected >= 0 and slot_state[selected] == Slot.READY:
+			if selected >= 0 and slot_state[selected] == Slot.READY:
 				aiming = true
 				_update_aim(event.position)
 		elif aiming:
@@ -544,26 +549,28 @@ func _build_hud() -> void:
 	_wave_label.size = banner.size
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# Squad panel, left.
+	# Squad row, bottom right.
+	var n := state.squad.size()
 	var panel := Panel.new()
 	panel.add_theme_stylebox_override("panel", _box_style(Color(C_UI, 0.92), C_UI_BORDER))
-	panel.position = Vector2(2, TOP_Y)
-	panel.size = Vector2(PANEL_W - 4, 12 + state.squad.size() * 52)
+	panel.size = Vector2(n * SLOT.x + (n - 1) * SLOT_GAP + 8.0, SLOT.y + 8.0)
+	panel.position = Vector2(view.x - SIDE - panel.size.x, view.y - BOTTOM_UI + (BOTTOM_UI - panel.size.y) / 2.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(panel)
-	for i in state.squad.size():
+	for i in n:
 		var b := Button.new()
-		b.position = Vector2(6, TOP_Y + 6 + i * 52)
-		b.size = Vector2(PANEL_W - 12, 46)
+		b.position = panel.position + Vector2(4.0 + i * (SLOT.x + SLOT_GAP), 4.0)
+		b.size = SLOT
 		b.add_theme_font_size_override("font_size", 9)
 		b.pressed.connect(select_slot.bind(i))
 		_hud.add_child(b)
 		_slot_buttons.append(b)
-	# HP, bottom left of arena; wave progress, bottom.
-	var y := view.y - BOTTOM_UI + 8
+	# HP and wave progress, bottom left.
+	var y := view.y - BOTTOM_UI + 12
 	var hp_bg := ColorRect.new()
 	hp_bg.color = Color(0.2, 0.08, 0.1)
-	hp_bg.position = Vector2(PANEL_W + 8, y)
-	hp_bg.size = Vector2(110, 10)
+	hp_bg.position = Vector2(SIDE + 4, y)
+	hp_bg.size = Vector2(BAR_W, 10)
 	hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(hp_bg)
 	_hp_fill = ColorRect.new()
@@ -572,11 +579,11 @@ func _build_hud() -> void:
 	_hp_fill.size = hp_bg.size
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_hp_fill)
-	_hp_label = _label(Vector2(PANEL_W + 8, y + 11), 10)
+	_hp_label = _label(Vector2(SIDE + 4, y + 11), 10)
 	var bar_bg := Panel.new()
 	bar_bg.add_theme_stylebox_override("panel", _box_style(C_UI, C_UI_BORDER))
-	bar_bg.position = Vector2(arena.get_center().x - 80, view.y - 34)
-	bar_bg.size = Vector2(160, 12)
+	bar_bg.position = Vector2(SIDE + 4, y + 28)
+	bar_bg.size = Vector2(BAR_W, 12)
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(bar_bg)
 	_wave_fill = ColorRect.new()
@@ -585,9 +592,7 @@ func _build_hud() -> void:
 	_wave_fill.size = Vector2(0, 6)
 	_wave_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_wave_fill)
-	var cap := _label(Vector2(bar_bg.position.x - 20, view.y - 20), 10)
-	cap.size = Vector2(200, 14)
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var cap := _label(bar_bg.position + Vector2(0, 13), 10)
 	cap.text = "WAVE PROGRESS"
 	_combo_label = _label(Vector2(arena.position.x, view.y * 0.42), 26)
 	_combo_label.size = Vector2(arena.size.x, 40)
@@ -612,7 +617,7 @@ func _label(pos: Vector2, font_size: int, parent: Node = null) -> Label:
 func _refresh_hud() -> void:
 	if _hp_label == null:
 		return
-	_hp_fill.size.x = 110.0 * float(state.hp) / state.max_hp
+	_hp_fill.size.x = BAR_W * float(state.hp) / state.max_hp
 	_hp_label.text = "HP %d / %d" % [state.hp, state.max_hp]
 	_wave_label.text = "WAVE %d" % (state.wave_index + 1) if not state.current_wave().boss else "BOSS WAVE"
 	_refresh_wave_bar()
@@ -620,7 +625,7 @@ func _refresh_hud() -> void:
 
 func _refresh_wave_bar() -> void:
 	if _wave_fill:
-		_wave_fill.size.x = 154.0 * float(resolved) / maxi(1, _wave_total())
+		_wave_fill.size.x = (BAR_W - 6.0) * float(resolved) / maxi(1, _wave_total())
 
 
 func _refresh_slots() -> void:
@@ -635,7 +640,7 @@ func _refresh_slots() -> void:
 		b.icon = tex
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.text = "" if tex else (c.display_name.left(1) if ready else "...")
-		b.add_theme_font_size_override("font_size", 20 if ready else 12)
+		b.add_theme_font_size_override("font_size", 16 if ready else 12)
 		b.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.5)
 
 
@@ -733,9 +738,16 @@ func _draw() -> void:
 	if phase == Phase.PLAYING and selected >= 0 and slot_state[selected] == Slot.READY:
 		var c := state.squad[selected]
 		draw_circle(launcher + Vector2(0, 8), cfg.creature_radius * 0.9, Color(0, 0, 0, 0.3))
-		var tex := c.icon()
+		var tex := c.ready_icon()
 		if tex:
-			draw_texture(tex, (launcher - tex.get_size() / 2.0).round())
+			# Ready-to-pounce pose: gentle bob, crouches lower while the player aims.
+			var f := cfg.feel
+			var sq := f.aim_squash if aiming else Vector2.ONE
+			var bob := 0.0 if aiming else roundf(sin(run_time * f.ready_bob_speed) * f.ready_bob)
+			var feet := launcher + Vector2(0, tex.get_size().y / 2.0)
+			draw_set_transform(feet, 0.0, sq)
+			draw_texture(tex, Vector2(-tex.get_size().x / 2.0, -tex.get_size().y + bob).round())
+			draw_set_transform(Vector2.ZERO)
 		else:
 			draw_circle(launcher, cfg.creature_radius, c.placeholder_color)
 			draw_arc(launcher, cfg.creature_radius, 0.0, TAU, 20, Color(0.08, 0.06, 0.1), 1.5)
@@ -749,6 +761,6 @@ func _draw() -> void:
 				d += 10.0
 			draw_circle(aim_end, 3.0, Color(1, 0.9, 0.5))
 		else:
-			draw_string(ThemeDB.fallback_font, Vector2(arena.position.x, launcher.y + 26),
+			draw_string(ThemeDB.fallback_font, Vector2(arena.position.x, launcher.y + 36),
 					"drag to aim, release to launch", HORIZONTAL_ALIGNMENT_CENTER, arena.size.x, 10,
 					Color(1, 1, 1, 0.4))

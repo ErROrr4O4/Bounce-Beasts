@@ -27,6 +27,14 @@ extends Resource
 @export var hit_sparks: int = 5
 @export var kill_sparks: int = 12
 
+@export_group("Creature poses")
+## Clockwise turns per second while a creature flies.
+@export var spin_turns_per_sec: float = 2.0
+## Ready pose at the launcher: idle bob height (px) and speed, and squash while aiming.
+@export var ready_bob: float = 1.0
+@export var ready_bob_speed: float = 4.0
+@export var aim_squash: Vector2 = Vector2(1.12, 0.88)
+
 @export_group("Sound")
 @export var sfx_volume_db: float = -6.0
 @export var sfx_voices: int = 8

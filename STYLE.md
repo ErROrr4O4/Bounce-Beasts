@@ -56,5 +56,8 @@
   = concept-art fox crop + concept slot crop, prompt "cute chibi fire fox ... high top-down 3/4
   view facing the viewer, dark 1px outline, 2-3 tone shading lit from the top-left". The hero
   itself is a good reference image for the next creatures (`create_image_pro_from_style`).
-- **Still open:** the theme that sets the game apart from Clash of Critters / Ball x Pit; a
-  launch (curled/rolling) pose so creatures do not fly while sitting.
+- **Poses per creature:** `sprite` = sitting idle, front 3/4 (squad slot, collection);
+  `ready_sprite` = crouched ready-to-pounce, front-facing, compact and roughly symmetric
+  (shown at the launcher, then spun clockwise in flight, so it must read at any angle). Make it
+  with `edit_image_pro_flash` on the idle sprite (5 generations).
+- **Still open:** the theme that sets the game apart from Clash of Critters / Ball x Pit.

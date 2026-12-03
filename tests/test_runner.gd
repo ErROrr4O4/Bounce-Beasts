@@ -286,7 +286,8 @@ func test_creature_art_and_sfx() -> bool:
 	var fox: CreatureData = load("res://data/creatures/ember_fox.tres")
 	check(fox.sprite != null and fox.sprite.get_size() == Vector2(48, 48), "Ember Fox sprite is 48x48")
 	var ic := fox.icon()
-	check(ic != null and ic.get_size().x <= 40.0 and ic.get_size().y <= 40.0, "fox icon cropped to fit a squad slot")
+	check(ic != null and ic.get_size().x <= 34.0 and ic.get_size().y <= 40.0, "fox icon fits a squad slot")
+	check(fox.ready_icon() != null and fox.ready_icon() != ic, "fox has its own ready pose")
 	for n: StringName in Sfx.NAMES:
 		check(load("res://assets/audio/sfx/%s.wav" % n) is AudioStream, "sound %s loads" % n)
 	return true
