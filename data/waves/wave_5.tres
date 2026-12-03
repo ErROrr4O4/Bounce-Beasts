@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="WaveData" format=3]
 
 [ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
+[ext_resource type="Resource" path="res://data/monsters/murkbat.tres" id="2_mon"]
+[ext_resource type="Resource" path="res://data/monsters/gloom_king.tres" id="3_boss"]
 
 [resource]
 script = ExtResource("1_wd")
@@ -14,3 +16,5 @@ boss = true
 boss_hp = 450
 boss_attack = 20
 boss_speed = 8.0
+monster = ExtResource("2_mon")
+boss_monster = ExtResource("3_boss")

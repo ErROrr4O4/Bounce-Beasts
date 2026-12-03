@@ -14,9 +14,13 @@ extends Resource
 @export var monster_radius: float = 13.0
 ## Side-to-side flutter, in pixels.
 @export var wobble: float = 10.0
+## How the wave's monsters look (null = placeholder drawing).
+@export var monster: MonsterData
 ## A boss wave spawns one big monster after the normal ones.
 @export var boss: bool = false
 @export var boss_hp: int = 120
 @export var boss_attack: int = 15
 @export var boss_speed: float = 9.0
 @export var boss_radius: float = 30.0
+## How the boss looks (null = placeholder drawing).
+@export var boss_monster: MonsterData

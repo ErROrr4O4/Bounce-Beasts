@@ -158,6 +158,7 @@ func _spawn_monster(boss: bool) -> void:
 	m.min_x = arena.position.x
 	m.max_x = arena.end.x
 	m.anim = cfg.feel
+	m.art = w.boss_monster if boss else w.monster
 	m.died.connect(_on_monster_died)
 	m.reached_line.connect(_on_monster_reached)
 	m.burn_ticked.connect(_on_burn_tick)

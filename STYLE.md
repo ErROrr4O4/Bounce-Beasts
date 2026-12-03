@@ -89,3 +89,12 @@
   form 2 about 36×44, form 3 fills the 48×48 canvas. The element accent grows with each form
   (fox: tip flame → whole tail on fire → three flaming tails and a sun crest). Each form gets
   its own pose set.
+- **Gloom monsters (World 1, 2026-12-03):** Gloomlet (goo blob), Murkbat, Shadebeetle and the
+  Gloom King boss in `assets/sprites/monsters/`, data in `data/monsters/*.tres` (`MonsterData`),
+  picked per wave in `data/waves/` (`monster`, `boss_monster`). Made with
+  `create_image_pro_from_style` with the fox and Dewdrop stills as style (48 px, 25 candidates);
+  the boss used the fox padded onto a 96 px canvas so the pixel scale matches (4 candidates).
+  Poses: idle (8 frames, 8 fps, loop, **made with the last frame pinned to the first**, or
+  the loop drifts and snaps) and hit (4+1 frames, 16 fps). Monsters draw at 1:1 with their feet
+  on a flat shadow; the body is about as wide as the collision circle (wings may stick out).
+

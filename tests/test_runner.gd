@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_monster_art",
 	"test_creatures_load",
 	"test_banners_valid",
 	"test_soft_pity_curve",
@@ -358,6 +359,25 @@ func test_pose_animations() -> bool:
 	var bare := CreatureData.new()
 	check(not bare.has_anim(&"idle") and bare.anim_frame(&"idle", 0.0) == bare.icon(), "missing pose falls back")
 	check(data.creatures[&"jelly_slime"].art(3) == data.creatures[&"jelly_slime"], "a form without art falls back to form 1")
+	return true
+
+
+## Every wave names an animated Gloom monster (idle loop, hit flinch), the boss wave a boss, and
+## each body is about as wide as its collision circle so hits look right (wings may stick out).
+func test_monster_art() -> bool:
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	for w in cfg.waves:
+		var list: Array[MonsterData] = [w.monster]
+		if w.boss:
+			list.append(w.boss_monster)
+		for m in list:
+			check(m != null and m.sprite != null, "%s has monster art" % w.display_name)
+			if m == null:
+				continue
+			check(m.has_anim(&"idle") and m.has_anim(&"hit"), "%s has idle and hit poses" % m.display_name)
+			var r := w.boss_radius if m == w.boss_monster else w.monster_radius
+			var width := m.anim_frame(&"idle", 0.0).get_size().x
+			check(width >= r * 1.5 and width <= r * 4.0, "%s (%d px) fits radius %d" % [m.display_name, width, r])
 	return true
 
 

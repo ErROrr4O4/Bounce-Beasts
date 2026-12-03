@@ -30,6 +30,9 @@ var _pop: Tween
 var squash := Vector2.ONE
 ## Idle animation tuning (hover, breathing, blink); set by the run.
 var anim: FeelConfig
+## Sprite and poses (idle loop, hit flinch); null draws the placeholder.
+var art: CreatureArt
+var _since_hit := 99.0
 
 
 func setup(health: int, atk: int, r: float, spd: float, wob: float, boss: bool, line_y: float,
@@ -70,6 +73,7 @@ func take_damage(amount: int) -> bool:
 		return false
 	hp = maxi(0, hp - amount)
 	_flash = 0.1
+	_since_hit = 0.0
 	if hp > 0:
 		_squash()
 	if hp == 0:
@@ -123,6 +127,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
+	_since_hit += delta
 	queue_redraw()
 
 
@@ -137,12 +142,48 @@ func _draw() -> void:
 	if anim and not dead:
 		hover = roundf(sin(_t * anim.monster_hover_speed + _phase) * anim.monster_hover) - anim.monster_hover
 		var b := sin(_t * anim.breathe_speed + _phase) * anim.breathe
-		breath = Vector2(1.0 - b * 0.5, 1.0 + b)
+		# Animated sprites breathe on their own; only stills and the placeholder need it.
+		if not (art and art.has_anim(&"idle")):
+			breath = Vector2(1.0 - b * 0.5, 1.0 + b)
 		var every := anim.blink_every * (0.8 + 0.4 * fposmod(_phase, 1.0))
 		blink = fposmod(_t + _phase, every) < anim.blink_time
-	draw_set_transform(Vector2.ZERO, 0.0, squash)
-	draw_circle(Vector2(0, radius * 0.9), radius * 0.7 * (1.0 + hover * 0.03), Color(0, 0, 0, 0.3))
+	# A flat ellipse under the feet: shrinks a little as the body hovers up.
+	draw_set_transform(Vector2(0, radius * 0.9), 0.0, squash * Vector2(1.0, 0.35))
+	draw_circle(Vector2.ZERO, radius * 0.8 * (1.0 + hover * 0.03), Color(0, 0, 0, 0.25))
 	draw_set_transform(Vector2(0, hover), 0.0, squash * breath)
+	if art and art.sprite:
+		_draw_art()
+	else:
+		_draw_placeholder(body, blink)
+	if is_burning():
+		var f := 0.6 + 0.4 * sin(_t * 20.0)
+		draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 20, Color(1, 0.55, 0.15, f), 2.0)
+		draw_circle(Vector2(0, -radius - 2), 2.5 * f + 1.0, Color(1, 0.7, 0.2, f))
+	# HP bar (does not hover).
+	draw_set_transform(Vector2.ZERO, 0.0, squash)
+	if hp < max_hp:
+		var w := radius * 2.0
+		var y := radius + 3.0
+		draw_rect(Rect2(-w / 2, y, w, 3), Color(0.08, 0.05, 0.1))
+		draw_rect(Rect2(-w / 2, y, w * float(hp) / max_hp, 3), Color(0.95, 0.35, 0.35))
+	if is_boss:
+		draw_string(ThemeDB.fallback_font, Vector2(-radius, -radius - 6), str(hp), HORIZONTAL_ALIGNMENT_CENTER,
+				radius * 2.0, 11, Color.WHITE)
+
+
+## Sprite drawn with its feet on the shadow; the hit pose plays after a hit, idle otherwise.
+func _draw_art() -> void:
+	var hit := _since_hit < art.anim_length(&"hit")
+	var tex := art.anim_frame(&"hit", _since_hit) if hit else art.anim_frame(&"idle", _t + _phase)
+	if tex == null:
+		return
+	var size := tex.get_size()
+	var at := Vector2(-size.x / 2.0, radius * 0.9 + 1.0 - size.y).round()
+	draw_texture(tex, at, Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
+
+
+## Greybox look: a circle with flapping wings (regular monsters) and glowing eyes.
+func _draw_placeholder(body: Color, blink: bool) -> void:
 	if not is_boss:
 		# Flapping wings.
 		var flap := sin(_t * 12.0 + _phase) * radius * 0.35
@@ -159,17 +200,3 @@ func _draw() -> void:
 			draw_line(ep - Vector2(eye, 0), ep + Vector2(eye, 0), Color(1, 0.85, 0.5), 1.0)
 		else:
 			draw_circle(ep, eye, Color(1, 0.85, 0.5))
-	if is_burning():
-		var f := 0.6 + 0.4 * sin(_t * 20.0)
-		draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 20, Color(1, 0.55, 0.15, f), 2.0)
-		draw_circle(Vector2(0, -radius - 2), 2.5 * f + 1.0, Color(1, 0.7, 0.2, f))
-	# HP bar (does not hover).
-	draw_set_transform(Vector2.ZERO, 0.0, squash)
-	if hp < max_hp:
-		var w := radius * 2.0
-		var y := radius + 3.0
-		draw_rect(Rect2(-w / 2, y, w, 3), Color(0.08, 0.05, 0.1))
-		draw_rect(Rect2(-w / 2, y, w * float(hp) / max_hp, 3), Color(0.95, 0.35, 0.35))
-	if is_boss:
-		draw_string(ThemeDB.fallback_font, Vector2(-radius, -radius - 6), str(hp), HORIZONTAL_ALIGNMENT_CENTER,
-				radius * 2.0, 11, Color.WHITE)
