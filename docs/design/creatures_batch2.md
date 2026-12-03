@@ -1,4 +1,4 @@
-# Creature batch 2: 8 new lines (DRAFT, waiting for owner approval)
+# Creature batch 2: 8 new lines (approved 2026-12-03, Form 1 built)
 
 Drafted 2026-12-03. Brings the roster from 3 to 11 lines, covers all 7 elements and all 4 roles,
 and follows `progression.md` (rarity buys complexity, not a stat gap) and the run rules (walls
@@ -106,3 +106,29 @@ Per form ≈ 15 PixelLab generations (still, ready pose, 5 pose animations; reci
 
 Plan A gets all 8 playable in runs and clips this phase and keeps budget for World 2 art and for
 the evolution screen in Phase 3, when forms 2-3 are actually reachable.
+
+## Built (2026-12-03)
+
+Owner picked the art (candidate numbers: Pebblepup 3, Zipwing 5, Glimbun 1, Thornhog 8, Hootlet 14,
+Shadepip 3, Budhop 1, Cometail 25). Form 1 stills, ready poses and all five pose strips are in
+`assets/sprites/creatures/` (≈ 160 PixelLab generations in all). Forms 2 and 3 have names only.
+
+Ability numbers were tuned with the bot (`tests/bot_runs.gd -- 80 <creature>,jelly_slime,bolt_beetle`,
+the new creature taking Emberkit's slot). The tuned values live in each `.tres` (`ability_params`,
+`base_damage`) and differ from the starting values above.
+
+| Creature | Win rate (bot, 60-80 runs) |
+|---|---|
+| Default squad (Emberkit, Dewdrop, Sparkbug) | 28% |
+| Pebblepup | 25% |
+| Zipwing | 29% |
+| Glimbun | 28% |
+| Thornhog | 27% |
+| Hootlet | 31% |
+| Shadepip | 32% |
+| Budhop | 34% |
+| Cometail | 27% |
+
+The bot aims at monsters and seldom banks off walls, so wall abilities (Zipwing, Hootlet) carry
+more base damage than their cards suggest. Re-check once players test them: if wall play is common,
+lower `base_damage` and raise the wall numbers instead.
