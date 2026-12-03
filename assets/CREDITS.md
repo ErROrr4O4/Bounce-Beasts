@@ -12,3 +12,4 @@
 | `sprites/monsters/{gloomlet,murkbat,shadebeetle,gloom_king}*.png` | PixelLab `create_image_pro_from_style` (jobs a060a74d #1, 3bb9dc90 #11, fb7f1de9 #6, a0c3287a #3) and `animate_image`, 2026-12-03 | PixelLab ToS: generated output owned by the subscriber | Gloom monsters and boss with idle and hit poses |
 | `fx/gloom-poof.png`, `fx/gloom-poof-boss.png` | Rendered with pixelfx (github.com/patch-gg/pixelfx, commit 5294518) from `tools/fx/*.js`, adapted from its `spawn/poof` | MIT, Copyright (c) 2026 Patch and Hugo Duprez | Gloom death poofs |
 | `fx/bb-*.png` | Rendered with pixelfx (commit 5294518) from `tools/fx/bb-*.js`, written for this project with the library's helpers | MIT (pixelfx library), effect code ours | Ability effects: burning, flame burst, split splash, zap spark |
+| `ui/icons/*.png` | Drawn by code with `tools/make_icons.py`, 2026-12-03 | Project's own | Squad-wide upgrade icons (claws, momentum, launch, berry, goo, heart) |

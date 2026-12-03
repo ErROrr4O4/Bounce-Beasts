@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_upgrade_cards",
 	"test_pause_menu",
 	"test_monster_entrance",
 	"test_fx_sheets",
@@ -332,6 +333,35 @@ func test_launch_order_is_automatic() -> bool:
 	run.slot_state = [0, 0, 0] as Array[int]
 	run._start_wave()
 	check(run.selected == 0, "a new wave starts from the first slot")
+	run.free()
+	return true
+
+
+## Every upgrade either boosts a squad creature (card in its colour, with its name) or is
+## squad-wide with its own icon; no card shows a raw "{creature}" or an old creature name.
+func test_upgrade_cards() -> bool:
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 2
+	root.add_child(run)
+	await physics_frame
+	for u: UpgradeData in cfg.upgrade_pool:
+		var slot: int = run._upgrade_slot(u)
+		if u.creature != &"":
+			check(slot >= 0, "%s boosts a creature in the squad" % u.id)
+		else:
+			check(u.icon != null, "%s is squad-wide and has an icon" % u.id)
+		var card: Button = run._upgrade_card(u)
+		var texts := ""
+		for c in card.find_children("*", "Label", true, false):
+			texts += (c as Label).text + " "
+		check(not texts.contains("{") and not texts.contains("Jelly") and not texts.contains("Bolt"), "%s card text is filled in (%s)" % [u.id, texts])
+		if slot >= 0:
+			var sb: StyleBoxFlat = card.get_theme_stylebox("normal")
+			var accent: Color = run.state.squad[slot].placeholder_color
+			check(sb.border_color.is_equal_approx(accent.darkened(0.15)), "%s card wears its creature's colour" % u.id)
+			check(texts.contains(run.state.squad[slot].form_name(run.state.forms[slot]).to_upper()), "%s card names the creature" % u.id)
+		card.free()
 	run.free()
 	return true
 

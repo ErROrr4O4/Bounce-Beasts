@@ -23,6 +23,7 @@ const BOTTOM_UI := 70.0
 const C_UI := Color("1b2236")
 const C_UI_BORDER := Color("4a5f8a")
 const C_UI_TEXT := Color("dfe8f2")
+const C_UI_GOLD := Color("c9a04a")
 
 ## Bot mode plays by itself (used by tests and balance checks).
 @export var bot := false
@@ -578,9 +579,58 @@ func _show_upgrades() -> void:
 		return
 	var box := _open_overlay("%s cleared!\nPick one:" % state.current_wave().display_name)
 	for u in choices:
-		var b := _button("%s\n%s" % [u.display_name, u.description], 64)
+		var b := _upgrade_card(u)
 		b.pressed.connect(_pick_upgrade.bind(u))
 		box.add_child(b)
+
+
+## The squad slot an upgrade boosts, or -1 for squad-wide upgrades.
+func _upgrade_slot(u: UpgradeData) -> int:
+	for i in state.squad.size():
+		if state.squad[i].id == u.creature:
+			return i
+	return -1
+
+
+## An upgrade card in the colour of the creature it boosts, with that creature's picture
+## (or the upgrade's own icon for squad-wide ones).
+func _upgrade_card(u: UpgradeData) -> Button:
+	var slot := _upgrade_slot(u)
+	var accent := state.squad[slot].placeholder_color if slot >= 0 else C_UI_GOLD
+	var b := _button("", 72)
+	b.add_theme_stylebox_override("normal", _box_style(C_UI.lerp(accent, 0.12), accent.darkened(0.15)))
+	b.add_theme_stylebox_override("hover", _box_style(C_UI.lerp(accent, 0.22), accent))
+	b.add_theme_stylebox_override("pressed", _box_style(C_UI.lerp(accent, 0.3), accent.lightened(0.3)))
+	b.add_theme_stylebox_override("focus", _box_style(Color.TRANSPARENT, accent.lightened(0.3)))
+	var frame := Panel.new()
+	frame.add_theme_stylebox_override("panel", _box_style(accent.darkened(0.6), accent.darkened(0.2)))
+	frame.position = Vector2(8, 8)
+	frame.size = Vector2(56, 56)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(frame)
+	var pic := TextureRect.new()
+	pic.texture = state.art(slot).icon() if slot >= 0 else u.icon
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Creature art is 48 px (shown 1:1); 16 px icons are doubled.
+	var side := 48.0 if slot >= 0 else 32.0
+	pic.size = Vector2(side, side)
+	pic.position = (frame.size - pic.size) / 2.0
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(pic)
+	var cname := state.squad[slot].form_name(state.forms[slot]) if slot >= 0 else ""
+	var tag := _label(Vector2(74, 6), 10, b)
+	tag.text = cname.to_upper() if slot >= 0 else "WHOLE SQUAD"
+	tag.add_theme_color_override("font_color", accent.lightened(0.2))
+	var title := _label(Vector2(74, 18), 15, b)
+	title.text = u.display_name
+	var info := _label(Vector2(74, 38), 11, b)
+	info.text = u.card_text(cname)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.size = Vector2(view.x - 60 - 82, 30)
+	info.add_theme_color_override("font_color", C_UI_TEXT.darkened(0.15))
+	return b
 
 
 func _pick_upgrade(u: UpgradeData) -> void:
@@ -737,7 +787,7 @@ func _build_hud() -> void:
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(bar_bg)
 	_wave_fill = ColorRect.new()
-	_wave_fill.color = Color("c9a04a")
+	_wave_fill.color = C_UI_GOLD
 	_wave_fill.position = bar_bg.position + Vector2(3, 3)
 	_wave_fill.size = Vector2(0, 6)
 	_wave_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE

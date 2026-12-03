@@ -6,6 +6,7 @@
 script = ExtResource("1_ud")
 id = &"static_charge"
 display_name = "Static Charge"
-description = "Bolt zaps deal +2 damage."
+description = "{creature}'s zaps deal +2 damage."
 modifier = &"zap_damage_bonus"
 amount = 2.0
+creature = &"bolt_beetle"

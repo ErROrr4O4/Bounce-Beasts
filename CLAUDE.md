@@ -59,7 +59,7 @@ PDF "Gacha Market Research and Game Concept".
   animations (idle/ready/hit/cheer/ability, recipe in `STYLE.md`), Gloom monsters (3 + Gloom King
   boss, `data/monsters/`), Gloom death poofs and ability effects via pixelfx (`data/fx/`, `tools/fx/`). Still to do:
   UI and presentation (owner, 2026-12-03): (1) ✅ pause button + pause menu (resume, restart, quit to
-  menu), auto-pause when the app loses focus, Android back button; (2) upgrade cards coloured and
+  menu), auto-pause when the app loses focus, Android back button; (2) ✅ upgrade cards coloured and
   iconed by the creature/element they boost; (3) meadow background art; (4) UI skin from `STYLE.md`
   (pixel font, navy panels) for HUD, buttons and cards; (5) a real title screen. Then 8 creatures,
   1 more biome. Gate: a 15-s clip looks good muted.

@@ -6,6 +6,7 @@
 script = ExtResource("1_ud")
 id = &"mitosis"
 display_name = "Mitosis"
-description = "Jelly Slime splits into one more slime."
+description = "{creature} splits into one more droplet."
 modifier = &"split_count_bonus"
 amount = 1.0
+creature = &"jelly_slime"

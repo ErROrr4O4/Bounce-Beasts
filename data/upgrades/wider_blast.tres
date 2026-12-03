@@ -6,6 +6,7 @@
 script = ExtResource("1_ud")
 id = &"wider_blast"
 display_name = "Wildfire"
-description = "Fire spreads 40% further when a burning monster dies."
+description = "{creature}'s fire spreads 40% further when a burning monster dies."
 modifier = &"burn_spread_bonus"
 amount = 0.4
+creature = &"ember_fox"

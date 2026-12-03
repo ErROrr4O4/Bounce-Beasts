@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="UpgradeData" format=3]
 
 [ext_resource type="Script" path="res://systems/upgrade_data.gd" id="1_ud"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/heart.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_ud")
@@ -9,3 +10,4 @@ display_name = "Thick Hide"
 description = "+10 max HP."
 modifier = &"max_hp"
 amount = 10.0
+icon = ExtResource("2_icon")
