@@ -26,3 +26,12 @@ extends Resource
 @export_group("Sparks")
 @export var hit_sparks: int = 5
 @export var kill_sparks: int = 12
+
+@export_group("Sound")
+@export var sfx_volume_db: float = -6.0
+@export var sfx_voices: int = 8
+## Random pitch +- this on every play.
+@export var sfx_pitch_jitter: float = 0.06
+## Monster-hit pitch rises this much per combo bounce, up to combo_pitch_max.
+@export var combo_pitch_step: float = 0.04
+@export var combo_pitch_max: float = 0.6

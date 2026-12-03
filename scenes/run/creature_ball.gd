@@ -123,6 +123,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	# Shadow, body, outline, initial.
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
+	var tex := creature.icon() if creature else null
+	if tex:
+		# Pixel art at 1x, centred on the body; flashes bright on a hit.
+		var at := (-tex.get_size() / 2.0).round()
+		draw_texture(tex, at, Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
+		return
 	var c := creature.placeholder_color if creature else Color.WHITE
 	draw_circle(Vector2.ZERO, radius, Color.WHITE if _flash > 0.0 else c)
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 20, Color(0.08, 0.06, 0.1), 1.5)

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CreatureData" format=3]
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox.png" id="2_spr"]
 
 [resource]
 script = ExtResource("1_cd")
@@ -12,5 +13,6 @@ bounciness = 0.8
 mass = 1.0
 base_damage = 2
 on_hit_ability = &"burn"
+sprite = ExtResource("2_spr")
 placeholder_color = Color(1, 0.54, 0.24, 1)
 description = "Sets monsters on fire. A burning monster that dies spreads the fire to its neighbours."

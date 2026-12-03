@@ -60,6 +60,7 @@ var _debug_label: Label
 var _slot_buttons: Array[Button] = []
 var _overlay: Control
 var juice: Juice
+var sfx: Sfx
 
 
 func _ready() -> void:
@@ -87,6 +88,10 @@ func _ready() -> void:
 	juice.setup(cfg.feel, view / 2.0, _fx)
 	add_child(juice)
 	juice.make_current()
+	sfx = Sfx.new()
+	sfx.setup(cfg.feel)
+	sfx.muted = bot
+	add_child(sfx)
 	_build_walls()
 	_build_hud()
 	_start_wave()
@@ -116,6 +121,7 @@ func _start_wave() -> void:
 	boss_spawned = false
 	wave_clear_pending = false
 	phase = Phase.PLAYING
+	sfx.play(&"chime")
 	_refresh_hud()
 
 
@@ -159,6 +165,7 @@ func _on_monster_died(m: Enemy) -> void:
 	var f := cfg.feel
 	juice.sparks(m.position, f.kill_sparks, Color(1, 0.6, 0.2))
 	juice.add_trauma(f.boss_kill_trauma if m.is_boss else f.kill_trauma)
+	sfx.play(&"boss_kill" if m.is_boss else &"kill")
 	if not juice.is_stopped() and not bot:
 		juice.hit_stop(f.boss_kill_stop if m.is_boss else f.kill_stop)
 	if m.burn_left > 0.0:  # is_burning() is false once dead
@@ -174,6 +181,7 @@ func _on_monster_reached(m: Enemy) -> void:
 	state.stats.leaks += 1
 	state.damage_player(m.attack)
 	juice.add_trauma(cfg.feel.leak_trauma)
+	sfx.play(&"leak")
 	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 16)
 	Fx.ring(_fx, m.position, m.radius * 2.0, Color(1, 0.3, 0.3), 0.3)
 	_refresh_hud()
@@ -259,6 +267,7 @@ func launch() -> void:
 	slot_state[selected] = Slot.OUT
 	var b := _spawn_ball(c, launcher, aim_dir, 1.0, false)
 	b.set_meta("slot", selected)
+	sfx.play(&"launch")
 	selected = _next_ready_slot(selected)
 	_refresh_slots()
 	queue_redraw()
@@ -302,6 +311,7 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 		m.ignite(cfg.burn_time, cfg.burn_tick)
 	juice.sparks(ball.position.lerp(m.position, 0.5), cfg.feel.hit_sparks, ball.creature.placeholder_color)
 	juice.add_trauma(cfg.feel.boss_hit_trauma if m.is_boss else cfg.feel.hit_trauma)
+	sfx.play(&"hit", minf(ball.bounces * cfg.feel.combo_pitch_step, cfg.feel.combo_pitch_max))
 	_damage(m, state.compute_damage(ball.creature, ball.bounces, ball.damage_scale), ball.bounces)
 	if ability == &"split" and not ball.has_split and not ball.is_split_child:
 		ball.has_split = true
@@ -314,6 +324,7 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 		return
 	state.stats.bounces += 1
 	state.record_combo(ball.bounces)
+	sfx.play(&"wall")
 	if ball.creature.on_hit_ability == &"wall_zap":
 		var target: Enemy = null
 		var best := INF
@@ -325,6 +336,7 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 		if target:
 			state.stats.zaps += 1
 			Fx.line(_fx, ball.position, target.position, Color(1, 0.95, 0.45))
+			sfx.play(&"zap")
 			_damage(target, cfg.zap_damage + int(state.mod(&"zap_damage_bonus")), 0)
 	_show_combo(ball.bounces)
 
@@ -338,6 +350,7 @@ func _spread_fire(from: Enemy) -> void:
 	var r := cfg.burn_spread_radius * (1.0 + state.mod(&"burn_spread_bonus"))
 	Fx.ring(_fx, from.position, r, Color(1, 0.5, 0.15), 0.3)
 	juice.add_trauma(cfg.feel.spread_trauma)
+	sfx.play(&"fire")
 	for m in monsters():
 		if m != from and not m.is_burning() and m.position.distance_to(from.position) <= r + m.radius:
 			state.stats.spreads += 1
@@ -618,7 +631,10 @@ func _refresh_slots() -> void:
 		var border := c.placeholder_color if i == selected and ready else C_UI_BORDER.darkened(0.3)
 		b.add_theme_stylebox_override("normal", _box_style(c.placeholder_color.darkened(0.55 if ready else 0.8),
 				border, 3 if i == selected else 2))
-		b.text = c.display_name.left(1) if ready else "..."
+		var tex := c.icon()
+		b.icon = tex
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.text = "" if tex else (c.display_name.left(1) if ready else "...")
 		b.add_theme_font_size_override("font_size", 20 if ready else 12)
 		b.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.5)
 
@@ -717,8 +733,12 @@ func _draw() -> void:
 	if phase == Phase.PLAYING and selected >= 0 and slot_state[selected] == Slot.READY:
 		var c := state.squad[selected]
 		draw_circle(launcher + Vector2(0, 8), cfg.creature_radius * 0.9, Color(0, 0, 0, 0.3))
-		draw_circle(launcher, cfg.creature_radius, c.placeholder_color)
-		draw_arc(launcher, cfg.creature_radius, 0.0, TAU, 20, Color(0.08, 0.06, 0.1), 1.5)
+		var tex := c.icon()
+		if tex:
+			draw_texture(tex, (launcher - tex.get_size() / 2.0).round())
+		else:
+			draw_circle(launcher, cfg.creature_radius, c.placeholder_color)
+			draw_arc(launcher, cfg.creature_radius, 0.0, TAU, 20, Color(0.08, 0.06, 0.1), 1.5)
 		if aiming or bot:
 			# Dashed aim line to the first thing it will hit, with a spark there.
 			var len := launcher.distance_to(aim_end)

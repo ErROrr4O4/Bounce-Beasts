@@ -51,7 +51,7 @@ PDF "Gacha Market Research and Game Concept".
   creatures with abilities, 5 waves with a boss, pick-1-of-3 upgrades, web build.
   Gate: 5 friends ask for "one more run" unprompted.
 - **Phase 2 Art & feel (≈2 wks)** 🔨 juice layer in (`data/run/feel.tres`: shake, hit-stop,
-  sparks, squash); Ember Fox hero awaiting approval. lock style from concept art, 8 creatures, 1 biome, juice
+  sparks, squash), code-made SFX (`tools/make_sfx.py`), Ember Fox hero approved and style LOCKED. lock style from concept art, 8 creatures, 1 biome, juice
   (shake, hit-stop, particles via pixelfx, sound). Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
@@ -59,9 +59,9 @@ PDF "Gacha Market Research and Game Concept".
 - **Phase 5 Android soft launch**, **Phase 6 global + live ops.**
 
 ## Reminders for Claude (tell the owner at the right time)
-- Concept art received (`docs/concept/concept_01_gameplay.jpg`). **Start of Phase 2:** generate
-  the Ember Fox hero with PixelLab per `STYLE.md` and get the owner's approval to lock the
-  style; still ask for the theme that sets us apart from Clash of Critters / Ball x Pit.
+- Style locked with the Ember Fox hero (`STYLE.md`). Still ask for the theme that sets us apart
+  from Clash of Critters / Ball x Pit. PixelLab sound/music need Tier 2; sound is code-made
+  for now (owner's choice), revisit before Phase 4 clips.
 - **Whenever a task lacks a good skill, tell the owner** and suggest one to add (they asked
   for this). Known gaps: monetization/economy written sources (dev.to, Medium, Scott Fine,
   Castronova) could not be fetched; ask the owner to paste them when Phase 3 economy work

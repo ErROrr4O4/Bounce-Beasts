@@ -19,3 +19,17 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export var sprite: Texture2D
 ## Placeholder colour used for greybox shapes until art exists.
 @export var placeholder_color: Color = Color.WHITE
+
+var _icon: Texture2D
+
+
+## The sprite cropped to its drawn pixels (null when the creature has no art yet).
+func icon() -> Texture2D:
+	if sprite == null:
+		return null
+	if _icon == null:
+		var at := AtlasTexture.new()
+		at.atlas = sprite
+		at.region = Rect2(sprite.get_image().get_used_rect())
+		_icon = at
+	return _icon

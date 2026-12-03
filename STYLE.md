@@ -1,8 +1,9 @@
 # Bounce Beasts art style
 
-> **Status: DIRECTION SET, not yet locked.** Reference: `docs/concept/concept_01_gameplay.jpg`
-> (owner's concept, Dec 2026). Lock happens when the owner approves the first PixelLab hero
-> creature (Ember Fox) made with these rules. Read this file before every PixelLab call.
+> **Status: LOCKED 2026-12-03.** Hero: `assets/sprites/creatures/ember_fox.png` (owner picked
+> candidate #4 of 25). Every new creature must sit next to it without looking out of place.
+> Direction reference: `docs/concept/concept_01_gameplay.jpg`. Read this file before every
+> PixelLab call.
 
 ## What to take from the concept art
 - **Camera:** high top-down (3/4) view of a flat arena floor. Creatures and monsters stand on
@@ -40,8 +41,20 @@
 | 1. Sunny Meadow (`meadow`) | Green, welcoming, bright | Grass `#6bad4a` with lighter patches `#78ba52` and dark tufts `#4c8533` | First world. Warm sun haze at the top. Monsters: meadow pests (bats, beetles, moles) in muted purples and browns. |
 | Later: Misty Dungeon (`dungeon`) | Dark, mysterious | Stone tiles `#1c272f` / `#212d35`, grid `#141d25` | Palette from the concept art. |
 
-## To fill when the hero creature is approved
-- Exact palette hex list per world:
-- Outline colour:
-- PixelLab settings that produced the approved hero (tool, view, outline, shading, detail):
-- What sets the world apart from Clash of Critters / Ball x Pit:
+## Locked from the hero (Ember Fox)
+- **Look:** chibi, big head (about 40 % of the height), sitting front-facing 3/4 pose for idle,
+  dark warm outline, 2-3 tone shading lit from the top left, small bright highlight on cheeks
+  and chest. About 30×32 px of drawn pixels inside the 48×48 canvas, feet at the bottom.
+- **Outline colour:** `#251417` (near-black warm brown) for all creatures; monsters may use a
+  cool near-black.
+- **Fox palette (main ramps):** fur `#773121 #9e4217 #c1501b #cb5319 #d95c1a`, cream
+  `#e6b769 #ecb759`, outline/dark `#251417 #1b0e11`. The PixelLab output has ~60 colours;
+  run `reduce_colors` (≤16) on new creatures if the set starts to look noisy.
+- **Element accents** are hand-painted, saturated and small (the fox's tail flame: `#cd3e1c
+  #f78c24 #ffd65c #fff6be`). Each creature gets one readable accent like this.
+- **PixelLab settings that produced it:** `create_image_pro`, 48×48, 25 candidates, references
+  = concept-art fox crop + concept slot crop, prompt "cute chibi fire fox ... high top-down 3/4
+  view facing the viewer, dark 1px outline, 2-3 tone shading lit from the top-left". The hero
+  itself is a good reference image for the next creatures (`create_image_pro_from_style`).
+- **Still open:** the theme that sets the game apart from Clash of Critters / Ball x Pit; a
+  launch (curled/rolling) pose so creatures do not fly while sitting.

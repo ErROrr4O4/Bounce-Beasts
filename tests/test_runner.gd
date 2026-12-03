@@ -18,6 +18,7 @@ const TESTS := [
 	"test_upgrade_choices_distinct",
 	"test_run_scene_spawns_and_launches",
 	"test_juice_returns_to_rest",
+	"test_creature_art_and_sfx",
 ]
 
 var passed := 0
@@ -278,4 +279,14 @@ func test_juice_returns_to_rest() -> bool:
 	e.free()
 	cam.free()
 	check(is_equal_approx(Engine.time_scale, 1.0), "freeing the camera leaves time at 1.0")
+	return true
+
+
+func test_creature_art_and_sfx() -> bool:
+	var fox: CreatureData = load("res://data/creatures/ember_fox.tres")
+	check(fox.sprite != null and fox.sprite.get_size() == Vector2(48, 48), "Ember Fox sprite is 48x48")
+	var ic := fox.icon()
+	check(ic != null and ic.get_size().x <= 40.0 and ic.get_size().y <= 40.0, "fox icon cropped to fit a squad slot")
+	for n: StringName in Sfx.NAMES:
+		check(load("res://assets/audio/sfx/%s.wav" % n) is AudioStream, "sound %s loads" % n)
 	return true
