@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ch12av1jpuskt"
-path="res://.godot/imported/goo.png-47fae838864ff7ba9d15518e6f29adc3.ctex"
+uid="uid://ck6gutblob3qt"
+path="res://.godot/imported/snail.png-2fe835adcfdea3f8578af06120455929.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/goo.png"
-dest_files=["res://.godot/imported/goo.png-47fae838864ff7ba9d15518e6f29adc3.ctex"]
+source_file="res://assets/ui/icons/snail.png"
+dest_files=["res://.godot/imported/snail.png-2fe835adcfdea3f8578af06120455929.ctex"]
 
 [params]
 

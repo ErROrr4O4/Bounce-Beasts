@@ -79,12 +79,25 @@ def berry():
     return img
 
 
-def goo():
+def snail():
+    """Sticky Floor: monsters walk slower. A snail reads as "slow" at a glance."""
     img, d = canvas()
-    c = (0xb0, 0x7c, 0xe0, 255)
-    d.ellipse([1, 10, 14, 14], fill=c)
-    d.ellipse([5, 4, 10, 9], fill=c)
-    d.polygon([(7, 1), (8, 1), (10, 6), (5, 6)], fill=c)
+    body = (0xe6, 0xc8, 0x8a, 255)
+    shell = (0xc0, 0x6a, 0x3a, 255)
+    d.rectangle([0, 12, 14, 13], fill=body)          # foot
+    d.rectangle([11, 8, 14, 12], fill=body)          # head
+    d.line([(13, 3), (13, 8)], fill=body, width=1)   # eye stalk (one reads cleaner at 16 px)
+    d.ellipse([1, 3, 10, 12], fill=shell)            # shell
+    return img
+
+
+def snail_details(img):
+    """Spiral on the shell and eye dots, drawn after shading so they stay crisp."""
+    px = img.load()
+    dark = (0x7a, 0x3a, 0x22, 255)
+    for p in [(5, 5), (6, 5), (7, 6), (7, 7), (7, 8), (6, 9), (5, 9), (4, 8), (4, 7), (5, 7)]:
+        px[p] = dark
+    px[13, 3] = (0x25, 0x14, 0x17, 255)  # eye
     return img
 
 
@@ -102,7 +115,7 @@ ICONS = {
     "momentum": (momentum, False),
     "launch": (launch, True),
     "berry": (berry, True),
-    "goo": (goo, True),
+    "snail": (snail, True),
     "heart": (heart, True),
 }
 
@@ -112,6 +125,8 @@ def main():
     made = []
     for name, (fn, shaded) in ICONS.items():
         img = finish(fn(), shaded)
+        if name == "snail":
+            img = snail_details(img)
         img.save(os.path.join(OUT, name + ".png"))
         made.append(img)
     if "--preview" in sys.argv:
