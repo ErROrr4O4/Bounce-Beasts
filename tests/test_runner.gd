@@ -775,6 +775,11 @@ func test_batch2_abilities() -> bool:
 	run = await _ability_run([&"thornhog", &"hootlet", &"shadepip"] as Array[StringName])
 	# Thornhog: quills on the Nth bounce, once per burst.
 	var t := _ball(run, cr[&"thornhog"], Vector2(180, 400))
+	# The target stands in a quill's path before the burst (frames can hold several physics steps).
+	var qdir := Vector2.RIGHT.rotated(TAU * 0.5 / cr[&"thornhog"].param("count"))
+	var target := _monster_at(run, t.position + qdir * 50.0)
+	target.stun(99.0)
+	var hp0 := target.hp
 	t.bounces = int(cr[&"thornhog"].param("every")) - 1
 	run._after_bounce(t)
 	await process_frame
@@ -784,13 +789,9 @@ func test_batch2_abilities() -> bool:
 	run._after_bounce(t)
 	await process_frame
 	check(run._quills.get_child_count() == int(cr[&"thornhog"].param("count")), "one burst of quills (%d)" % run._quills.get_child_count())
-	var qdir := Vector2.RIGHT.rotated(TAU * 0.5 / cr[&"thornhog"].param("count"))
-	var target := _monster_at(run, Vector2(180, 400) + qdir * 50.0)
-	target.stun(99.0)
-	var hp0 := target.hp
 	for i in 20:
 		await physics_frame
-	check(target.hp < hp0 or target.dead, "a quill hits a monster in its path")
+	check(target.hp < hp0 or target.dead, "a quill hits a monster in its path (hp %d -> %d, dead %s, quills %d)" % [hp0, target.hp, target.dead, run._quills.get_child_count()])
 	# Hootlet: a wall bounce dazzles monsters nearby; they stand still.
 	var near := _monster_at(run, Vector2(60, 250))
 	var far := _monster_at(run, Vector2(300, 250))
