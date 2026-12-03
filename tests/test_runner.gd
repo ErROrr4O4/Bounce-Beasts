@@ -4,6 +4,10 @@
 extends SceneTree
 
 const TESTS := [
+	"test_hub_tabs_and_back",
+	"test_prebattle_and_world",
+	"test_meter_fills",
+	"test_results_screen",
 	"test_meadow_and_title",
 	"test_ui_skin",
 	"test_upgrade_cards",
@@ -339,6 +343,95 @@ func test_launch_order_is_automatic() -> bool:
 	return true
 
 
+## Hub: Battle is the default tab; back closes the top popup or screen first, then returns to
+## Battle from another tab, then asks before quitting.
+func test_hub_tabs_and_back() -> bool:
+	var gd := root.get_node("GameData")
+	gd.hub_tab = &"battle"
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	check(hub.current == &"battle", "the hub opens on the Battle tab")
+	check(hub.tab_buttons.size() == 5, "five tabs in the bottom bar")
+	hub.show_tab(&"squad")
+	check(hub.pages[&"squad"].visible and not hub.pages[&"battle"].visible, "a tab shows only its page")
+	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(hub.current == &"battle", "back from another tab goes to Battle")
+	hub.open_prebattle(gd.world.stages[0])
+	check(hub.stack.size() == 1, "pre-battle is pushed on the stack")
+	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(hub.stack.is_empty() and hub.current == &"battle", "back pops pre-battle")
+	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(hub.stack.size() == 1, "back on Battle asks before quitting")
+	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(hub.stack.is_empty(), "back again closes the question, the game keeps running")
+	var was: bool = gd.sound_on
+	hub.open_settings()
+	var sound: Button = hub.stack[0].find_child("Sound", true, false)
+	sound.pressed.emit()
+	check(gd.sound_on != was and AudioServer.is_bus_mute(0) == was, "the sound setting mutes and unmutes")
+	sound.pressed.emit()
+	hub.pop()
+	check(not AudioServer.is_bus_mute(0) or not was, "sound is back on")
+	await process_frame
+	hub.free()
+	return true
+
+
+## The world lists its stages; pre-battle shows every monster of the stage and its boss.
+func test_prebattle_and_world() -> bool:
+	var world: WorldData = load("res://data/stages/world_1.tres")
+	check(world.stages.size() >= 1 and world.planned_stages >= world.stages.size(), "world 1 has playable and planned stages")
+	for st in world.stages:
+		check(st.config != null and st.display_name != "", "%s has a name and a run" % st.id)
+	var found := PreBattle.monsters_of(world.stages[0].config)
+	check(found.monsters.size() == 3, "stage 1 shows its 3 monster kinds (%d)" % found.monsters.size())
+	check(found.boss != null and found.boss.id == &"gloom_king", "and the Gloom King as boss")
+	for m: MonsterData in found.monsters + [found.boss]:
+		check(m.tip != "", "%s has a defeat tip" % m.display_name)
+	for id in ["ember_fox", "jelly_slime", "bolt_beetle"]:
+		var c: CreatureData = load("res://data/creatures/%s.tres" % id)
+		check(c.role in [&"striker", &"splitter", &"controller", &"support"], "%s has a role" % id)
+	return true
+
+
+## The meter fills smoothly to its target in UI time, counts whole numbers and signals at max.
+func test_meter_fills() -> bool:
+	var m := Meter.make(5, Color.GOLD, "WAVES")
+	root.add_child(m)
+	await process_frame
+	m.set_instant(1)
+	check(m.value == 1.0, "set_instant shows a value at once")
+	m.animate_to(3, 0.05)
+	await create_timer(0.15).timeout
+	check(m.value > 1.0 and m.value < 3.0, "the fill is part way after a moment (%.2f)" % m.value)
+	await create_timer(0.8).timeout
+	check(is_equal_approx(m.value, 3.0) and m._label.text.contains("3 / 5"), "it settles on the target and counts to it")
+	var got := [false]
+	m.filled.connect(func() -> void: got[0] = true)
+	m.animate_to(5, 0.0)
+	await create_timer(0.8).timeout
+	check(got[0], "reaching max signals 'filled'")
+	m.free()
+	return true
+
+
+## Results: Retry and Continue, a waves meter filling to what was cleared, a tip after a loss.
+func test_results_screen() -> bool:
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	root.add_child(run)
+	await physics_frame
+	run.state.wave_index = 2
+	run._game_over(false)
+	var o: Control = run._overlay
+	check(o.find_child("Retry", true, false) != null and o.find_child("Continue", true, false) != null, "results offer Retry and Continue")
+	check(o.find_child("Tip", true, false) != null, "a loss shows a play tip")
+	await create_timer(1.6).timeout
+	check(is_equal_approx(run._results_meter.value, 2.0), "the waves meter fills to the waves cleared (%.1f)" % run._results_meter.value)
+	run.free()
+	return true
+
+
 ## The meadow's painted floor covers the whole arena at 1:1, and the title screen shows the
 ## logo, the starters (animated) and a Play button.
 func test_meadow_and_title() -> bool:
@@ -369,8 +462,8 @@ func test_ui_skin() -> bool:
 	var theme: Theme = load(theme_path) if theme_path != "" else null
 	check(theme != null and theme.default_font != null, "the project theme sets the pixel font")
 	check(ThemeDB.fallback_font.resource_path == ProjectSettings.get_setting("gui/theme/custom_font"), "draw_string text uses the pixel font too")
-	var f: FontFile = load("res://assets/fonts/PixelifySans.ttf")
-	check(f.antialiasing == TextServer.FONT_ANTIALIASING_NONE, "the pixel font is not smoothed")
+	check(theme.default_font.resource_path.ends_with("LilitaOne-Regular.ttf"), "the UI font is Lilita One")
+	check(theme.get_constant("outline_size", "Label") > 0, "labels get the dark outline of the casual mobile look")
 	var run: Node = load("res://scenes/run/run.tscn").instantiate()
 	run.bot = true
 	run.showcase = true

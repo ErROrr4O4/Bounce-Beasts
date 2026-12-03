@@ -1,7 +1,7 @@
 ## Title screen: the first world's meadow, the logo, the three starters idling, Play.
 extends Control
 
-const RUN_SCENE := "res://scenes/run/run.tscn"
+const HUB_SCENE := "res://scenes/meta/hub.tscn"
 const CONFIG_PATH := "res://data/run/run_config.tres"
 ## Same arena frame as a run (run.gd SIDE, TOP_Y, BOTTOM_UI) so the meadow lines up.
 const FLOOR_RECT := Rect2(8, 44, 344, 526)
@@ -25,9 +25,9 @@ func _ready() -> void:
 	_build_logo()
 	_build_starters()
 	_info.text = "Playtest build - %d creature lines\n%s" % [GameData.creatures.size(), _build_id()]
-	_play.pressed.connect(func() -> void: get_tree().change_scene_to_file(RUN_SCENE))
+	_play.pressed.connect(func() -> void: get_tree().change_scene_to_file(HUB_SCENE))
+	UiKit.style_primary(_play)
 	_play.grab_focus.call_deferred()
-	_build_form_toggle()
 
 
 func _process(delta: float) -> void:
@@ -51,21 +51,12 @@ func _build_backdrop() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	move_child(bg, 0)
-	var floor_node: Control
-	if biome.background:
-		var tr := TextureRect.new()
-		tr.texture = biome.background
-		tr.stretch_mode = TextureRect.STRETCH_TILE
-		floor_node = tr
-	else:
-		var cr := ColorRect.new()
-		cr.color = biome.floor
-		floor_node = cr
-	floor_node.position = FLOOR_RECT.position
-	floor_node.size = FLOOR_RECT.size
-	floor_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(floor_node)
-	move_child(floor_node, 1)
+	var h := maxf(get_viewport_rect().size.y, 640.0)
+	var floor_layer := Control.new()
+	floor_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(floor_layer)
+	move_child(floor_layer, 1)
+	UiKit.floor(floor_layer, biome, Rect2(FLOOR_RECT.position, Vector2(FLOOR_RECT.size.x, h - FLOOR_RECT.position.y)))
 	# Navy fade behind the menu so the buttons sit on calm ground.
 	var fade := TextureRect.new()
 	var grad := Gradient.new()
@@ -76,7 +67,7 @@ func _build_backdrop() -> void:
 	gt.fill_from = Vector2(0, 0)
 	gt.fill_to = Vector2(0, 1)
 	fade.texture = gt
-	fade.position = Vector2(0, 400)
+	fade.position = Vector2(0, h - 240)
 	fade.size = Vector2(360, 240)
 	fade.stretch_mode = TextureRect.STRETCH_SCALE
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -132,28 +123,6 @@ func _build_starters() -> void:
 
 func _form() -> int:
 	return GameData.preview_form if GameData.preview_form > 0 else cfg.squad_forms[0]
-
-
-## Playtest only (until the evolve screen exists): switch the squad between forms 1-3.
-func _build_form_toggle() -> void:
-	var forms := Button.new()
-	forms.custom_minimum_size = Vector2(0, 36)
-	forms.add_theme_font_size_override("font_size", 11)
-	_menu.add_child(forms)
-	_menu.move_child(forms, 1)
-	var show := func() -> void:
-		var f := _form()
-		var names: PackedStringArray = []
-		for id in cfg.squad:
-			if GameData.creatures.has(id):
-				names.append(GameData.creatures[id].form_name(f))
-		forms.text = "Forms: %d  (%s)" % [f, ", ".join(names)]
-		for i in _looks.size():
-			_looks[i] = GameData.creatures[cfg.squad[i]].art(f)
-	forms.pressed.connect(func() -> void:
-		GameData.preview_form = _form() % 3 + 1
-		show.call())
-	show.call()
 
 
 ## Android back on the title screen leaves the game (in a run it opens the pause menu).

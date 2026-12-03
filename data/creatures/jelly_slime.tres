@@ -73,6 +73,7 @@ id = &"jelly_slime"
 display_name = "Dewdrop"
 rarity = 0
 element = &"water"
+role = &"splitter"
 bounciness = 0.9
 mass = 0.8
 base_damage = 1

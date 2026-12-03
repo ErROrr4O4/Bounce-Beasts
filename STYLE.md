@@ -17,9 +17,10 @@
   read against them.
 - **UI frames:** dark navy fill with a lighter blue-grey 2 px border, square corners, chunky
   pixel font in pale blue-white. Built: `assets/ui/theme.tres` (project theme: navy `#1b2236`,
-  border `#4a5f8a`, text `#dfe8f2`, gold focus `#c9a04a`) and **Pixelify Sans** (OFL), drawn on an
-  11 px grid: use sizes **11, 22, 33, 44** (pixel-exact) and 16 (close enough) only; no
-  antialiasing. Upgrade cards take the colour of the creature they boost.
+  border `#4a5f8a`, text `#dfe8f2`, gold focus `#c9a04a`) and **Lilita One** (OFL, owner's pick
+  2026-12-03 over the earlier pixel font): thick rounded white text with a dark navy outline
+  (labels 3 px, buttons 6 px), titles gold `#ffd84a` with a 10 px outline and drop shadow.
+  Sizes 11, 16, 22, 33, 44. Upgrade cards take the colour of the creature they boost.
 - **Effects:** warm sparks and glows on hits. These are made in-engine (particles, pixelfx),
   not baked into sprites.
 

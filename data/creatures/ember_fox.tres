@@ -173,6 +173,7 @@ id = &"ember_fox"
 display_name = "Emberkit"
 rarity = 1
 element = &"fire"
+role = &"striker"
 bounciness = 0.8
 mass = 1.0
 base_damage = 2

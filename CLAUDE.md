@@ -20,10 +20,12 @@ PDF "Gacha Market Research and Game Concept".
 |---|---|
 | `data/creatures/*.tres` | `CreatureData`: one file per creature. Add creatures here, not in code. |
 | `data/banners/*.tres` | `BannerData`: odds, pity, featured. The odds screen and the roll read the same file. |
+| `data/stages/*.tres` | `WorldData` (world_1) and `StageData` per stage; each stage points at its run config. |
 | `data/waves/*.tres`, `data/run/run_config.tres`, `data/upgrades/`, `data/biomes/` | Run tuning: waves, abilities, upgrades, world colours. |
 | `data/economy/` | Currencies, rewards, prices (Phase 3). |
 | `systems/` | Pure logic (`gacha.gd`, later `save.gd`) and the `GameData` autoload. |
-| `scenes/boot/`, `scenes/run/`, `scenes/meta/` | Screens. |
+| `scenes/boot/`, `scenes/run/`, `scenes/meta/` | Screens: title (boot), run + results, home hub (tabs, stage path) and pre-battle (meta). |
+| `scenes/ui/` | Shared UI code: `UiKit` (colours, panels, buttons, floor) and `Meter` (smooth-filling bar). |
 | `assets/` | Sprites, audio, fonts (record source and licence for each). |
 | `tests/test_runner.gd` | Headless tests; CI runs them on every push. |
 
@@ -64,7 +66,7 @@ PDF "Gacha Market Research and Game Concept".
   UI and presentation (owner, 2026-12-03): (1) ✅ pause button + pause menu (resume, restart, quit to
   menu), auto-pause when the app loses focus, Android back button; (2) ✅ upgrade cards coloured and
   iconed by the creature/element they boost; (3) ✅ meadow background art; (4) ✅ UI skin from `STYLE.md`
-  (pixel font, navy panels) for HUD, buttons and cards; (5) ✅ a real title screen. Then 8 creatures,
+  (pixel font, navy panels) for HUD, buttons and cards; (5) ✅ a real title screen; (6) ✅ Lilita One font and the menu shell: title → home hub (Squad, Pulls, Battle, Beasts, Shop tabs) → stage path → pre-battle → run → results with Retry. Pulls, Beasts and Shop say "coming" until save (Phase 3); stages 2-5 locked. Then 8 creatures,
   1 more biome. Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
@@ -82,7 +84,7 @@ PDF "Gacha Market Research and Game Concept".
   Castronova) could not be fetched; ask the owner to paste them when Phase 3 economy work
   starts. Consider an analytics skill in Phase 3 and an Android release/Play Store skill
   in Phase 5.
-- Open items: Google Play name check for "Bounce Beasts"; music licence (pixel font: Pixelify Sans, OFL);
+- Open items: Google Play name check for "Bounce Beasts"; music licence (UI font: Lilita One, OFL);
   PixelLab generation budget before Phase 3; Google Play developer account before Phase 5.
 - Progression pacing (one creature maxed ≈ 3 months, Sunseeds are the lever) is in `docs/design/progression.md`; re-run `simulate_pacing.py` when costs change.
 - The economy draft's first simulation shows unlucky free players miss a 2-week banner

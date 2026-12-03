@@ -15,8 +15,8 @@ description: >
 
 The meta layer is what players see between runs: the hub, progress, rewards. On phones it
 follows strong genre conventions (bottom tab bar, thumb-reach buttons, satisfying fills). Use
-the conventions; the look is always Bounce Beasts' own (`STYLE.md`: navy panels, Pixelify Sans
-on its 11 px grid, creature colours). **Never copy another game's art, icons, layout pixel for
+the conventions; the look is always Bounce Beasts' own (`STYLE.md`: navy panels, Lilita One
+with a navy outline, creature colours). **Never copy another game's art, icons, layout pixel for
 pixel, names or sounds**, even with a reference video open: take the pattern, not the skin.
 
 ## When to use
@@ -256,7 +256,8 @@ reset, spend premium currency) go up top or behind a confirm.
   `process_mode = PROCESS_MODE_ALWAYS` on their branch.
 - **Meters that animate every time a screen opens** feel fake. Animate only new progress.
 - **Half-pixel bar widths** blur under integer scaling; round sizes and positions.
-- **Fonts off the 11 px grid** (13, 15, 18) render uneven with Pixelify Sans; use 11/16/22/33/44.
+- **Text without its outline** disappears on the bright meadow; keep the theme's outline on
+  every label over art.
 - **The engine's default back behaviour quits the app.** Keep `quit_on_go_back=false` and handle
   `NOTIFICATION_WM_GO_BACK_REQUEST` on every root screen.
 - **Leaving a run, a pull or a purchase in one tap** by mistake (back or a stray tap). Confirm

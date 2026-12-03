@@ -8,6 +8,8 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export var display_name: String = ""
 @export var rarity: Rarity = Rarity.COMMON
 @export var element: StringName = &"neutral"
+## striker, splitter, controller or support (docs/design/progression.md).
+@export var role: StringName = &"striker"
 ## Physics feel when launched.
 @export_range(0.0, 1.5) var bounciness: float = 0.8
 @export_range(0.1, 10.0) var mass: float = 1.0

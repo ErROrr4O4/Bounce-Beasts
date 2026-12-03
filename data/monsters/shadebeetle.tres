@@ -28,6 +28,7 @@ script = ExtResource("1_md")
 id = &"shadebeetle"
 display_name = "Shadebeetle"
 description = "A grumpy beetle with a thick Gloom shell."
+tip = "Shadebeetles are tough: set them on fire and keep your combo going."
 sprite = ExtResource("spr")
 anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
 death_fx = ExtResource("3_fx")

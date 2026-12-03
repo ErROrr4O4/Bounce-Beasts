@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Script" path="res://systems/world_data.gd" id="1_wd"]
+[ext_resource type="Resource" path="res://data/biomes/meadow.tres" id="2_biome"]
+[ext_resource type="Resource" path="res://data/stages/w1_s1.tres" id="3_s1"]
+[ext_resource type="Script" path="res://systems/stage_data.gd" id="4_sd"]
+
+[resource]
+script = ExtResource("1_wd")
+id = &"world_1"
+display_name = "Sunny Meadow"
+number = 1
+biome = ExtResource("2_biome")
+stages = Array[ExtResource("4_sd")]([ExtResource("3_s1")])
+planned_stages = 5

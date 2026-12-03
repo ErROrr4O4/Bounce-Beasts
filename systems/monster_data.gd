@@ -6,5 +6,7 @@ extends CreatureArt
 @export var id: StringName
 @export var display_name: String = "Gloomlet"
 @export_multiline var description: String = ""
+## One-line hint on the defeat screen when this monster ended the run (a play tip, never a shop tip).
+@export var tip: String = ""
 ## Played where the monster stood when it is cleared (null = no effect).
 @export var death_fx: FxData

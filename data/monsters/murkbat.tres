@@ -28,6 +28,7 @@ script = ExtResource("1_md")
 id = &"murkbat"
 display_name = "Murkbat"
 description = "A cheeky bat of the Gloom that flutters side to side."
+tip = "Murkbats flutter sideways: bank shots off the walls to catch them."
 sprite = ExtResource("spr")
 anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
 death_fx = ExtResource("3_fx")

@@ -73,6 +73,7 @@ id = &"bolt_beetle"
 display_name = "Sparkbug"
 rarity = 2
 element = &"lightning"
+role = &"controller"
 bounciness = 0.7
 mass = 1.4
 base_damage = 3

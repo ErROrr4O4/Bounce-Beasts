@@ -28,6 +28,7 @@ script = ExtResource("1_md")
 id = &"gloomlet"
 display_name = "Gloomlet"
 description = "A grinning drop of Gloom goo. Slow, soft and everywhere."
+tip = "Gloomlets are slow: take your time and line up long bounce chains."
 sprite = ExtResource("spr")
 anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
 death_fx = ExtResource("3_fx")

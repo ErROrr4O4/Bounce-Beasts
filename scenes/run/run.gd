@@ -9,6 +9,7 @@ enum Phase { PLAYING, UPGRADE, GAME_OVER }
 enum Slot { READY, OUT, COOLDOWN }
 
 const CONFIG_PATH := "res://data/run/run_config.tres"
+const HUB_SCENE := "res://scenes/meta/hub.tscn"
 const RUN_LOG := "user://runs.log"
 ## Grass margin each side of the arena.
 const SIDE := 8.0
@@ -77,6 +78,7 @@ var _slot_art: Array[TextureRect] = []
 var _slot_text: Array[Label] = []
 var _overlay: Control
 var _pause_button: Button
+var _results_meter: Meter
 ## True while the pause menu is open (the tree is paused under it).
 var paused := false
 ## True while a Restart/Quit confirm is open on top of the pause menu.
@@ -86,7 +88,8 @@ var sfx: Sfx
 
 
 func _ready() -> void:
-	cfg = load(CONFIG_PATH)
+	# The stage picked on the pre-battle screen, else the default run (tests, bot, clips).
+	cfg = GameData.current_stage.config if GameData.current_stage else load(CONFIG_PATH)
 	biome = cfg.biome
 	state = RunState.new(cfg, GameData.creatures, run_seed)
 	if GameData.preview_form > 0 and not bot:
@@ -582,7 +585,7 @@ func resume() -> void:
 
 func quit_to_menu() -> void:
 	_unpause_tree()
-	get_tree().change_scene_to_file("res://scenes/boot/boot.tscn")
+	get_tree().change_scene_to_file(HUB_SCENE)
 
 
 func _unpause_tree() -> void:
@@ -597,7 +600,9 @@ func _notification(what: int) -> void:
 			pause()
 		# Android back: pause; back again resumes, or leaves a confirm for the pause menu.
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if confirming:
+			if phase == Phase.GAME_OVER and not bot:
+				quit_to_menu()
+			elif confirming:
 				_show_pause_menu()
 			elif paused:
 				resume()
@@ -694,20 +699,79 @@ func _game_over(won: bool) -> void:
 	run_ended.emit(won, s)
 	if bot:
 		return
-	var title := "VICTORY!" if won else "Defeated on %s" % state.current_wave().display_name
-	var box := _open_overlay(title)
-	var info := Label.new()
-	info.text = "Time %ds   Launches %d\nBest combo x%d   Damage %d   Kills %d" % [int(run_time), s.shots,
-			s.best_combo, s.damage, s.kills]
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 11)
-	box.add_child(info)
-	var again := _button("Run again", 56)
-	again.pressed.connect(func() -> void: get_tree().reload_current_scene())
-	box.add_child(again)
-	var menu := _button("Menu", 40)
-	menu.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/boot/boot.tscn"))
-	box.add_child(menu)
+	_show_results(won, s)
+
+
+## Results (mobile-meta-ui pattern 6): win/loss, a meter filling to the waves cleared, the
+## run's numbers, a play tip after a loss, then Retry and Continue (back = Continue).
+func _show_results(won: bool, s: Dictionary) -> void:
+	_close_overlay()
+	_pause_button.visible = false
+	_overlay = Control.new()
+	_overlay.size = view
+	var dim := ColorRect.new()
+	dim.color = Color(UiKit.NAVY_DARK, 0.82)
+	dim.size = view
+	_overlay.add_child(dim)
+	_hud.add_child(_overlay)
+	var col := VBoxContainer.new()
+	col.position = Vector2(24, view.y * 0.16)
+	col.size = Vector2(view.x - 48, 0)
+	col.add_theme_constant_override("separation", 12)
+	_overlay.add_child(col)
+	var head := UiKit.title("VICTORY!" if won else "DEFEAT", 44)
+	if not won:
+		head.add_theme_color_override("font_color", Color("ff7a6b"))
+	col.add_child(head)
+	var stage_name := GameData.current_stage.display_name if GameData.current_stage else "Sunny Meadow"
+	var sub := UiKit.label(stage_name, 22)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(sub)
+	# Waves cleared: on a win every wave, on a loss the waves before the one that broke through.
+	var total := cfg.waves.size()
+	var cleared := total if won else state.wave_index
+	var meter := Meter.make(total, UiKit.GOLD, "WAVES", view.x - 48, 26)
+	meter.name = "WaveMeter"
+	col.add_child(meter)
+	meter.animate_to.call_deferred(cleared, 0.4)
+	_results_meter = meter
+	var stats := PanelContainer.new()
+	stats.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.NAVY, 0.95), UiKit.BORDER, 2, 8))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	for pair in [["Time", "%d:%02d" % [int(run_time) / 60, int(run_time) % 60]], ["Best combo", "x%d" % s.best_combo],
+			["Damage", str(s.damage)], ["Kills", str(s.kills)]]:
+		var k := UiKit.label(pair[0], 16, Color("c9d6ea"))
+		k.custom_minimum_size = Vector2(140, 0)
+		grid.add_child(k)
+		var v := UiKit.label(pair[1], 16, UiKit.GOLD)
+		grid.add_child(v)
+	stats.add_child(grid)
+	col.add_child(stats)
+	if not won:
+		var w := state.current_wave()
+		var m: MonsterData = w.boss_monster if w.boss and w.boss_monster else w.monster
+		if m and m.tip != "":
+			var tip := UiKit.label("TIP: " + m.tip, 16, Color("dfe8f2"))
+			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tip.custom_minimum_size = Vector2(view.x - 48, 0)
+			tip.name = "Tip"
+			col.add_child(tip)
+	var retry := UiKit.primary("RETRY", 60)
+	retry.name = "Retry"
+	retry.position = Vector2(40, view.y - 150)
+	retry.size = Vector2(view.x - 80, 60)
+	retry.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	_overlay.add_child(retry)
+	var cont := UiKit.button("CONTINUE", 48)
+	cont.name = "Continue"
+	cont.position = Vector2(40, view.y - 80)
+	cont.size = Vector2(view.x - 80, 48)
+	cont.pressed.connect(quit_to_menu)
+	_overlay.add_child(cont)
+	retry.grab_focus.call_deferred()
 
 
 func _log_run(s: Dictionary) -> void:
@@ -959,7 +1023,10 @@ func _close_overlay() -> void:
 func _draw() -> void:
 	# Floor from the world's theme: painted art if the world has it, else greybox colours.
 	if biome.background:
-		draw_texture_rect_region(biome.background, arena, Rect2(Vector2.ZERO, arena.size))
+		# Art at 1:1 from the top; on a 20:9 phone the arena is taller, the floor colour fills below.
+		draw_rect(arena, biome.floor)
+		var art := Vector2(minf(arena.size.x, biome.background.get_width()), minf(arena.size.y, biome.background.get_height()))
+		draw_texture_rect_region(biome.background, Rect2(arena.position, art), Rect2(Vector2.ZERO, art))
 	else:
 		_draw_greybox_floor()
 	draw_polygon(PackedVector2Array([arena.position, Vector2(arena.end.x, arena.position.y),

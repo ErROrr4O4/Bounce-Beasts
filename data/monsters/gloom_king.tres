@@ -28,6 +28,7 @@ script = ExtResource("1_md")
 id = &"gloom_king"
 display_name = "Gloom King"
 description = "The crowned heart of the Gloom over the Sunny Meadow."
+tip = "The Gloom King is slow but huge: keep it burning and clear the bats around it."
 sprite = ExtResource("spr")
 anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
 death_fx = ExtResource("3_fx")

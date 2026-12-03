@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/PixelifySans.ttf" id="1_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/LilitaOne-Regular.ttf" id="1_font"]
 
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 content_margin_left = 4.0
@@ -61,7 +61,9 @@ border_color = Color(0.290196, 0.372549, 0.541176, 1)
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 11
-Button/colors/font_color = Color(0.87451, 0.909804, 0.94902, 1)
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_outline_color = Color(0.0627451, 0.0784314, 0.133333, 1)
+Button/constants/outline_size = 6
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
 Button/colors/font_pressed_color = Color(0.788235, 0.627451, 0.290196, 1)
 Button/colors/font_focus_color = Color(1, 1, 1, 1)
@@ -70,6 +72,8 @@ Button/styles/normal = SubResource("btn_normal")
 Button/styles/hover = SubResource("btn_hover")
 Button/styles/pressed = SubResource("btn_pressed")
 Button/styles/focus = SubResource("btn_focus")
-Label/colors/font_color = Color(0.87451, 0.909804, 0.94902, 1)
+Label/colors/font_color = Color(0.94902, 0.960784, 0.984314, 1)
+Label/colors/font_outline_color = Color(0.0627451, 0.0784314, 0.133333, 1)
+Label/constants/outline_size = 3
 Panel/styles/panel = SubResource("panel")
 PanelContainer/styles/panel = SubResource("panel")

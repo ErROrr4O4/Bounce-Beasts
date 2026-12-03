@@ -10,18 +10,31 @@ var creatures: Dictionary = {}  # StringName -> CreatureData
 ## 0 = use the run config. Replaced by saved forms in Phase 3.
 var preview_form := 0
 var banners: Dictionary = {}  # StringName -> BannerData
+const WORLD_PATH := "res://data/stages/world_1.tres"
+## The world shown on the Battle tab (one world until World 2 is built).
+var world: WorldData
+## The stage the next run plays; set by the pre-battle screen. Null: the default run config.
+var current_stage: StageData
+## Hub tab to open when returning from a run.
+var hub_tab := &"battle"
+## Settings (kept for the session until saves exist in Phase 3).
+var sound_on := true:
+	set(v):
+		sound_on = v
+		AudioServer.set_bus_mute(0, not v)
 
 
 func _init() -> void:
 	reload()
+	world = load(WORLD_PATH)
 
 
-## Pixelify Sans is drawn on an 11 px grid: 11, 22 and 33 are pixel-exact, 16 is close.
+## UI text sizes (Lilita One): small print, body, headings, big numbers, titles.
 const FONT_SIZES := [11, 16, 22, 33, 44]
 
 
 func _ready() -> void:
-	# Text drawn in code (draw_string) uses the fallback font; make it the project's pixel font.
+	# Text drawn in code (draw_string) uses the fallback font; make it the project's UI font.
 	var font_path: String = ProjectSettings.get_setting("gui/theme/custom_font", "")
 	if font_path != "":
 		ThemeDB.fallback_font = load(font_path)
