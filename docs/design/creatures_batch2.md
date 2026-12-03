@@ -117,17 +117,21 @@ Ability numbers were tuned with the bot (`tests/bot_runs.gd -- 80 <creature>,jel
 the new creature taking Emberkit's slot). The tuned values live in each `.tres` (`ability_params`,
 `base_damage`) and differ from the starting values above.
 
-| Creature | Win rate (bot, 60-80 runs) |
+| Creature | Win rate (bot, random card picks) |
 |---|---|
 | Default squad (Emberkit, Dewdrop, Sparkbug) | 28% |
-| Pebblepup | 32% (after the control limit) |
-| Zipwing | 29% |
-| Glimbun | 28% |
-| Thornhog | 27% |
-| Hootlet | 31% (unchanged by the control limit) |
-| Shadepip | 32% |
-| Budhop | 34% |
-| Cometail | 26% (after the control limit; was 5% before its damage was raised) |
+| Pebblepup | 32% (base 3) |
+| Zipwing | 31% |
+| Glimbun | 26% (base 4) |
+| Thornhog | 31% (base 4, 7 quills) |
+| Hootlet | 31% |
+| Shadepip | 27% (base 4, weak x1.2) |
+| Budhop | 26% (pop damage 2.5) |
+| Cometail | 28% (base 7) |
+
+Measured with each creature's upgrade card in the pool (2026-12-03, 160 runs; Zipwing and Hootlet
+80). The bot picks cards at random, so a creature card that takes a slot from a strong squad-wide
+card (Sharp Claws) lowers its squad's win rate; base damage was raised to make up for it.
 
 The bot aims at monsters and seldom banks off walls, so wall abilities (Zipwing, Hootlet) carry
 more base damage than their cards suggest. Re-check once players test them: if wall play is common,
@@ -153,3 +157,10 @@ Measured in the worst case (a new vortex on the monster every 0.5-1 s, or a knoc
 | **2 s / 2 s (chosen)** | **51-60%** | **20-36%** |
 
 Cometail lost most of its power with the pin (bot 27% → 5%), so its base damage went from 3 to 6.
+
+## Upgrade cards (2026-12-03)
+
+One card per creature raises one ability number (modifier `<creature>.<number>`, read through
+`RunState.ability`): Heavier Paws (knockback +16), Jet Stream (Tailwind +1 per wall), Lucky Streak
+(glow +15% per hit), Quill Storm (+4 quills), Bright Lamp (flash +16 px), Deep Shadow (pierce +1),
+Big Bubbles (pop +24 px), Wide Whirl (whirl +24 px). They show only when that creature is in the squad.
