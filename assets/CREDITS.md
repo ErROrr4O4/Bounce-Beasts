@@ -14,3 +14,4 @@
 | `fx/bb-*.png` | Rendered with pixelfx (commit 5294518) from `tools/fx/bb-*.js`, written for this project with the library's helpers | MIT (pixelfx library), effect code ours | Ability effects: burning, flame burst, split splash, zap spark |
 | `ui/icons/*.png` | Drawn by code with `tools/make_icons.py`, 2026-12-03 | Project's own | Squad-wide upgrade icons (claws, momentum, launch, berry, goo, heart) |
 | `fonts/PixelifySans.ttf` | Pixelify Sans by the Pixelify Sans Project Authors (github.com/eifetx/Pixelify-Sans), from github.com/google/fonts `ofl/pixelifysans` | SIL Open Font License 1.1 (`fonts/PixelifySans-OFL.txt`) | UI and in-game text |
+| `backgrounds/meadow.png` | PixelLab `create_image_pro` 424×632 (job 66a8387c), 2026-12-03; middle 80 px cut out and flat light patches recoloured to grass | PixelLab ToS: generated output owned by the subscriber | Meadow arena floor and title backdrop |

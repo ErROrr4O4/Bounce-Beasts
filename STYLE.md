@@ -41,7 +41,7 @@
 ## Worlds (one `data/biomes/*.tres` each)
 | World | Mood | Floor | Notes |
 |---|---|---|---|
-| 1. Sunny Meadow (`meadow`) | Green, welcoming, bright | Grass `#6bad4a` with lighter patches `#78ba52` and dark tufts `#4c8533` | First world. Warm sun haze at the top. Monsters: meadow pests (bats, beetles, moles) in muted purples and browns. |
+| 1. Sunny Meadow (`meadow`) | Green, welcoming, bright | Grass `#6bad4a` with lighter patches `#78ba52` and dark tufts `#4c8533` | First world. Warm sun haze at the top. Monsters: meadow pests (bats, beetles, moles) in muted purples and browns. Floor art `assets/backgrounds/meadow.png` (344×526, the arena at 1:1, bushes along the top where monsters enter, flowers and pebbles at the walls, calm centre). |
 | Later: Misty Dungeon (`dungeon`) | Dark, mysterious | Stone tiles `#1c272f` / `#212d35`, grid `#141d25` | Palette from the concept art. |
 
 ## Locked from the hero (Ember Fox)

@@ -919,7 +919,18 @@ func _close_overlay() -> void:
 # ---------------------------------------------------------------- drawing
 
 func _draw() -> void:
-	# Floor from the world's theme: base colour, patches, a soft tile grid, haze at the top.
+	# Floor from the world's theme: painted art if the world has it, else greybox colours.
+	if biome.background:
+		draw_texture_rect_region(biome.background, arena, Rect2(Vector2.ZERO, arena.size))
+	else:
+		_draw_greybox_floor()
+	draw_polygon(PackedVector2Array([arena.position, Vector2(arena.end.x, arena.position.y),
+			Vector2(arena.end.x, arena.position.y + 90), Vector2(arena.position.x, arena.position.y + 90)]),
+			PackedColorArray([biome.haze, biome.haze, Color(biome.haze, 0.0), Color(biome.haze, 0.0)]))
+	_draw_play()
+
+
+func _draw_greybox_floor() -> void:
 	draw_rect(arena, biome.floor)
 	var tile := biome.tile_size
 	for t in _tiles:
@@ -943,9 +954,9 @@ func _draw() -> void:
 		while y < arena.end.y:
 			draw_line(Vector2(arena.position.x, y), Vector2(arena.end.x, y), biome.grid, 1.0)
 			y += tile
-	draw_polygon(PackedVector2Array([arena.position, Vector2(arena.end.x, arena.position.y),
-			Vector2(arena.end.x, arena.position.y + 90), Vector2(arena.position.x, arena.position.y + 90)]),
-			PackedColorArray([biome.haze, biome.haze, Color(biome.haze, 0.0), Color(biome.haze, 0.0)]))
+
+
+func _draw_play() -> void:
 	# Defence line.
 	var dash := arena.position.x
 	while dash < arena.end.x:

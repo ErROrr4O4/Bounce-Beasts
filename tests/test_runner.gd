@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_meadow_and_title",
 	"test_ui_skin",
 	"test_upgrade_cards",
 	"test_pause_menu",
@@ -335,6 +336,29 @@ func test_launch_order_is_automatic() -> bool:
 	run._start_wave()
 	check(run.selected == 0, "a new wave starts from the first slot")
 	run.free()
+	return true
+
+
+## The meadow's painted floor covers the whole arena at 1:1, and the title screen shows the
+## logo, the starters (animated) and a Play button.
+func test_meadow_and_title() -> bool:
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	var bg := cfg.biome.background
+	check(bg != null, "the first world has floor art")
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	root.add_child(run)
+	await physics_frame
+	check(bg.get_width() >= run.arena.size.x and bg.get_height() >= run.arena.size.y, "floor art covers the arena 1:1 (%s vs %s)" % [bg.get_size(), run.arena.size])
+	run.free()
+	var boot: Node = load("res://scenes/boot/boot.tscn").instantiate()
+	root.add_child(boot)
+	await process_frame
+	check(boot._starters.size() == cfg.squad.size(), "the title screen shows every starter")
+	var f0: Texture2D = boot._starters[0].texture
+	await create_timer(0.4).timeout
+	check(boot._starters[0].texture != f0, "the starters idle-animate on the title screen")
+	check(boot.FLOOR_RECT.size == Vector2(344, 526), "title floor lines up with the run arena")
+	boot.free()
 	return true
 
 
