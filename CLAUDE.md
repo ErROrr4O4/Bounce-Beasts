@@ -37,6 +37,8 @@ PDF "Gacha Market Research and Game Concept".
 3. New system → new tests in `tests/test_runner.gd` (add the function name to `TESTS`).
 4. Anything about pulls, pity, currencies, shop, passes or offers → load the `gacha-economy`
    skill first and follow its rules (shown odds, one price for all, nothing paid expires).
+   Home hub, tabs, meters, claims or the back button outside a run → load `mobile-meta-ui`.
+   Reference games give patterns only; never copy their art, icons, layout or names.
 5. Before any PixelLab call → read `STYLE.md`. If it says NOT LOCKED, only greybox or
    explicitly approved test generations. Watch the generation budget (`get_balance`).
 6. Keep the game offline-first; no server until Phase 3 decides one.
