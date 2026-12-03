@@ -48,7 +48,7 @@ Run upgrades (pick 1 of 3) reset every run. These persist:
 | **Level** | +4% base damage per level | Coins (every run, daily quests) | Form 1: lv 10, Form 2: lv 20, Form 3: lv 30 |
 | **Skill (ability level 1-5)** | Ability gets stronger (longer burn, more droplets, harder zaps) | Coins + **Element Crystals** of the creature's element (stages of that element's world, daily quests) | Form 1: skill 2, Form 2: skill 4, Form 3: skill 5 + relay link |
 | **Stars (★1-★5)** | Traits; ★2 and ★4 gate evolution | **Shards** of that creature | ★1 on unlock |
-| **Evolution (forms 1-3)** | New name, art, bigger body, raises level and skill caps | Level cap reached + star gate + **Sunseeds** | Form 2: ★2 + lv 10 + 5 Sunseeds; Form 3: ★4 + lv 20 + 15 Sunseeds |
+| **Evolution (forms 1-3)** | New name, art, bigger body, raises level and skill caps | Level cap reached + star gate + **Sunseeds** | Form 2: ★2 + lv 10 + 10 Sunseeds; Form 3: ★4 + lv 20 + 30 Sunseeds |
 
 So a creature grows on four tracks, and each evolution opens room on the others: level up to the
 cap, star up with shards, evolve, then level and skill up further.
@@ -56,12 +56,13 @@ cap, star up with shards, evolve, then level and skill up further.
 ### Shards and duplicates (how evolution uses them)
 - A duplicate pull gives shards of that creature, by rarity: **Common 5, Rare 10, Epic 20,
   Legendary/Limited 40**.
-- Stars cost shards: ★2 = 10, ★3 = 20, ★4 = 40, ★5 = 80 (150 in total).
-- So Form 2 (★2) needs **2 Common duplicates or 1 of anything rarer**, and Form 3 (★4, 70
-  shards) needs about **14 Common, 7 Rare, 4 Epic or 2 Legendary duplicates**.
-- **Wild Shards** count as shards of any creature you choose. Sources: daily quests, boss
-  clears, event shops, and overflow (shards past ★5 turn into Wild Shards at 50%). They are the
-  free path for any creature, so a duplicate is never wasted and nobody is stuck waiting on luck.
+- Stars cost shards: ★2 = 10, ★3 = 30, ★4 = 60, ★5 = 100 (200 in total).
+- So Form 2 (★2) needs **2 Common duplicates or 1 of anything rarer**, and Form 3 (★4, 100
+  shards) needs about **20 Common, 10 Rare, 5 Epic or 3 Legendary duplicates**, minus Wild Shards.
+- **Wild Shards** count as shards of any creature you choose, but **only up to ★4** (the Form 3
+  gate). ★5 needs the creature's own shards (duplicates, event shops). Earning is capped at about
+  **20 a week** (daily quests, weekly boss, events), and overflow past ★5 turns into Wild Shards
+  at 50%. They are the safety net against bad luck, not a shortcut to max.
 - Starters also get their shards from story stages.
 
 ### Star traits (example: Emberkit line)
@@ -69,14 +70,48 @@ cap, star up with shards, evolve, then level and skill up further.
   (burning monsters take +10% damage) and a gold frame.
 - Each creature has its own two traits; Commons get traits that feed the relay chain.
 
-### Free-player check (to simulate in Phase 3)
-At ~6 free pulls a day and a Phase 3 pool of about 8 Common, 6 Rare, 5 Epic, 2 Legendary:
-- Duplicates per specific creature per day: Common ≈ 0.44, Rare ≈ 0.3, Epic ≈ 0.12,
-  Legendary ≈ 0.09.
-- Days to ★4 (Form 3 gate) from duplicates alone: Common ≈ 32, Rare ≈ 23, Epic ≈ 29,
-  Legendary ≈ 19. With ~5 Wild Shards a day aimed at one creature: about 2 weeks.
-- Target: a daily free player evolves a favourite to Form 3 in 2-4 weeks and a whole squad in
-  2-3 months. Check with the simulator before shipping; adjust shard yields, not prices.
+### Pacing: content must last (owner direction)
+Nothing maxes out in weeks. Two levers set the pace, both free and never sold:
+- **Sunseeds** (~8 a week, front-loaded by first clears so the first Form 2 happens in week 1)
+  gate evolution. One creature needs 40, so they are the long-term limiter.
+- **The ★4 cap on Wild Shards** means ★5 always needs the creature's own shards.
+
+Simulated free player, 6 pulls a day, everything aimed at one favourite
+(`.claude/skills/gacha-economy/scripts/simulate_pacing.py`, 2,000 runs each):
+
+| Goal | Common | Rare | Epic | Legendary |
+|---|---|---|---|---|
+| Form 2 | 2 weeks (1 week with first-clear Sunseeds) | same | same | same |
+| Form 3 | 5 weeks | 5 weeks | 5 weeks | 5 weeks |
+| ★5 (median / unlucky 10%) | 10 / 12 weeks | 7 / 10 weeks | 9 / 14 weeks | 7 / 11 weeks |
+
+Level 30 and skill 5 (Coins and Element Crystals, rising costs past level 20) are tuned to land
+at about the same time as ★5, so **one creature fully maxed takes about 3 months**. Because
+Sunseeds are shared:
+
+| Milestone | Time for a daily free player |
+|---|---|
+| First Form 2 | Week 1 |
+| Favourite at Form 3 | ~5 weeks |
+| Favourite fully maxed | ~3 months |
+| A full squad (3) at Form 3 | ~4 months |
+| A full squad fully maxed | ~6-9 months |
+| Every creature at Form 3 (21 at launch, more each banner) | ~2 years, and it keeps growing |
+
+### What's left after maxing (long-term goals that add breadth, not power)
+Maxing a creature never adds power past the rarity budget. Long-term play adds *more good
+creatures and harder challenges*, not bigger numbers:
+1. **More squads.** Worlds and bosses have element twists (a fire-resistant boss, a water
+   world), so players need several maxed squads, not one. Every banner adds a new creature with
+   a new mechanic to build around.
+2. **Hard modes.** Each world gets Heroic and Nightmare tiers after the story, then **Gloom Tide**:
+   endless waves with a weekly leaderboard and a weekly rotating boss with special rules.
+3. **Creature mastery.** Using a Form 3 creature in runs fills a mastery track that gives
+   cosmetics only: alternate palettes, launch trails, titles, a mastery badge on the squad card.
+4. **Link codex.** Discover every relay link between creatures; completing pages gives Pull
+   Tickets and cosmetics.
+5. **Reserve lever (Phase 6, only if needed).** If players run out of goals, add new *sideways*
+   systems (new link types, new modes), never a ★6 or level 40 that makes old content trivial.
 
 ## 4. Currencies (adds to the economy draft)
 | Currency | Role | Sources | Sinks |
@@ -93,7 +128,8 @@ cosmetics only. Paying speeds up *collecting*; playing is what makes a creature 
 
 ## 5. In the code today (Phase 2)
 - Built: three forms per line with names, art and poses; form damage and size bonuses
-  (`CreatureForm`), evolution rules data (`data/economy/evolution.tres`, level + Sunseeds).
+  (`CreatureForm`), evolution rules data (`data/economy/evolution.tres`, level + Sunseeds
+  10/30).
 - Not built yet: form ability upgrades and relay links, levels, skills, stars, shards, the
   evolve screen, saves. They come with the Phase 3 save system. When built, `EvolutionRules`
   gains the star gates above, and the ability tier per form becomes the skill cap.

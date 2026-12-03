@@ -6,7 +6,7 @@ extends Resource
 @export var form_levels: Array[int] = [1, 10, 20]
 ## Sunseeds spent to reach each form (index 0 = form 1, always 0). Sunseeds are earned by
 ## play only and are never sold for Gems.
-@export var sunseed_cost: Array[int] = [0, 5, 15]
+@export var sunseed_cost: Array[int] = [0, 10, 30]
 
 
 func forms() -> int:

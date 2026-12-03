@@ -73,5 +73,6 @@ PDF "Gacha Market Research and Game Concept".
   in Phase 5.
 - Open items: Google Play name check for "Bounce Beasts"; pixel font and music licences;
   PixelLab generation budget before Phase 3; Google Play developer account before Phase 5.
+- Progression pacing (one creature maxed ≈ 3 months, Sunseeds are the lever) is in `docs/design/progression.md`; re-run `simulate_pacing.py` when costs change.
 - The economy draft's first simulation shows unlucky free players miss a 2-week banner
   (p90 ≈ 16 days); resolve in Phase 3 (see `.claude/skills/gacha-economy/references/`).
