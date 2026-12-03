@@ -50,14 +50,19 @@ jobs:
           godot --headless --path . --import
           godot --headless --path . --script res://tests/test_runner.gd
       - name: Export Web build
+        # Each build goes to v/<commit>/ and the start page reads version.txt without the
+        # cache, so testers always get the newest build (no hard refresh needed).
         run: |
-          mkdir -p build/web
-          echo "build ${GITHUB_SHA::7} $(date -u '+%Y-%m-%d %H:%M') UTC" > build_id.txt
-          godot --headless --path . --export-release "Web" build/web/index.html
-          test -f build/web/index.wasm
+          SHA=${GITHUB_SHA::7}
+          mkdir -p build/site/v/$SHA
+          echo "build $SHA $(date -u '+%Y-%m-%d %H:%M') UTC" > build_id.txt
+          godot --headless --path . --export-release "Web" build/site/v/$SHA/index.html
+          test -f build/site/v/$SHA/index.wasm
+          echo "$SHA" > build/site/version.txt
+          cp tools/web/index.html build/site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: build/site
 
   deploy:
     needs: build

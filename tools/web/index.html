@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bounce Beasts</title>
+<style>html,body{margin:0;height:100%;background:#1b2236;color:#f2f5fb;font:16px sans-serif;display:flex;align-items:center;justify-content:center}</style>
+</head>
+<body>
+<p id="msg">Loading the newest build…</p>
+<script>
+// Each build lives in v/<commit>/, so the game files never come from an old cache.
+// This page only asks which build is newest, skipping the cache for that one small file.
+fetch("version.txt?t=" + Date.now(), {cache: "no-store"})
+  .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(function (v) { location.replace("v/" + v.trim() + "/" + location.search + location.hash); })
+  .catch(function () {
+    document.getElementById("msg").textContent = "Could not reach the game. Check your connection and reload.";
+  });
+</script>
+</body>
+</html>
