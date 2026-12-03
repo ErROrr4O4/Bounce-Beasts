@@ -316,6 +316,9 @@ func test_juice_returns_to_rest() -> bool:
 		await process_frame
 	check(cam.offset != Vector2.ZERO or cam.rotation != 0.0, "trauma shakes the camera")
 	await create_timer(1.0 / feel.shake_decay + 0.1, true, false, true).timeout
+	# Let the camera process once more: under load the timer can fire before that frame runs.
+	for i in 2:
+		await process_frame
 	check(cam.trauma == 0.0 and cam.offset == Vector2.ZERO and cam.rotation == 0.0, "shake decays to rest")
 	var e := Enemy.new()
 	e.setup(10, 1, 10, 0, 0, false, 600, 0)
