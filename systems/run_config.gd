@@ -2,37 +2,40 @@
 class_name RunConfig
 extends Resource
 
+## The world this run takes place in (colours now, tiles and music later).
+@export var biome: BiomeData
 @export var squad: Array[StringName] = [&"ember_fox", &"jelly_slime", &"bolt_beetle"]
-@export var floors: Array[FloorData] = []
+@export var waves: Array[WaveData] = []
 @export var upgrade_pool: Array[UpgradeData] = []
 @export var upgrade_choices: int = 3
 
 @export_group("Player")
-@export var player_max_hp: int = 60
+@export var player_max_hp: int = 40
 
 @export_group("Launch")
-@export var launch_speed: float = 560.0
+## Creatures fly at a constant speed with no gravity; they bounce off walls and monsters.
+@export var launch_speed: float = 520.0
 @export var creature_radius: float = 11.0
-@export var gravity_scale: float = 1.0
-## A shot ends when every creature is gone, after this many seconds, or when a creature
-## moves slower than stall_speed for stall_time seconds.
-@export var shot_timeout: float = 12.0
-@export var stall_speed: float = 20.0
-@export var stall_time: float = 1.5
-
-@export_group("Board")
-@export var peg_radius: float = 5.0
-## Godot ADDS both bodies' bounce (capped at 1), so keep board bounce at 0 and let each
-## creature's bounciness decide.
-@export var peg_bounce: float = 0.0
+## After this many seconds a creature is recalled home.
+@export var shot_timeout: float = 9.0
+## Seconds a returned creature needs before it can launch again.
+@export var return_cooldown: float = 0.35
+## Stops near-horizontal bounces from ping-ponging forever (0..1 share of speed).
+@export_range(0.05, 0.6) var min_vertical: float = 0.22
 
 @export_group("Damage")
-## Damage multiplier added per peg hit in the current shot: dmg = base * (1 + combo * step).
-@export var combo_step: float = 0.25
+## Damage multiplier added per bounce of the same launch: dmg = base * (1 + bounces * step).
+@export var combo_step: float = 0.2
 
 @export_group("Abilities")
-@export var ignite_explosion_damage: int = 3
-@export var ignite_explosion_radius: float = 70.0
-@export var zap_damage: int = 1
+## Ember Fox sets monsters burning: burn_damage every burn_tick seconds for burn_time.
+@export var burn_damage: int = 1
+@export var burn_tick: float = 0.5
+@export var burn_time: float = 3.0
+## A burning monster that dies sets monsters within this radius on fire.
+@export var burn_spread_radius: float = 60.0
+## Bolt Beetle zaps the nearest monster on every wall bounce.
+@export var zap_damage: int = 2
+## Jelly Slime splits on its first monster hit.
 @export var split_count: int = 1
 @export_range(0.1, 1.0) var split_scale: float = 0.75

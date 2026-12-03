@@ -6,6 +6,6 @@
 script = ExtResource("1_ud")
 id = &"momentum"
 display_name = "Momentum"
-description = "Each peg hit adds +5% more damage this shot."
+description = "Each bounce adds +5% more damage."
 modifier = &"combo_step_bonus"
 amount = 0.05

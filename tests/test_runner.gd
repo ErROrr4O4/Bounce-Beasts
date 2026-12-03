@@ -13,11 +13,10 @@ const TESTS := [
 	"test_pity_state_round_trip",
 	"test_boot_scene_loads",
 	"test_run_config_valid",
-	"test_squad_rotation",
 	"test_damage_formula",
 	"test_upgrades_apply",
 	"test_upgrade_choices_distinct",
-	"test_run_scene_builds_floor",
+	"test_run_scene_spawns_and_launches",
 ]
 
 var passed := 0
@@ -165,25 +164,21 @@ func _new_run(seed_value := 5) -> RunState:
 
 func test_run_config_valid() -> bool:
 	var cfg: RunConfig = load("res://data/run/run_config.tres")
-	check(cfg.floors.size() >= 3, "run has at least 3 floors")
-	check(cfg.floors[-1].boss, "last floor is a boss")
+	check(cfg.waves.size() >= 3, "run has at least 3 waves")
+	check(cfg.waves[-1].boss, "last wave is a boss wave")
 	check(cfg.upgrade_pool.size() >= cfg.upgrade_choices, "enough upgrades to offer a choice")
 	for id in cfg.squad:
 		check(data.creatures.has(id), "squad creature %s exists" % id)
+	var known := [&"damage_bonus", &"combo_step_bonus", &"heal", &"max_hp", &"burn_damage_bonus",
+		&"burn_spread_bonus", &"zap_damage_bonus", &"split_count_bonus", &"monster_speed_bonus",
+		&"launch_speed_bonus"]
 	var ids := {}
 	for u in cfg.upgrade_pool:
-		check(u.modifier != &"", "%s has a modifier" % u.id)
+		check(known.has(u.modifier), "%s uses a modifier the run reads (%s)" % [u.id, u.modifier])
 		check(not ids.has(u.id), "upgrade id %s unique" % u.id)
 		ids[u.id] = true
-	return true
-
-
-func test_squad_rotation() -> bool:
-	var r := _new_run()
-	var first := r.next_creature()
-	check(r.upcoming(3).size() == 3, "upcoming shows 3")
-	r.shots_taken = r.squad.size()
-	check(r.next_creature() == first, "squad wraps around")
+	for c: CreatureData in data.creatures.values():
+		check([&"burn", &"split", &"wall_zap"].has(c.on_hit_ability), "%s ability is implemented" % c.id)
 	return true
 
 
@@ -226,18 +221,25 @@ func test_upgrade_choices_distinct() -> bool:
 	return true
 
 
-func test_run_scene_builds_floor() -> bool:
+func test_run_scene_spawns_and_launches() -> bool:
 	var run: Node = load("res://scenes/run/run.tscn").instantiate()
 	run.run_seed = 3
 	await process_frame
 	root.add_child(run)
-	check(run.enemies().size() == run.cfg.floors[0].enemy_count, "floor 1 spawns its enemies")
-	check(run.pegs().size() > 20, "floor 1 has pegs (%d)" % run.pegs().size())
-	var clear := true
-	for e in run.enemies():
-		for p in run.pegs():
-			if p.position.distance_to(e.position) < e.radius + p.radius:
-				clear = false
-	check(clear, "no peg overlaps an enemy")
+	check(run.slot_state.size() == 3, "three squad slots")
+	for i in 150:
+		await physics_frame
+	check(run.monsters().size() > 0, "monsters spawn (%d)" % run.monsters().size())
+	run.aim_dir = Vector2(0.3, -1).normalized()
+	run.launch()
+	check(run.slot_state[0] == 1, "launched creature's slot is out")
+	check(run.selected == 1, "next ready creature is auto-selected")
+	await physics_frame
+	var ball: CreatureBall = run._balls.get_child(0)
+	var start: Vector2 = ball.position
+	for i in 10:
+		await physics_frame
+	check(ball.position.y < start.y, "creature flies upward")
+	check(is_equal_approx(ball.velocity.length(), ball.speed), "creature keeps a constant speed")
 	run.free()
 	return true

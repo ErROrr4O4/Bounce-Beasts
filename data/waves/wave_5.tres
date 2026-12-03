@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Boss Wave"
+monster_count = 10
+spawn_interval = 1.0
+monster_hp = 20
+monster_attack = 4
+monster_speed = 24.0
+boss = true
+boss_hp = 450
+boss_attack = 20
+boss_speed = 8.0

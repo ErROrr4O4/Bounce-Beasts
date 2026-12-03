@@ -6,6 +6,6 @@
 script = ExtResource("1_ud")
 id = &"hotter_embers"
 display_name = "Hotter Embers"
-description = "Burning peg explosions deal +2 damage."
-modifier = &"explosion_damage_bonus"
-amount = 2.0
+description = "Burning deals +1 damage per tick."
+modifier = &"burn_damage_bonus"
+amount = 1.0

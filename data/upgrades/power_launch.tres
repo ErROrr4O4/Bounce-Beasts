@@ -6,6 +6,6 @@
 script = ExtResource("1_ud")
 id = &"power_launch"
 display_name = "Power Launch"
-description = "Launch 12% faster."
+description = "Creatures fly 12% faster."
 modifier = &"launch_speed_bonus"
 amount = 0.12

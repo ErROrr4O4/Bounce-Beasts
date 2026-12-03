@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_ud")
-id = &"springy"
-display_name = "Springy"
-description = "Creatures bounce 15% harder."
-modifier = &"bounce_bonus"
-amount = 0.15
+id = &"sticky_floor"
+display_name = "Sticky Floor"
+description = "Monsters walk 12% slower."
+modifier = &"monster_speed_bonus"
+amount = -0.12

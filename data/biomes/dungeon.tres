@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BiomeData" format=3]
+
+[ext_resource type="Script" path="res://systems/biome_data.gd" id="1_bd"]
+
+[resource]
+script = ExtResource("1_bd")
+id = &"dungeon"
+display_name = "Misty Dungeon"
+floor = Color(0.11, 0.153, 0.184, 1)
+floor_alt = Color(0.129, 0.176, 0.208, 1)
+detail = Color(0.16, 0.2, 0.24, 1)
+grid = Color(0.078, 0.114, 0.145, 1)
+tile_size = 40.0
+edge = Color(0.078, 0.114, 0.145, 1)
+haze = Color(0.39, 0.46, 0.47, 0.35)

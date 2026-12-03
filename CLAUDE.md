@@ -1,8 +1,10 @@
 # Bounce Beasts: project rules for Claude
 
-Pixel-art creature collector for mobile (Android first). Each 3-5 minute run is a
-physics-bounce roguelite: pick 3 creatures, aim and launch, they ricochet off pegs and enemies
-and trigger on-hit abilities; clear the floor, pick 1 of 3 upgrades, boss on floor 10.
+Pixel-art creature collector for mobile (Android first). Each 3-5 minute run is a top-down
+bounce roguelite: monsters march down in real-time waves; tap a squad creature, drag to aim and
+launch it upward; it ricochets off walls and monsters only (no pegs, no gravity) and triggers
+its ability; pick 1 of 3 upgrades between waves; boss wave last. Owner's concept art:
+`docs/concept/`. Each world has its own look (`data/biomes/`); World 1 is a green meadow.
 Creatures come from a transparent gacha with pity. Concept and market research: the owner's
 PDF "Gacha Market Research and Game Concept".
 
@@ -18,6 +20,7 @@ PDF "Gacha Market Research and Game Concept".
 |---|---|
 | `data/creatures/*.tres` | `CreatureData`: one file per creature. Add creatures here, not in code. |
 | `data/banners/*.tres` | `BannerData`: odds, pity, featured. The odds screen and the roll read the same file. |
+| `data/waves/*.tres`, `data/run/run_config.tres`, `data/upgrades/`, `data/biomes/` | Run tuning: waves, abilities, upgrades, world colours. |
 | `data/economy/` | Currencies, rewards, prices (Phase 3). |
 | `systems/` | Pure logic (`gacha.gd`, later `save.gd`) and the `GameData` autoload. |
 | `scenes/boot/`, `scenes/run/`, `scenes/meta/` | Screens. |
@@ -55,8 +58,9 @@ PDF "Gacha Market Research and Game Concept".
 - **Phase 5 Android soft launch**, **Phase 6 global + live ops.**
 
 ## Reminders for Claude (tell the owner at the right time)
-- **Start of Phase 2: ask the owner for their concept art** before locking `STYLE.md`, and
-  for the theme that sets us apart from Clash of Critters.
+- Concept art received (`docs/concept/concept_01_gameplay.jpg`). **Start of Phase 2:** generate
+  the Ember Fox hero with PixelLab per `STYLE.md` and get the owner's approval to lock the
+  style; still ask for the theme that sets us apart from Clash of Critters / Ball x Pit.
 - **Whenever a task lacks a good skill, tell the owner** and suggest one to add (they asked
   for this). Known gaps: monetization/economy written sources (dev.to, Medium, Scott Fine,
   Castronova) could not be fetched; ask the owner to paste them when Phase 3 economy work

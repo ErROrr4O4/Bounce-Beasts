@@ -1,80 +1,100 @@
-## One run: floors of pegs and enemies, aim-and-launch turns, upgrades between floors.
-## Greybox: everything is drawn with shapes. Tuning lives in data/run/run_config.tres.
+## One run: real-time waves of monsters march down; the player taps a squad slot, drags to
+## aim and launches creatures upward. Creatures bounce off walls and monsters only.
+## Greybox shapes in the concept-art palette. Tuning lives in data/run/run_config.tres.
 extends Node2D
 
 signal run_ended(won: bool, stats: Dictionary)
 
-enum Phase { AIMING, SHOOTING, ENEMY_TURN, UPGRADE, GAME_OVER }
+enum Phase { PLAYING, UPGRADE, GAME_OVER }
+enum Slot { READY, OUT, COOLDOWN }
 
 const CONFIG_PATH := "res://data/run/run_config.tres"
 const RUN_LOG := "user://runs.log"
-const HUD_TOP := 64.0
-const LAUNCHER_Y := 92.0
-const PREVIEW_TIME := 0.45
+const PANEL_W := 52.0
+const TOP_Y := 44.0
+const BOTTOM_UI := 70.0
+
+# UI frame colours (shared by all worlds). Floor colours come from the world's BiomeData.
+const C_UI := Color("1b2236")
+const C_UI_BORDER := Color("4a5f8a")
+const C_UI_TEXT := Color("dfe8f2")
 
 ## Bot mode plays by itself (used by tests and balance checks).
 @export var bot := false
 @export var run_seed := 0
 
 var cfg: RunConfig
+var biome: BiomeData
 var state: RunState
-var phase := Phase.AIMING
+var phase := Phase.PLAYING
 var view := Vector2(360, 640)
 var launcher := Vector2.ZERO
-var board_top := 150.0
-var board_bottom := 560.0
+var defend_y := 0.0
+var arena := Rect2()
 var aiming := false
-var aim_dir := Vector2.DOWN
-var combo := 0
-var shot_time := 0.0
-var live_balls := 0
-var floor_clear_pending := false
+var aim_dir := Vector2.UP
+var aim_end := Vector2.ZERO
+var selected := -1
+var slot_state: Array[int] = []
+var slot_cd: Array[float] = []
 var run_time := 0.0
+var spawned := 0
+var resolved := 0
+var spawn_timer := 0.0
+var boss_spawned := false
+var wave_clear_pending := false
 var _bot_wait := 0.0
+var _combo_hide_at := 0.0
+var _tiles: Array[Vector2i] = []
 
-var _board: Node2D
 var _balls: Node2D
+var _monsters: Node2D
 var _fx: Node2D
 var _hud: CanvasLayer
 var _hp_fill: ColorRect
 var _hp_label: Label
-var _floor_label: Label
+var _wave_label: Label
+var _wave_fill: ColorRect
 var _combo_label: Label
-var _next_label: RichTextLabel
 var _debug_label: Label
+var _slot_buttons: Array[Button] = []
 var _overlay: Control
 
 
 func _ready() -> void:
 	cfg = load(CONFIG_PATH)
+	biome = cfg.biome
 	state = RunState.new(cfg, GameData.creatures, run_seed)
 	view = get_viewport_rect().size
-	launcher = Vector2(view.x / 2.0, LAUNCHER_Y)
-	board_bottom = view.y - 90.0
-	RenderingServer.set_default_clear_color(Color(0.113, 0.106, 0.18))
-	_board = Node2D.new()
+	arena = Rect2(PANEL_W, TOP_Y, view.x - PANEL_W, view.y - TOP_Y - BOTTOM_UI)
+	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
+	defend_y = launcher.y - 34.0
+	RenderingServer.set_default_clear_color(biome.edge)
+	for i in state.squad.size():
+		slot_state.append(Slot.READY)
+		slot_cd.append(0.0)
+	selected = 0
+	for i in 60:
+		_tiles.append(Vector2i(state.rng.randi_range(0, 30), state.rng.randi_range(0, 50)))
+	_monsters = Node2D.new()
 	_balls = Node2D.new()
 	_fx = Node2D.new()
-	add_child(_board)
+	add_child(_monsters)
 	add_child(_balls)
 	add_child(_fx)
 	_build_walls()
 	_build_hud()
-	_build_floor()
+	_start_wave()
 
 
-# ---------------------------------------------------------------- board
+# ---------------------------------------------------------------- arena and waves
 
 func _build_walls() -> void:
 	var walls := StaticBody2D.new()
-	walls.collision_layer = CreatureBall.LAYER_BOARD
-	var mat := PhysicsMaterial.new()
-	mat.bounce = 0.1
-	mat.friction = 0.0
-	walls.physics_material_override = mat
-	var h := view.y * 2.0
-	for rect: Rect2 in [Rect2(-40, -h / 2, 40, h * 2), Rect2(view.x, -h / 2, 40, h * 2),
-			Rect2(0, HUD_TOP - 40, view.x, 40)]:
+	walls.collision_layer = CreatureBall.LAYER_ARENA
+	var h := view.y * 3.0
+	for rect: Rect2 in [Rect2(arena.position.x - 40, -h, 40, h * 3), Rect2(arena.end.x, -h, 40, h * 3),
+			Rect2(arena.position.x - 40, arena.position.y - 40, arena.size.x + 80, 40)]:
 		var shape := RectangleShape2D.new()
 		shape.size = rect.size
 		var col := CollisionShape2D.new()
@@ -84,101 +104,134 @@ func _build_walls() -> void:
 	add_child(walls)
 
 
-func _build_floor() -> void:
-	for c in _board.get_children():
-		c.queue_free()
-	var f := state.current_floor()
-	var rng := state.rng
-	# Enemy positions first, so pegs can keep clear of them.
-	var enemy_spots: Array[Vector2] = []
-	if f.boss:
-		enemy_spots.append(Vector2(view.x / 2.0, lerpf(board_top, board_bottom, 0.5)))
-	else:
-		var tries := 0
-		while enemy_spots.size() < f.enemy_count and tries < 500:
-			tries += 1
-			var p := Vector2(rng.randf_range(40.0, view.x - 40.0),
-					rng.randf_range(board_top + 60.0, board_bottom - 50.0))
-			var ok := true
-			for q in enemy_spots:
-				if p.distance_to(q) < 80.0:
-					ok = false
-			if ok:
-				enemy_spots.append(p)
-	var enemy_r := f.boss_radius if f.boss else f.enemy_radius
-	# Staggered peg grid with jitter.
-	var cols := f.peg_cols
-	var spacing_x := (view.x - 40.0) / cols
-	var spacing_y: float = (board_bottom - board_top) / maxi(1, f.peg_rows - 1)
-	for row in f.peg_rows:
-		var offset := spacing_x / 2.0 if row % 2 == 1 else 0.0
-		for col in cols + 1:
-			var p := Vector2(20.0 + col * spacing_x + offset, board_top + row * spacing_y)
-			p += Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * f.peg_jitter
-			if p.x < 12.0 or p.x > view.x - 12.0:
-				continue
-			var blocked := false
-			for q in enemy_spots:
-				if p.distance_to(q) < enemy_r + cfg.peg_radius + 10.0:
-					blocked = true
-			if blocked:
-				continue
-			var peg := Peg.new()
-			peg.position = p
-			peg.setup(cfg.peg_radius, cfg.peg_bounce)
-			_board.add_child(peg)
-	for p in enemy_spots:
-		var e := Enemy.new()
-		e.position = p
-		if f.boss:
-			e.setup(f.boss_hp, f.boss_attack, f.boss_radius, true)
-		else:
-			e.setup(f.enemy_hp, f.enemy_attack, f.enemy_radius, false)
-		_board.add_child(e)
-	floor_clear_pending = false
-	phase = Phase.AIMING
+func _start_wave() -> void:
+	spawned = 0
+	resolved = 0
+	spawn_timer = 0.6
+	boss_spawned = false
+	wave_clear_pending = false
+	phase = Phase.PLAYING
 	_refresh_hud()
-	queue_redraw()
 
 
-func enemies() -> Array[Enemy]:
+func _wave_total() -> int:
+	var w := state.current_wave()
+	return w.monster_count + (1 if w.boss else 0)
+
+
+func _spawn_monster(boss: bool) -> void:
+	var w := state.current_wave()
+	var r := w.boss_radius if boss else w.monster_radius
+	var m := Enemy.new()
+	var margin := r + w.wobble + 4.0
+	m.position = Vector2(arena.get_center().x if boss else state.rng.randf_range(arena.position.x + margin,
+			arena.end.x - margin), arena.position.y + r + 4.0)
+	var speed_mult := maxf(0.2, 1.0 + state.mod(&"monster_speed_bonus"))
+	if boss:
+		m.setup(w.boss_hp, w.boss_attack, r, w.boss_speed * speed_mult, 6.0, true, defend_y, 0.0)
+	else:
+		m.setup(w.monster_hp, w.monster_attack, r, w.monster_speed * speed_mult, w.wobble, false, defend_y,
+				state.rng.randf() * TAU)
+	m.min_x = arena.position.x
+	m.max_x = arena.end.x
+	m.died.connect(_on_monster_died)
+	m.reached_line.connect(_on_monster_reached)
+	m.burn_ticked.connect(_on_burn_tick)
+	_monsters.add_child(m)
+
+
+func monsters() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for c in _board.get_children():
+	for c in _monsters.get_children():
 		if c is Enemy and not c.dead:
 			out.append(c)
 	return out
 
 
-func pegs() -> Array[Peg]:
-	var out: Array[Peg] = []
-	for c in _board.get_children():
-		if c is Peg and not c.is_queued_for_deletion():
-			out.append(c)
-	return out
+func _on_monster_died(m: Enemy) -> void:
+	resolved += 1
+	state.stats.kills += 1
+	if m.burn_left > 0.0:  # is_burning() is false once dead
+		_spread_fire(m)
+	_check_wave_clear()
 
 
-# ---------------------------------------------------------------- input and launch
+func _on_monster_reached(m: Enemy) -> void:
+	if m.dead:
+		return
+	m.leak()
+	resolved += 1
+	state.stats.leaks += 1
+	state.damage_player(m.attack)
+	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 16)
+	Fx.ring(_fx, m.position, m.radius * 2.0, Color(1, 0.3, 0.3), 0.3)
+	_refresh_hud()
+	if state.is_dead():
+		_game_over(false)
+	else:
+		_check_wave_clear()
+
+
+func _check_wave_clear() -> void:
+	if wave_clear_pending or phase != Phase.PLAYING or resolved < _wave_total():
+		return
+	wave_clear_pending = true
+	state.stats.waves_cleared += 1
+	await get_tree().create_timer(0.8).timeout
+	if phase != Phase.PLAYING:
+		return
+	for b in _balls.get_children():
+		if b is CreatureBall:
+			b.finish()
+	for i in slot_state.size():
+		slot_state[i] = Slot.READY
+	if state.is_last_wave():
+		_game_over(true)
+	else:
+		_show_upgrades()
+
+
+# ---------------------------------------------------------------- squad and launching
+
+func select_slot(i: int) -> void:
+	if i >= 0 and i < slot_state.size() and slot_state[i] == Slot.READY:
+		selected = i
+		_refresh_slots()
+		queue_redraw()
+
+
+func _next_ready_slot(from: int) -> int:
+	for k in slot_state.size():
+		var i := (from + 1 + k) % slot_state.size()
+		if slot_state[i] == Slot.READY:
+			return i
+	return -1
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if phase != Phase.AIMING or bot:
+	if phase != Phase.PLAYING or bot:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			aiming = true
-			_update_aim(event.position)
+			if event.position.x > PANEL_W and selected >= 0 and slot_state[selected] == Slot.READY:
+				aiming = true
+				_update_aim(event.position)
 		elif aiming:
 			aiming = false
 			_update_aim(event.position)
-			if event.position.distance_to(launcher) > 24.0:
-				launch()
+			launch()
 		queue_redraw()
 	elif event is InputEventScreenDrag and aiming:
 		_update_aim(event.position)
 
 
+## Touch above the launcher: aim at the finger. Touch below it: slingshot (pull back).
 func _update_aim(p: Vector2) -> void:
-	var d := p - launcher
-	d.y = maxf(d.y, 12.0)  # always aim at least slightly downward
+	var d := p - launcher if p.y < launcher.y - 20.0 else launcher - p
+	if d.length() < 4.0:
+		d = Vector2.UP
+	d = d.normalized()
+	d.y = minf(d.y, -0.18)
 	aim_dir = d.normalized()
 	queue_redraw()
 
@@ -188,170 +241,181 @@ func launch_speed() -> float:
 
 
 func launch() -> void:
-	if phase != Phase.AIMING:
+	if phase != Phase.PLAYING or selected < 0 or slot_state[selected] != Slot.READY:
 		return
-	var c := state.next_creature()
-	state.shots_taken += 1
+	var c := state.squad[selected]
 	state.stats.shots += 1
-	combo = 0
-	shot_time = 0.0
-	phase = Phase.SHOOTING
-	_spawn_ball(c, launcher + aim_dir * 16.0, aim_dir * launch_speed(), 1.0, false)
-	_refresh_hud()
+	slot_state[selected] = Slot.OUT
+	var b := _spawn_ball(c, launcher, aim_dir, 1.0, false)
+	b.set_meta("slot", selected)
+	selected = _next_ready_slot(selected)
+	_refresh_slots()
 	queue_redraw()
 
 
-func _spawn_ball(c: CreatureData, pos: Vector2, vel: Vector2, scale_factor: float, child: bool) -> CreatureBall:
+func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: float, child: bool) -> CreatureBall:
 	var b := CreatureBall.new()
 	b.position = pos
-	b.setup(c, cfg.creature_radius * scale_factor, c.bounciness + state.mod(&"bounce_bonus"), cfg,
-			view.y + 30.0)
+	b.setup(c, cfg.creature_radius * scale_factor, launch_speed(), cfg, launcher)
 	b.damage_scale = scale_factor
 	b.is_split_child = child
-	b.linear_velocity = vel
-	b.hit.connect(_on_ball_hit)
-	b.finished.connect(_on_ball_finished)
+	b.launch(dir)
+	b.hit_monster.connect(_on_hit_monster)
+	b.hit_wall.connect(_on_hit_wall)
+	b.returned.connect(_on_ball_returned)
 	_balls.add_child(b)
-	live_balls += 1
 	return b
 
 
-# ---------------------------------------------------------------- shot resolution
-
-func _on_ball_hit(ball: CreatureBall, body: Node) -> void:
-	if phase != Phase.SHOOTING or not is_instance_valid(ball):
+func _on_ball_returned(b: CreatureBall) -> void:
+	if b.is_split_child or not b.has_meta("slot"):
 		return
+	var i: int = b.get_meta("slot")
+	slot_state[i] = Slot.COOLDOWN
+	slot_cd[i] = cfg.return_cooldown
+
+
+# ---------------------------------------------------------------- hits and abilities
+
+func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
+	if phase != Phase.PLAYING:
+		return
+	state.stats.bounces += 1
+	state.stats.monster_hits += 1
+	state.record_combo(ball.bounces)
+	ball.flash()
 	var ability := ball.creature.on_hit_ability
-	if body is Peg:
-		var peg: Peg = body
-		combo += 1
-		state.stats.peg_hits += 1
-		state.record_combo(combo)
-		peg.flash()
-		ball.flash()
-		if peg.burning:
-			_explode(peg)
-		elif ability == &"ignite_peg":
-			peg.set_burning(true)
-			state.stats.ignites += 1
-		if ability == &"chain_zap":
-			_zap(ball)
-		_refresh_combo()
-	elif body is Enemy:
-		var e: Enemy = body
-		state.stats.enemy_hits += 1
-		ball.flash()
-		_damage_enemy(e, state.compute_damage(ball.creature, combo, ball.damage_scale))
-		if ability == &"split" and not ball.has_split and not ball.is_split_child:
-			ball.has_split = true
-			_split.call_deferred(ball)
+	if ability == &"burn" and not m.dead:
+		if not m.is_burning():
+			state.stats.burns += 1
+		m.ignite(cfg.burn_time, cfg.burn_tick)
+	_damage(m, state.compute_damage(ball.creature, ball.bounces, ball.damage_scale), ball.bounces)
+	if ability == &"split" and not ball.has_split and not ball.is_split_child:
+		ball.has_split = true
+		_split.call_deferred(ball)
+	_show_combo(ball.bounces)
 
 
-func _explode(peg: Peg) -> void:
-	if not is_instance_valid(peg) or not peg.burning:
+func _on_hit_wall(ball: CreatureBall) -> void:
+	if phase != Phase.PLAYING:
 		return
-	peg.set_burning(false)
-	state.stats.explosions += 1
-	var r := cfg.ignite_explosion_radius * (1.0 + state.mod(&"explosion_radius_bonus"))
-	var dmg := cfg.ignite_explosion_damage + int(state.mod(&"explosion_damage_bonus"))
-	Fx.ring(_fx, peg.position, r, Color(1, 0.55, 0.2))
-	for e in enemies():
-		if e.position.distance_to(peg.position) <= r + e.radius:
-			_damage_enemy(e, dmg)
-	# Chain reaction: other burning pegs in range go off a moment later.
-	for p in pegs():
-		if p != peg and p.burning and p.position.distance_to(peg.position) <= r:
-			get_tree().create_timer(0.08).timeout.connect(_explode.bind(p))
+	state.stats.bounces += 1
+	state.record_combo(ball.bounces)
+	if ball.creature.on_hit_ability == &"wall_zap":
+		var target: Enemy = null
+		var best := INF
+		for m in monsters():
+			var d := m.position.distance_to(ball.position)
+			if d < best:
+				best = d
+				target = m
+		if target:
+			state.stats.zaps += 1
+			Fx.line(_fx, ball.position, target.position, Color(1, 0.95, 0.45))
+			_damage(target, cfg.zap_damage + int(state.mod(&"zap_damage_bonus")), 0)
+	_show_combo(ball.bounces)
 
 
-func _zap(ball: CreatureBall) -> void:
-	var target: Enemy = null
-	var best := INF
-	for e in enemies():
-		var d := e.position.distance_to(ball.position)
-		if d < best:
-			best = d
-			target = e
-	if target:
-		state.stats.zaps += 1
-		Fx.line(_fx, ball.position, target.position, Color(1, 0.95, 0.4))
-		_damage_enemy(target, cfg.zap_damage + int(state.mod(&"zap_damage_bonus")))
+func _on_burn_tick(m: Enemy) -> void:
+	if phase == Phase.PLAYING:
+		_damage(m, cfg.burn_damage + int(state.mod(&"burn_damage_bonus")), 0, Color(1, 0.6, 0.25))
+
+
+func _spread_fire(from: Enemy) -> void:
+	var r := cfg.burn_spread_radius * (1.0 + state.mod(&"burn_spread_bonus"))
+	Fx.ring(_fx, from.position, r, Color(1, 0.5, 0.15), 0.3)
+	for m in monsters():
+		if m != from and not m.is_burning() and m.position.distance_to(from.position) <= r + m.radius:
+			state.stats.spreads += 1
+			m.ignite(cfg.burn_time, cfg.burn_tick)
 
 
 func _split(ball: CreatureBall) -> void:
-	if not is_instance_valid(ball) or phase != Phase.SHOOTING:
+	if not is_instance_valid(ball) or phase != Phase.PLAYING:
 		return
-	var n := cfg.split_count + int(state.mod(&"split_count_bonus"))
 	state.stats.splits += 1
-	var v := ball.linear_velocity
+	var n := cfg.split_count + int(state.mod(&"split_count_bonus"))
 	for i in n:
-		var angle := 0.45 * (1.0 if i % 2 == 0 else -1.0) * (1 + i / 2)
-		_spawn_ball(ball.creature, ball.position, v.rotated(angle), cfg.split_scale, true)
-	ball.linear_velocity = v.rotated(-0.2)
-	Fx.ring(_fx, ball.position, 20.0, ball.creature.placeholder_color, 0.2)
+		var angle := 0.5 * (1.0 if i % 2 == 0 else -1.0) * (1 + i / 2)
+		_spawn_ball(ball.creature, ball.position, ball.velocity.rotated(angle), cfg.split_scale, true)
+	Fx.ring(_fx, ball.position, 18.0, ball.creature.placeholder_color, 0.2)
 
 
-func _damage_enemy(e: Enemy, dmg: int) -> void:
-	if not is_instance_valid(e) or e.dead:
+func _damage(m: Enemy, dmg: int, combo: int, color := Color.WHITE) -> void:
+	if not is_instance_valid(m) or m.dead:
 		return
 	state.stats.damage += dmg
-	_float_text(e.position + Vector2(randf_range(-8, 8), -e.radius), str(dmg),
-			Color(1, 0.95, 0.5) if dmg >= 10 else Color.WHITE, 12 + mini(dmg, 20))
-	if e.take_damage(dmg):
-		state.stats.kills += 1
-		_check_floor_clear()
+	var c := color
+	if combo >= 4:
+		c = Color(1, 0.9, 0.4)
+	_float_text(m.position + Vector2(randf_range(-6, 6), -m.radius), str(dmg), c, 11 + mini(dmg, 16))
+	m.take_damage(dmg)
 
 
-func _on_ball_finished(_ball: CreatureBall) -> void:
-	live_balls -= 1
-
+# ---------------------------------------------------------------- loop
 
 func _physics_process(delta: float) -> void:
-	if phase == Phase.GAME_OVER:
+	if phase != Phase.PLAYING:
 		return
 	run_time += delta
-	if phase == Phase.SHOOTING:
-		shot_time += delta
-		if live_balls <= 0 and not floor_clear_pending:
-			_end_shot()
+	var w := state.current_wave()
+	if spawned < w.monster_count:
+		spawn_timer -= delta
+		if spawn_timer <= 0.0:
+			spawn_timer = w.spawn_interval
+			spawned += 1
+			_spawn_monster(false)
+	elif w.boss and not boss_spawned:
+		boss_spawned = true
+		_spawn_monster(true)
+	for i in slot_state.size():
+		if slot_state[i] == Slot.COOLDOWN:
+			slot_cd[i] -= delta
+			if slot_cd[i] <= 0.0:
+				slot_state[i] = Slot.READY
+				if selected < 0 or slot_state[selected] != Slot.READY:
+					selected = i
+	if _combo_label.visible and run_time > _combo_hide_at:
+		_combo_label.visible = false
+	_update_aim_end()
+	_refresh_slots()
+	_refresh_wave_bar()
+	queue_redraw()
 
 
-func _end_shot() -> void:
-	phase = Phase.ENEMY_TURN
-	_combo_label.visible = false
-	var attackers := enemies()
-	var total := 0
-	for e in attackers:
-		total += e.attack
-		e.play_attack()
-	if total > 0:
-		state.damage_player(total)
-		_float_text(Vector2(70, HUD_TOP - 10), "-%d" % total, Color(1, 0.35, 0.35), 18)
-	_refresh_hud()
-	await get_tree().create_timer(0.45).timeout
-	if phase != Phase.ENEMY_TURN:
+## Where the aim line first hits a wall or monster.
+func _update_aim_end() -> void:
+	var space := get_world_2d().direct_space_state
+	var q := PhysicsRayQueryParameters2D.create(launcher, launcher + aim_dir * 1500.0, CreatureBall.LAYER_ARENA)
+	var hit := space.intersect_ray(q)
+	aim_end = hit.position if hit else launcher + aim_dir * 600.0
+
+
+func _process(delta: float) -> void:
+	if _debug_label:
+		_debug_label.text = "fps %d" % Engine.get_frames_per_second()
+	if bot and phase == Phase.PLAYING:
+		_bot_wait += delta
+		if _bot_wait > 0.3:
+			_bot_wait = 0.0
+			_bot_turn()
+
+
+func _bot_turn() -> void:
+	var targets := monsters()
+	if targets.is_empty():
 		return
-	if state.is_dead():
-		_game_over(false)
-	else:
-		phase = Phase.AIMING
-		queue_redraw()
-
-
-func _check_floor_clear() -> void:
-	if floor_clear_pending or not enemies().is_empty():
+	var slot := selected if selected >= 0 and slot_state[selected] == Slot.READY else _next_ready_slot(-1)
+	if slot < 0:
 		return
-	floor_clear_pending = true
-	state.stats.floors_cleared += 1
-	await get_tree().create_timer(0.9).timeout
-	for b in _balls.get_children():
-		if b is CreatureBall:
-			b.finish()
-	live_balls = 0
-	if state.is_last_floor():
-		_game_over(true)
-	else:
-		_show_upgrades()
+	selected = slot
+	# Aim at the lowest monster (the most dangerous one) with some error.
+	targets.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.position.y > b.position.y)
+	var t := targets[mini(state.rng.randi_range(0, 2), targets.size() - 1)]
+	var d := (t.position - launcher).normalized().rotated(state.rng.randf_range(-0.2, 0.2))
+	d.y = minf(d.y, -0.18)
+	aim_dir = d.normalized()
+	launch()
 
 
 # ---------------------------------------------------------------- upgrades and game over
@@ -363,13 +427,9 @@ func _show_upgrades() -> void:
 	if bot:
 		_pick_upgrade(choices[state.rng.randi_range(0, choices.size() - 1)])
 		return
-	var box := _open_overlay("Floor cleared! Pick one:")
+	var box := _open_overlay("%s cleared!\nPick one:" % state.current_wave().display_name)
 	for u in choices:
-		var b := Button.new()
-		b.text = "%s\n%s" % [u.display_name, u.description]
-		b.custom_minimum_size = Vector2(0, 64)
-		b.add_theme_font_size_override("font_size", 13)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var b := _button("%s\n%s" % [u.display_name, u.description], 64)
 		b.pressed.connect(_pick_upgrade.bind(u))
 		box.add_child(b)
 
@@ -377,38 +437,36 @@ func _show_upgrades() -> void:
 func _pick_upgrade(u: UpgradeData) -> void:
 	state.apply_upgrade(u)
 	_close_overlay()
-	state.floor_index += 1
-	_build_floor()
+	state.wave_index += 1
+	_start_wave()
 
 
 func _game_over(won: bool) -> void:
+	if phase == Phase.GAME_OVER:
+		return
 	phase = Phase.GAME_OVER
 	aiming = false
 	var s: Dictionary = state.stats.duplicate()
 	s.won = won
-	s.floor = state.floor_index + 1
+	s.wave = state.wave_index + 1
 	s.time_s = snappedf(run_time, 0.1)
 	s.upgrades = state.picked_upgrades
 	_log_run(s)
 	run_ended.emit(won, s)
 	if bot:
 		return
-	var title := "VICTORY!" if won else "Defeated on %s" % state.current_floor().display_name
+	var title := "VICTORY!" if won else "Defeated on %s" % state.current_wave().display_name
 	var box := _open_overlay(title)
 	var info := Label.new()
-	info.text = "Time %ds   Shots %d\nBest combo %d   Damage %d   Kills %d" % [
-			int(run_time), s.shots, s.best_combo, s.damage, s.kills]
+	info.text = "Time %ds   Launches %d\nBest combo x%d   Damage %d   Kills %d" % [int(run_time), s.shots,
+			s.best_combo, s.damage, s.kills]
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 12)
 	box.add_child(info)
-	var again := Button.new()
-	again.text = "Run again"
-	again.custom_minimum_size = Vector2(0, 56)
+	var again := _button("Run again", 56)
 	again.pressed.connect(func() -> void: get_tree().reload_current_scene())
 	box.add_child(again)
-	var menu := Button.new()
-	menu.text = "Menu"
-	menu.custom_minimum_size = Vector2(0, 40)
+	var menu := _button("Menu", 40)
 	menu.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/boot/boot.tscn"))
 	box.add_child(menu)
 
@@ -424,81 +482,139 @@ func _log_run(s: Dictionary) -> void:
 
 # ---------------------------------------------------------------- HUD
 
+func _box_style(fill: Color, border: Color, width := 2) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill
+	sb.border_color = border
+	sb.set_border_width_all(width)
+	sb.set_content_margin_all(4)
+	return sb
+
+
+func _button(text: String, height: float) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, height)
+	b.add_theme_font_size_override("font_size", 13)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_stylebox_override("normal", _box_style(C_UI, C_UI_BORDER))
+	b.add_theme_stylebox_override("hover", _box_style(C_UI.lightened(0.08), C_UI_BORDER.lightened(0.2)))
+	b.add_theme_stylebox_override("pressed", _box_style(C_UI.darkened(0.2), C_UI_BORDER))
+	return b
+
+
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	add_child(_hud)
-	var top := ColorRect.new()
-	top.color = Color(0.07, 0.06, 0.12)
-	top.size = Vector2(view.x, HUD_TOP - 20)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(top)
+	# Wave banner, top centre.
+	var banner := Panel.new()
+	banner.add_theme_stylebox_override("panel", _box_style(C_UI, C_UI_BORDER))
+	banner.position = Vector2(arena.get_center().x - 60, 4)
+	banner.size = Vector2(120, 30)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(banner)
+	_wave_label = _label(Vector2.ZERO, 15, banner)
+	_wave_label.size = banner.size
+	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Squad panel, left.
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", _box_style(Color(C_UI, 0.92), C_UI_BORDER))
+	panel.position = Vector2(2, TOP_Y)
+	panel.size = Vector2(PANEL_W - 4, 12 + state.squad.size() * 52)
+	_hud.add_child(panel)
+	for i in state.squad.size():
+		var b := Button.new()
+		b.position = Vector2(6, TOP_Y + 6 + i * 52)
+		b.size = Vector2(PANEL_W - 12, 46)
+		b.add_theme_font_size_override("font_size", 9)
+		b.pressed.connect(select_slot.bind(i))
+		_hud.add_child(b)
+		_slot_buttons.append(b)
+	# HP, bottom left of arena; wave progress, bottom.
+	var y := view.y - BOTTOM_UI + 8
 	var hp_bg := ColorRect.new()
-	hp_bg.color = Color(0.25, 0.1, 0.12)
-	hp_bg.position = Vector2(10, 10)
-	hp_bg.size = Vector2(130, 14)
+	hp_bg.color = Color(0.2, 0.08, 0.1)
+	hp_bg.position = Vector2(PANEL_W + 8, y)
+	hp_bg.size = Vector2(110, 10)
 	hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(hp_bg)
 	_hp_fill = ColorRect.new()
-	_hp_fill.color = Color(0.35, 0.9, 0.45)
+	_hp_fill.color = Color(0.4, 0.85, 0.45)
 	_hp_fill.position = hp_bg.position
 	_hp_fill.size = hp_bg.size
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_hp_fill)
-	_hp_label = _label(Vector2(10, 24), 11)
-	_floor_label = _label(Vector2(150, 8), 13)
-	_floor_label.size = Vector2(view.x - 160, 20)
-	_floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_combo_label = _label(Vector2(0, view.y * 0.5 - 140), 28)
-	_combo_label.size = Vector2(view.x, 40)
+	_hp_label = _label(Vector2(PANEL_W + 8, y + 11), 10)
+	var bar_bg := Panel.new()
+	bar_bg.add_theme_stylebox_override("panel", _box_style(C_UI, C_UI_BORDER))
+	bar_bg.position = Vector2(arena.get_center().x - 80, view.y - 34)
+	bar_bg.size = Vector2(160, 12)
+	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(bar_bg)
+	_wave_fill = ColorRect.new()
+	_wave_fill.color = Color("c9a04a")
+	_wave_fill.position = bar_bg.position + Vector2(3, 3)
+	_wave_fill.size = Vector2(0, 6)
+	_wave_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(_wave_fill)
+	var cap := _label(Vector2(bar_bg.position.x - 20, view.y - 20), 10)
+	cap.size = Vector2(200, 14)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.text = "WAVE PROGRESS"
+	_combo_label = _label(Vector2(arena.position.x, view.y * 0.42), 26)
+	_combo_label.size = Vector2(arena.size.x, 40)
 	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_combo_label.modulate = Color(1, 1, 1, 0.55)
+	_combo_label.modulate = Color(1, 1, 1, 0.5)
 	_combo_label.visible = false
-	_next_label = RichTextLabel.new()
-	_next_label.bbcode_enabled = true
-	_next_label.fit_content = true
-	_next_label.scroll_active = false
-	_next_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_next_label.position = Vector2(10, view.y - 34)
-	_next_label.size = Vector2(view.x - 20, 30)
-	_next_label.add_theme_font_size_override("normal_font_size", 12)
-	_hud.add_child(_next_label)
-	_debug_label = _label(Vector2(150, 28), 9)
-	_debug_label.size = Vector2(view.x - 160, 14)
-	_debug_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_debug_label.modulate = Color(1, 1, 1, 0.5)
+	_debug_label = _label(Vector2(view.x - 60, 10), 9)
+	_debug_label.modulate = Color(1, 1, 1, 0.4)
+	_refresh_slots()
 
 
-func _label(pos: Vector2, font_size: int) -> Label:
+func _label(pos: Vector2, font_size: int, parent: Node = null) -> Label:
 	var l := Label.new()
 	l.position = pos
 	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", C_UI_TEXT)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(l)
+	(parent if parent else _hud).add_child(l)
 	return l
 
 
 func _refresh_hud() -> void:
 	if _hp_label == null:
 		return
-	_hp_fill.size.x = 130.0 * float(state.hp) / state.max_hp
+	_hp_fill.size.x = 110.0 * float(state.hp) / state.max_hp
 	_hp_label.text = "HP %d / %d" % [state.hp, state.max_hp]
-	_floor_label.text = "%s  (%d/%d)" % [state.current_floor().display_name, state.floor_index + 1,
-			cfg.floors.size()]
-	var parts: Array[String] = []
-	var up := state.upcoming(3)
-	for i in up.size():
-		var c := up[i]
-		var txt := "[color=#%s]%s%s[/color]" % [c.placeholder_color.to_html(false),
-				"> " if i == 0 else "", c.display_name]
-		parts.append(("[b]%s[/b]" % txt) if i == 0 else txt)
-	_next_label.text = "Next: " + "   ".join(parts)
+	_wave_label.text = "WAVE %d" % (state.wave_index + 1) if not state.current_wave().boss else "BOSS WAVE"
+	_refresh_wave_bar()
 
 
-func _refresh_combo() -> void:
-	if combo >= 3:
+func _refresh_wave_bar() -> void:
+	if _wave_fill:
+		_wave_fill.size.x = 154.0 * float(resolved) / maxi(1, _wave_total())
+
+
+func _refresh_slots() -> void:
+	for i in _slot_buttons.size():
+		var b := _slot_buttons[i]
+		var c := state.squad[i]
+		var ready := slot_state[i] == Slot.READY
+		var border := c.placeholder_color if i == selected and ready else C_UI_BORDER.darkened(0.3)
+		b.add_theme_stylebox_override("normal", _box_style(c.placeholder_color.darkened(0.55 if ready else 0.8),
+				border, 3 if i == selected else 2))
+		b.text = c.display_name.left(1) if ready else "..."
+		b.add_theme_font_size_override("font_size", 20 if ready else 12)
+		b.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.5)
+
+
+func _show_combo(combo: int) -> void:
+	if combo >= 4:
 		_combo_label.visible = true
-		_combo_label.text = "x%d COMBO" % combo
-		_combo_label.add_theme_font_size_override("font_size", mini(18 + combo, 44))
+		_combo_label.text = "x%d BOUNCE" % combo
+		_combo_label.add_theme_font_size_override("font_size", mini(18 + combo * 2, 44))
+		_combo_hide_at = run_time + 1.0
 
 
 func _float_text(pos: Vector2, text: String, color: Color, font_size: int) -> void:
@@ -514,22 +630,21 @@ func _float_text(pos: Vector2, text: String, color: Color, font_size: int) -> vo
 	l.z_index = 10
 	_fx.add_child(l)
 	var tw := l.create_tween().set_parallel()
-	tw.tween_property(l, "position:y", l.position.y - 26.0, 0.6)
-	tw.tween_property(l, "modulate:a", 0.0, 0.6).set_delay(0.2)
+	tw.tween_property(l, "position:y", l.position.y - 22.0, 0.5)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.15)
 	tw.chain().tween_callback(l.queue_free)
 
 
 func _open_overlay(title: String) -> VBoxContainer:
 	_close_overlay()
 	_overlay = Control.new()
-	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.size = view
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.7)
 	dim.size = view
 	_overlay.add_child(dim)
 	var box := VBoxContainer.new()
-	box.position = Vector2(30, view.y * 0.28)
+	box.position = Vector2(30, view.y * 0.26)
 	box.size = Vector2(view.x - 60, 0)
 	box.add_theme_constant_override("separation", 10)
 	_overlay.add_child(box)
@@ -549,45 +664,57 @@ func _close_overlay() -> void:
 		_overlay = null
 
 
-# ---------------------------------------------------------------- per-frame
-
-func _process(delta: float) -> void:
-	if _debug_label:
-		_debug_label.text = "fps %d  combo %d  t %.1f  balls %d" % [Engine.get_frames_per_second(), combo,
-				shot_time, live_balls]
-	if bot and phase == Phase.AIMING:
-		_bot_wait += delta
-		if _bot_wait > 0.25:
-			_bot_wait = 0.0
-			_bot_aim()
-			launch()
-
-
-func _bot_aim() -> void:
-	var targets := enemies()
-	var target := targets[state.rng.randi_range(0, targets.size() - 1)].position if not targets.is_empty() \
-			else Vector2(view.x / 2.0, board_bottom)
-	aim_dir = (target - launcher).normalized().rotated(state.rng.randf_range(-0.25, 0.25))
-	aim_dir.y = maxf(aim_dir.y, 0.05)
-	aim_dir = aim_dir.normalized()
-
+# ---------------------------------------------------------------- drawing
 
 func _draw() -> void:
-	# Launcher with the next creature loaded.
-	var next := state.next_creature() if state else null
-	draw_circle(launcher, 16.0, Color(0.2, 0.18, 0.3))
-	if next and phase == Phase.AIMING:
-		draw_circle(launcher, cfg.creature_radius, next.placeholder_color)
-	# Aim guide: ballistic preview dots.
-	if phase == Phase.AIMING and (aiming or bot):
-		var g := Vector2(0, float(ProjectSettings.get_setting("physics/2d/default_gravity")) * cfg.gravity_scale)
-		var p := launcher
-		var v := aim_dir * launch_speed()
-		var dt := PREVIEW_TIME / 14.0
-		for i in 14:
-			p += v * dt
-			v += g * dt
-			draw_circle(p, 2.5 - i * 0.12, Color(1, 1, 1, 0.8 - i * 0.05))
-	elif phase == Phase.AIMING:
-		draw_string(ThemeDB.fallback_font, Vector2(0, LAUNCHER_Y + 40), "drag to aim, release to launch",
-				HORIZONTAL_ALIGNMENT_CENTER, view.x, 11, Color(1, 1, 1, 0.45))
+	# Floor from the world's theme: base colour, patches, a soft tile grid, haze at the top.
+	draw_rect(arena, biome.floor)
+	var tile := biome.tile_size
+	for t in _tiles:
+		var r := Rect2(arena.position + Vector2(t.x, t.y) * tile, Vector2(tile, tile)).intersection(arena)
+		if r.has_area():
+			draw_rect(r, biome.floor_alt)
+	# Little tufts so a grass floor reads as grass even in greybox.
+	for i in _tiles.size():
+		var t := _tiles[i]
+		var p := arena.position + Vector2(t.x * 37 % int(arena.size.x), t.y * 53 % int(arena.size.y))
+		if arena.has_point(p):
+			draw_line(p, p + Vector2(-2, -4), biome.detail, 1.0)
+			draw_line(p, p + Vector2(0, -5), biome.detail, 1.0)
+			draw_line(p, p + Vector2(2, -4), biome.detail, 1.0)
+	if biome.grid.a > 0.0:
+		var x := arena.position.x
+		while x < arena.end.x:
+			draw_line(Vector2(x, arena.position.y), Vector2(x, arena.end.y), biome.grid, 1.0)
+			x += tile
+		var y := arena.position.y
+		while y < arena.end.y:
+			draw_line(Vector2(arena.position.x, y), Vector2(arena.end.x, y), biome.grid, 1.0)
+			y += tile
+	draw_polygon(PackedVector2Array([arena.position, Vector2(arena.end.x, arena.position.y),
+			Vector2(arena.end.x, arena.position.y + 90), Vector2(arena.position.x, arena.position.y + 90)]),
+			PackedColorArray([biome.haze, biome.haze, Color(biome.haze, 0.0), Color(biome.haze, 0.0)]))
+	# Defence line.
+	var dash := arena.position.x
+	while dash < arena.end.x:
+		draw_line(Vector2(dash, defend_y), Vector2(dash + 6, defend_y), Color(0.9, 0.35, 0.35, 0.35), 1.0)
+		dash += 12.0
+	# Active creature waiting at the launcher.
+	if phase == Phase.PLAYING and selected >= 0 and slot_state[selected] == Slot.READY:
+		var c := state.squad[selected]
+		draw_circle(launcher + Vector2(0, 8), cfg.creature_radius * 0.9, Color(0, 0, 0, 0.3))
+		draw_circle(launcher, cfg.creature_radius, c.placeholder_color)
+		draw_arc(launcher, cfg.creature_radius, 0.0, TAU, 20, Color(0.08, 0.06, 0.1), 1.5)
+		if aiming or bot:
+			# Dashed aim line to the first thing it will hit, with a spark there.
+			var len := launcher.distance_to(aim_end)
+			var d := 14.0
+			while d < len:
+				draw_line(launcher + aim_dir * d, launcher + aim_dir * minf(d + 5.0, len),
+						Color(1, 1, 1, 0.75), 1.0)
+				d += 10.0
+			draw_circle(aim_end, 3.0, Color(1, 0.9, 0.5))
+		else:
+			draw_string(ThemeDB.fallback_font, Vector2(arena.position.x, launcher.y + 26),
+					"drag to aim, release to launch", HORIZONTAL_ALIGNMENT_CENTER, arena.size.x, 10,
+					Color(1, 1, 1, 0.4))

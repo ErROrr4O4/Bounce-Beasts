@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_ud")
 id = &"wider_blast"
-display_name = "Wider Blast"
-description = "Burning peg explosions are 30% bigger."
-modifier = &"explosion_radius_bonus"
-amount = 0.3
+display_name = "Wildfire"
+description = "Fire spreads 40% further when a burning monster dies."
+modifier = &"burn_spread_bonus"
+amount = 0.4

@@ -7,13 +7,11 @@ var rng := RandomNumberGenerator.new()
 var squad: Array[CreatureData] = []
 var hp: int
 var max_hp: int
-var floor_index := 0
-var shots_taken := 0
+var wave_index := 0
 var modifiers: Dictionary = {}  # StringName -> float
 var picked_upgrades: Array[StringName] = []
-var stats := {"shots": 0, "peg_hits": 0, "enemy_hits": 0, "best_combo": 0, "damage": 0,
-	"kills": 0, "floors_cleared": 0, "ignites": 0, "explosions": 0, "zaps": 0,
-	"splits": 0}
+var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0,
+	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0, "zaps": 0, "splits": 0}
 
 
 func _init(cfg: RunConfig, creatures: Dictionary, seed_value: int = 0) -> void:
@@ -26,23 +24,12 @@ func _init(cfg: RunConfig, creatures: Dictionary, seed_value: int = 0) -> void:
 	hp = max_hp
 
 
-func current_floor() -> FloorData:
-	return config.floors[floor_index]
+func current_wave() -> WaveData:
+	return config.waves[wave_index]
 
 
-func is_last_floor() -> bool:
-	return floor_index >= config.floors.size() - 1
-
-
-func next_creature() -> CreatureData:
-	return squad[shots_taken % squad.size()]
-
-
-func upcoming(count: int) -> Array[CreatureData]:
-	var out: Array[CreatureData] = []
-	for i in count:
-		out.append(squad[(shots_taken + i) % squad.size()])
-	return out
+func is_last_wave() -> bool:
+	return wave_index >= config.waves.size() - 1
 
 
 func mod(key: StringName) -> float:

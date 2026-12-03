@@ -54,20 +54,20 @@ func _report() -> void:
 		return
 	var wins := 0
 	var floors := {}
-	var sum := {"shots": 0.0, "time_s": 0.0, "best_combo": 0.0, "damage": 0.0, "ignites": 0.0,
-			"explosions": 0.0, "zaps": 0.0, "splits": 0.0}
+	var sum := {"shots": 0.0, "time_s": 0.0, "best_combo": 0.0, "damage": 0.0, "burns": 0.0,
+			"spreads": 0.0, "zaps": 0.0, "splits": 0.0, "leaks": 0.0}
 	for r in results:
 		wins += 1 if r.won else 0
-		floors[r.floor] = floors.get(r.floor, 0) + 1
+		floors[r.wave] = floors.get(r.wave, 0) + 1
 		for k in sum:
 			sum[k] += float(r[k])
 	var n := float(results.size())
-	print("BALANCE runs=%d win_rate=%.0f%% ended_on_floor=%s" % [n, 100.0 * wins / n, floors])
+	print("BALANCE runs=%d win_rate=%.0f%% ended_on_wave=%s" % [n, 100.0 * wins / n, floors])
 	print("BALANCE avg shots=%.1f time=%.0fs best_combo=%.1f damage=%.0f" % [sum.shots / n,
 			sum.time_s / n, sum.best_combo / n, sum.damage / n])
-	print("BALANCE avg ignites=%.1f explosions=%.1f zaps=%.1f splits=%.1f" % [sum.ignites / n,
-			sum.explosions / n, sum.zaps / n, sum.splits / n])
+	print("BALANCE avg burns=%.1f spreads=%.1f zaps=%.1f splits=%.1f leaks=%.1f" % [sum.burns / n,
+			sum.spreads / n, sum.zaps / n, sum.splits / n, sum.leaks / n])
 	# Every ability must actually fire across the batch, or the bot runs fail.
-	for k in ["ignites", "explosions", "zaps", "splits"]:
+	for k in ["burns", "spreads", "zaps", "splits"]:
 		if sum[k] <= 0.0:
 			failed_checks.append("ability stat %s never happened" % k)
