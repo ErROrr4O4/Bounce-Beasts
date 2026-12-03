@@ -89,6 +89,12 @@ Burning, Slowed, Zapped (stunned briefly), Weakened (takes more damage) and simi
 colour, one small icon or overlay effect (`data/fx/`) and a fixed max duration in data. At most two shown on
 a monster at once; the newest replaces the oldest. They must read at phone size in a muted clip.
 
+**Control limit:** pulls, dazzles, freezes and knockbacks fill a monster's control meter
+(`RunConfig.control_limit`); at the limit it shakes them off and is immune for
+`control_immunity`, drawn in a dim shadow. Every new control ability must go through
+`Enemy.can_control()` / `add_control()`, and must be tested in its worst case (cast again and
+again on one monster): a monster must never be pinned.
+
 ## Side modes (later phases)
 
 Short modes reuse the run with one rule changed and a fixed budget, so they need no new core

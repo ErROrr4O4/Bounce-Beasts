@@ -7,6 +7,8 @@ var radius := 48.0
 var strength := 60.0
 var life := 2.0
 var _t := 0.0
+## Monsters that shook this vortex off (control limit); it never grabs them again.
+var _released := {}
 
 
 static func make(pos: Vector2, r: float, pull_speed: float, duration: float) -> Vortex:
@@ -24,12 +26,15 @@ func pull(delta: float, monsters: Array[Enemy]) -> bool:
 	if _t >= life:
 		return false
 	for m in monsters:
-		if m.is_boss:
+		if m.is_boss or _released.has(m):
+			continue
+		if not m.can_control():
+			_released[m] = true
 			continue
 		var to := position - m.position
 		var d := to.length()
 		if d <= radius + m.radius and d > 2.0:
-			m.push(to.limit_length(minf(strength * delta, d - 2.0)))
+			m.pull(to.limit_length(minf(strength * delta, d - 2.0)))
 	return true
 
 

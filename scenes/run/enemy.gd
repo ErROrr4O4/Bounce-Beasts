@@ -21,6 +21,14 @@ var weak_left := 0.0
 var weak_mult := 1.0
 ## Dazzled or trapped: stands still while stun_left > 0 (Hootlet's flash).
 var stun_left := 0.0
+## Crowd-control limit (numbers from RunConfig): being controlled fills control_meter; at
+## control_limit the monster shakes it off and is immune (drawn dark) for control_immunity.
+var control_meter := 0.0
+var immune_left := 0.0
+var control_limit := INF
+var control_immunity := 0.0
+var control_decay := 0.0
+var _pulled := false
 var burn_tick := 0.5
 var min_x := 0.0
 var max_x := 360.0
@@ -91,8 +99,39 @@ func damage_taken_mult() -> float:
 
 
 func stun(duration: float) -> void:
-	if not dead:
+	if can_control():
 		stun_left = maxf(stun_left, duration)
+
+
+## False while it has shaken off control (or is dead): pulls, dazzles and knockbacks do nothing.
+func can_control() -> bool:
+	return immune_left <= 0.0 and not dead
+
+
+func is_immune() -> bool:
+	return immune_left > 0.0 and not dead
+
+
+## Adds control time; at the limit the monster shakes off all control and turns immune.
+func add_control(seconds: float) -> void:
+	control_meter += seconds
+	if control_meter >= control_limit:
+		control_meter = 0.0
+		stun_left = 0.0
+		immune_left = control_immunity
+
+
+## How strongly control still works on it (1 when fresh, toward 0 as the meter fills): repeated
+## knockbacks push less and less before it shakes them off.
+func control_strength() -> float:
+	return clampf(1.0 - control_meter / control_limit, 0.0, 1.0) if can_control() else 0.0
+
+
+## A vortex pulls it this step (counts as control while it lasts).
+func pull(offset: Vector2) -> void:
+	if can_control():
+		_pulled = true
+		push(offset)
 
 
 func is_stunned() -> bool:
@@ -168,6 +207,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_t += delta
 	weak_left = maxf(weak_left - delta, 0.0)
+	immune_left = maxf(immune_left - delta, 0.0)
+	if stun_left > 0.0 or _pulled:
+		add_control(delta)
+	else:
+		control_meter = maxf(control_meter - control_decay * delta, 0.0)
+	_pulled = false
 	if stun_left > 0.0:
 		stun_left = maxf(stun_left - delta, 0.0)
 	else:
@@ -221,6 +266,11 @@ func _draw() -> void:
 		var f := 0.6 + 0.4 * sin(_t * 20.0)
 		draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 20, Color(1, 0.55, 0.15, f), 2.0)
 		draw_circle(Vector2(0, -radius - 2), 2.5 * f + 1.0, Color(1, 0.7, 0.2, f))
+	if is_immune():
+		# Shook off control: a dim shadow wraps it until it can be controlled again.
+		var f := 0.55 + 0.2 * sin(_t * 10.0)
+		draw_circle(Vector2.ZERO, radius + 3.0, Color(0.06, 0.03, 0.12, 0.45 * f))
+		draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 24, Color(0.2, 0.1, 0.35, f), 2.0)
 	if is_weak():
 		# Weakened: a violet crack ring.
 		var f := 0.65 + 0.35 * sin(_t * 8.0)

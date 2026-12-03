@@ -56,6 +56,16 @@ extends Resource
 @export var split_count: int = 1
 @export_range(0.1, 1.0) var split_scale: float = 0.75
 
+@export_group("Crowd control limit")
+## Seconds of control (pulled, dazzled, knocked back) a monster takes before it shakes it off.
+## Control fills a meter; free time drains it at control_decay per second.
+@export var control_limit: float = 1.5
+## Seconds a monster that shook off control cannot be pulled, dazzled or knocked back (it turns dark).
+@export var control_immunity: float = 1.5
+@export var control_decay: float = 0.5
+## Control seconds one knockback counts as.
+@export var knockback_control: float = 0.4
+
 @export_group("Ability effects")
 ## Baked pixelfx sheets (see tools/fx). Null falls back to the greybox rings and lines.
 @export var burn_fx: FxData

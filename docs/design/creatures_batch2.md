@@ -120,15 +120,36 @@ the new creature taking Emberkit's slot). The tuned values live in each `.tres` 
 | Creature | Win rate (bot, 60-80 runs) |
 |---|---|
 | Default squad (Emberkit, Dewdrop, Sparkbug) | 28% |
-| Pebblepup | 25% |
+| Pebblepup | 32% (after the control limit) |
 | Zipwing | 29% |
 | Glimbun | 28% |
 | Thornhog | 27% |
-| Hootlet | 31% |
+| Hootlet | 31% (unchanged by the control limit) |
 | Shadepip | 32% |
 | Budhop | 34% |
-| Cometail | 27% |
+| Cometail | 26% (after the control limit; was 5% before its damage was raised) |
 
 The bot aims at monsters and seldom banks off walls, so wall abilities (Zipwing, Hootlet) carry
 more base damage than their cards suggest. Re-check once players test them: if wall play is common,
 lower `base_damage` and raise the wall numbers instead.
+
+## Control limit (owner playtest, 2026-12-03)
+
+Owner found that casting Cometail at one monster again and again pinned it until it died. Now every
+monster has a control meter (`RunConfig`: `control_limit` 2 s, `control_immunity` 2 s,
+`control_decay` 0.5/s, `knockback_control` 1 s per knockback). Being pulled or dazzled fills it;
+at the limit the monster shakes control off, a vortex lets go of it for good, and for 2 s it is
+drawn in a dim shadow and cannot be pulled, dazzled or knocked back. Knockbacks also shrink as the
+meter fills.
+
+Measured in the worst case (a new vortex on the monster every 0.5-1 s, or a knockback every
+0.5-1 s), over 10 s, as a share of its normal walk:
+
+| Limit / immunity | Vortex spam | Knockback spam |
+|---|---|---|
+| No limit (before) | 6% (pinned) | pushed back to the top |
+| 1 s / 1 s | 60% | pushed back |
+| 1.5 s / 1.5 s | 55% | 14% |
+| **2 s / 2 s (chosen)** | **51-60%** | **20-36%** |
+
+Cometail lost most of its power with the pin (bot 27% → 5%), so its base damage went from 3 to 6.

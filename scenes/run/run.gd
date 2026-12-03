@@ -196,6 +196,9 @@ func _spawn_monster(boss: bool) -> void:
 	m.max_x = arena.end.x
 	m.anim = cfg.feel
 	m.burn_fx = cfg.burn_fx
+	m.control_limit = cfg.control_limit
+	m.control_immunity = cfg.control_immunity
+	m.control_decay = cfg.control_decay
 	m.art = w.boss_monster if boss else w.monster
 	m.died.connect(_on_monster_died)
 	m.reached_line.connect(_on_monster_reached)
@@ -452,9 +455,10 @@ func _batch2_on_hit(ball: CreatureBall, m: Enemy) -> void:
 	var c := ball.creature
 	match c.on_hit_ability:
 		&"knockback":
-			if not m.dead and not m.is_boss:
+			if m.can_control() and not m.is_boss:
 				state.stats.knockbacks += 1
-				m.push(Vector2(0, -c.param("knockback")))
+				m.push(Vector2(0, -c.param("knockback") * m.control_strength()))
+				m.add_control(cfg.knockback_control)
 		&"lucky_glow":
 			glow_bonus = minf(glow_bonus + c.param("per_hit"), c.param("max_bonus"))
 			state.stats.glows += 1

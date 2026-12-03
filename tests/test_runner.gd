@@ -35,6 +35,7 @@ const TESTS := [
 	"test_evolution_forms",
 	"test_batch2_abilities",
 	"test_chosen_squad",
+	"test_control_limit",
 ]
 
 ## Every ability the run implements and the ability_params keys it reads.
@@ -860,4 +861,44 @@ func test_chosen_squad() -> bool:
 	await process_frame
 	hub.free()
 	gd.squad = [] as Array[StringName]
+	return true
+
+
+## Crowd control has a limit: a monster held by vortexes cast on it again and again shakes them
+## off, turns immune (drawn dark) for a while and keeps walking; knockbacks shrink and stop too.
+func test_control_limit() -> bool:
+	var cr: Dictionary = data.creatures
+	var run: Node = await _ability_run([&"cometail", &"pebblepup", &"jelly_slime"] as Array[StringName])
+	var cfg: RunConfig = run.cfg
+	check(cfg.control_limit > 0.0 and cfg.control_immunity > 0.0, "control limit numbers are in data")
+	for m in run.monsters():
+		m.queue_free()
+	run.set_physics_process(false)
+	var m := _monster_at(run, Vector2(180, 150))
+	var c: CreatureData = cr[&"cometail"]
+	var start := m.position.y
+	var was_immune := false
+	for f in 600:
+		if f % 30 == 0 and m.can_control():
+			run._vortices.add_child(Vortex.make(m.position, c.param("radius"), c.param("pull_speed"), c.param("duration")))
+		await physics_frame
+		run._step_ability_nodes(1.0 / 60.0)
+		was_immune = was_immune or m.is_immune()
+	check(was_immune, "a monster held too long becomes immune to control")
+	check(m.position.y - start > m.speed * 10.0 * 0.3, "vortex spam cannot pin a monster (%.0f px)" % (m.position.y - start))
+	m.immune_left = 99.0
+	m.stun(1.0)
+	check(not m.is_stunned(), "an immune monster cannot be dazzled")
+	var y := m.position.y
+	var p := _ball(run, cr[&"pebblepup"], Vector2(180, 300))
+	run._batch2_on_hit(p, m)
+	check(m.position.y == y, "an immune monster cannot be knocked back")
+	m.immune_left = 0.0
+	m.control_meter = 0.0
+	run._batch2_on_hit(p, m)
+	var first := y - m.position.y
+	y = m.position.y
+	run._batch2_on_hit(p, m)
+	check(y - m.position.y < first, "repeated knockbacks push less (%.1f then %.1f)" % [first, y - m.position.y])
+	run.free()
 	return true

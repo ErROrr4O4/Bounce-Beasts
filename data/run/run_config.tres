@@ -35,3 +35,7 @@ burn_fx = ExtResource("fx_burning")
 spread_fx = ExtResource("fx_flame_burst")
 split_fx = ExtResource("fx_split_splash")
 zap_fx = ExtResource("fx_zap_spark")
+control_limit = 2.0
+control_immunity = 2.0
+control_decay = 0.5
+knockback_control = 1.0
