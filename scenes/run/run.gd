@@ -218,7 +218,7 @@ func _on_monster_reached(m: Enemy) -> void:
 	state.damage_player(m.attack)
 	juice.add_trauma(cfg.feel.leak_trauma)
 	sfx.play(&"leak")
-	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 16)
+	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 22)
 	Fx.ring(_fx, m.position, m.radius * 2.0, Color(1, 0.3, 0.3), 0.3)
 	_refresh_hud()
 	if state.is_dead():
@@ -433,7 +433,7 @@ func _damage(m: Enemy, dmg: int, combo: int, color := Color.WHITE) -> void:
 	var c := color
 	if combo >= 4:
 		c = Color(1, 0.9, 0.4)
-	_float_text(m.position + Vector2(randf_range(-6, 6), -m.radius), str(dmg), c, 11 + mini(dmg, 16))
+	_float_text(m.position + Vector2(randf_range(-6, 6), -m.radius), str(dmg), c, 22 if dmg < 12 else 33)
 	m.take_damage(dmg)
 
 
@@ -620,10 +620,10 @@ func _upgrade_card(u: UpgradeData) -> Button:
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(pic)
 	var cname := state.squad[slot].form_name(state.forms[slot]) if slot >= 0 else ""
-	var tag := _label(Vector2(74, 6), 10, b)
+	var tag := _label(Vector2(74, 6), 11, b)
 	tag.text = cname.to_upper() if slot >= 0 else "WHOLE SQUAD"
 	tag.add_theme_color_override("font_color", accent.lightened(0.2))
-	var title := _label(Vector2(74, 18), 15, b)
+	var title := _label(Vector2(74, 18), 16, b)
 	title.text = u.display_name
 	var info := _label(Vector2(74, 38), 11, b)
 	info.text = u.card_text(cname)
@@ -662,7 +662,7 @@ func _game_over(won: bool) -> void:
 	info.text = "Time %ds   Launches %d\nBest combo x%d   Damage %d   Kills %d" % [int(run_time), s.shots,
 			s.best_combo, s.damage, s.kills]
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 12)
+	info.add_theme_font_size_override("font_size", 11)
 	box.add_child(info)
 	var again := _button("Run again", 56)
 	again.pressed.connect(func() -> void: get_tree().reload_current_scene())
@@ -696,7 +696,7 @@ func _button(text: String, height: float) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, height)
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", 16)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_stylebox_override("normal", _box_style(C_UI, C_UI_BORDER))
 	b.add_theme_stylebox_override("hover", _box_style(C_UI.lightened(0.08), C_UI_BORDER.lightened(0.2)))
@@ -732,7 +732,7 @@ func _build_hud() -> void:
 	banner.size = Vector2(120, 30)
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(banner)
-	_wave_label = _label(Vector2.ZERO, 15, banner)
+	_wave_label = _label(Vector2.ZERO, 16, banner)
 	_wave_label.size = banner.size
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -779,7 +779,7 @@ func _build_hud() -> void:
 	_hp_fill.size = hp_bg.size
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_hp_fill)
-	_hp_label = _label(Vector2(SIDE + 4, y + 11), 10)
+	_hp_label = _label(Vector2(SIDE + 4, y + 11), 11)
 	var bar_bg := Panel.new()
 	bar_bg.add_theme_stylebox_override("panel", _box_style(C_UI, C_UI_BORDER))
 	bar_bg.position = Vector2(SIDE + 4, y + 28)
@@ -792,14 +792,19 @@ func _build_hud() -> void:
 	_wave_fill.size = Vector2(0, 6)
 	_wave_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_wave_fill)
-	var cap := _label(bar_bg.position + Vector2(0, 13), 10)
+	var cap := _label(bar_bg.position + Vector2(0, 13), 11)
 	cap.text = "WAVE PROGRESS"
-	_combo_label = _label(Vector2(arena.position.x, view.y * 0.42), 26)
+	_combo_label = _label(Vector2(arena.position.x, view.y * 0.42), 22)
 	_combo_label.size = Vector2(arena.size.x, 40)
 	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_combo_label.modulate = Color(1, 1, 1, 0.5)
+	_combo_label.add_theme_color_override("font_color", Color("ffd84a"))
+	_combo_label.add_theme_color_override("font_outline_color", C_UI)
+	_combo_label.add_theme_constant_override("outline_size", 6)
+	_combo_label.modulate = Color(1, 1, 1, 0.85)
 	_combo_label.visible = false
-	_debug_label = _label(Vector2(view.x - 60, 10), 9)
+	_debug_label = _label(Vector2(view.x - 60, 10), 11)
+	# Frame counter only in editor/debug runs, never in release builds or recorded clips.
+	_debug_label.visible = OS.is_debug_build() and not showcase
 	_debug_label.modulate = Color(1, 1, 1, 0.4)
 	_refresh_slots()
 
@@ -860,15 +865,15 @@ func _show_combo(combo: int) -> void:
 	if combo >= 4:
 		_combo_label.visible = true
 		_combo_label.text = "x%d BOUNCE" % combo
-		_combo_label.add_theme_font_size_override("font_size", mini(18 + combo * 2, 44))
+		_combo_label.add_theme_font_size_override("font_size", 22 if combo < 8 else (33 if combo < 14 else 44))
 		_combo_hide_at = run_time + 1.0
 
 
 func _float_text(pos: Vector2, text: String, color: Color, font_size: int) -> void:
 	var l := Label.new()
 	l.text = text
-	l.position = pos - Vector2(20, 10)
-	l.size = Vector2(40, 20)
+	l.position = pos - Vector2(30, font_size * 0.6)
+	l.size = Vector2(60, font_size * 1.2)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
@@ -899,7 +904,7 @@ func _open_overlay(title: String) -> VBoxContainer:
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.add_theme_font_size_override("font_size", 20)
+	t.add_theme_font_size_override("font_size", 22)
 	box.add_child(t)
 	_hud.add_child(_overlay)
 	return box
@@ -979,5 +984,5 @@ func _draw() -> void:
 			draw_circle(aim_end, 3.0, Color(1, 0.9, 0.5))
 		else:
 			draw_string(ThemeDB.fallback_font, Vector2(arena.position.x, launcher.y + 36),
-					"drag to aim, release to launch", HORIZONTAL_ALIGNMENT_CENTER, arena.size.x, 10,
+					"drag to aim, release to launch", HORIZONTAL_ALIGNMENT_CENTER, arena.size.x, 11,
 					Color(1, 1, 1, 0.4))

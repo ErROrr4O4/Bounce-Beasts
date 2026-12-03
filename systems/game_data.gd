@@ -16,7 +16,16 @@ func _init() -> void:
 	reload()
 
 
+## Pixelify Sans is drawn on an 11 px grid: 11, 22 and 33 are pixel-exact, 16 is close.
+const FONT_SIZES := [11, 16, 22, 33, 44]
+
+
 func _ready() -> void:
+	# Text drawn in code (draw_string) uses the fallback font; make it the project's pixel font.
+	var font_path: String = ProjectSettings.get_setting("gui/theme/custom_font", "")
+	if font_path != "":
+		ThemeDB.fallback_font = load(font_path)
+		ThemeDB.fallback_font_size = 11
 	# Phones scale by whole numbers (a 1080 px wide screen is exactly 3x). A desktop browser
 	# is usually under 1280 px tall, so whole numbers would leave the game at 1x and tiny;
 	# there it scales to fit instead (pixels get slightly uneven, fine for playtests).

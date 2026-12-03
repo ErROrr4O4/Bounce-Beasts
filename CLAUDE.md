@@ -60,7 +60,7 @@ PDF "Gacha Market Research and Game Concept".
   boss, `data/monsters/`), Gloom death poofs and ability effects via pixelfx (`data/fx/`, `tools/fx/`). Still to do:
   UI and presentation (owner, 2026-12-03): (1) ✅ pause button + pause menu (resume, restart, quit to
   menu), auto-pause when the app loses focus, Android back button; (2) ✅ upgrade cards coloured and
-  iconed by the creature/element they boost; (3) meadow background art; (4) UI skin from `STYLE.md`
+  iconed by the creature/element they boost; (3) meadow background art; (4) ✅ UI skin from `STYLE.md`
   (pixel font, navy panels) for HUD, buttons and cards; (5) a real title screen. Then 8 creatures,
   1 more biome. Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
@@ -79,7 +79,7 @@ PDF "Gacha Market Research and Game Concept".
   Castronova) could not be fetched; ask the owner to paste them when Phase 3 economy work
   starts. Consider an analytics skill in Phase 3 and an Android release/Play Store skill
   in Phase 5.
-- Open items: Google Play name check for "Bounce Beasts"; pixel font and music licences;
+- Open items: Google Play name check for "Bounce Beasts"; music licence (pixel font: Pixelify Sans, OFL);
   PixelLab generation budget before Phase 3; Google Play developer account before Phase 5.
 - Progression pacing (one creature maxed ≈ 3 months, Sunseeds are the lever) is in `docs/design/progression.md`; re-run `simulate_pacing.py` when costs change.
 - The economy draft's first simulation shows unlucky free players miss a 2-week banner

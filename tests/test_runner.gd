@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_ui_skin",
 	"test_upgrade_cards",
 	"test_pause_menu",
 	"test_monster_entrance",
@@ -333,6 +334,25 @@ func test_launch_order_is_automatic() -> bool:
 	run.slot_state = [0, 0, 0] as Array[int]
 	run._start_wave()
 	check(run.selected == 0, "a new wave starts from the first slot")
+	run.free()
+	return true
+
+
+## The project theme and pixel font are in use everywhere, including text drawn in code, and
+## the frame counter never shows in recorded clips.
+func test_ui_skin() -> bool:
+	var theme_path: String = ProjectSettings.get_setting("gui/theme/custom", "")
+	var theme: Theme = load(theme_path) if theme_path != "" else null
+	check(theme != null and theme.default_font != null, "the project theme sets the pixel font")
+	check(ThemeDB.fallback_font.resource_path == ProjectSettings.get_setting("gui/theme/custom_font"), "draw_string text uses the pixel font too")
+	var f: FontFile = load("res://assets/fonts/PixelifySans.ttf")
+	check(f.antialiasing == TextServer.FONT_ANTIALIASING_NONE, "the pixel font is not smoothed")
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.bot = true
+	run.showcase = true
+	root.add_child(run)
+	await physics_frame
+	check(not run._debug_label.visible, "no fps counter in showcase clips")
 	run.free()
 	return true
 
