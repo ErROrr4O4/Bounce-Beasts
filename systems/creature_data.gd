@@ -16,6 +16,9 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export var base_damage: int = 1
 ## Id of the on-hit ability the run code looks up (e.g. &"ignite_peg", &"split").
 @export var on_hit_ability: StringName = &""
+## The ability's tuning numbers (e.g. {"knockback": 24.0}); keys per ability are listed in
+## docs/design/creatures_batch2.md. Read with param(); a missing key is a data error.
+@export var ability_params: Dictionary = {}
 @export_multiline var description: String = ""
 ## Forms 2 and 3 of this line (form 1 is this resource). See docs/design/theme_and_evolution.md.
 @export var evolutions: Array[CreatureForm] = []
@@ -50,3 +53,11 @@ func form_damage_bonus(form: int) -> int:
 func form_radius_scale(form: int) -> float:
 	var f := form_data(form)
 	return f.radius_scale if f else 1.0
+
+
+## One ability number from ability_params. A missing key warns and returns 0 so a typo shows up.
+func param(key: String) -> float:
+	if not ability_params.has(key):
+		push_warning("%s: ability_params has no '%s'" % [id, key])
+		return 0.0
+	return float(ability_params[key])

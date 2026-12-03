@@ -33,7 +33,22 @@ const TESTS := [
 	"test_launch_order_is_automatic",
 	"test_pose_animations",
 	"test_evolution_forms",
+	"test_batch2_abilities",
+	"test_chosen_squad",
 ]
+
+## Every ability the run implements and the ability_params keys it reads.
+const ABILITY_PARAMS := {
+	&"burn": [], &"split": [], &"wall_zap": [],
+	&"knockback": ["knockback"],
+	&"tailwind": ["per_wall", "max_bonus"],
+	&"lucky_glow": ["per_hit", "max_bonus"],
+	&"quill_burst": ["every", "bursts", "count", "speed", "damage_scale"],
+	&"lamp_flash": ["radius", "dazzle_time"],
+	&"phase_pounce": ["pierce", "weak_time", "weak_mult"],
+	&"bubble_pop": ["every", "bubble_scale", "bubble_life", "bubble_damage", "pop_radius", "pop_damage"],
+	&"star_whirl": ["radius", "pull_speed", "duration", "squad_speed_aura"],
+}
 
 var passed := 0
 var failed := 0
@@ -194,7 +209,9 @@ func test_run_config_valid() -> bool:
 		check(not ids.has(u.id), "upgrade id %s unique" % u.id)
 		ids[u.id] = true
 	for c: CreatureData in data.creatures.values():
-		check([&"burn", &"split", &"wall_zap"].has(c.on_hit_ability), "%s ability is implemented" % c.id)
+		check(ABILITY_PARAMS.has(c.on_hit_ability), "%s ability is implemented" % c.id)
+		for key: String in ABILITY_PARAMS.get(c.on_hit_ability, []):
+			check(c.ability_params.has(key), "%s has ability number %s in data" % [c.id, key])
 	return true
 
 
@@ -672,4 +689,175 @@ func test_evolution_forms() -> bool:
 	check(not rules.can_evolve(0, 99, rules.sunseed_cost[1] - 1), "form 2 needs its Sunseeds")
 	check(rules.can_evolve(0, rules.form_levels[1], rules.sunseed_cost[1]), "form 2 reachable")
 	check(not rules.can_evolve(2, 99, 999), "form 3 is the last")
+	return true
+
+
+## A run with the given squad and one monster parked at pos (marching stopped by a long stun
+## only where a test wants it).
+func _ability_run(squad: Array[StringName]) -> Node:
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 11
+	run.squad_ids = squad
+	await process_frame
+	root.add_child(run)
+	await physics_frame
+	return run
+
+
+func _monster_at(run: Node, pos: Vector2) -> Enemy:
+	run._spawn_monster(false)
+	var m: Enemy = run._monsters.get_child(run._monsters.get_child_count() - 1)
+	m.position = pos
+	m._base_x = pos.x
+	m.rush_until_y = -INF
+	m.wobble = 0.0
+	return m
+
+
+func _ball(run: Node, c: CreatureData, pos: Vector2) -> CreatureBall:
+	var b: CreatureBall = run._spawn_ball(c, pos, Vector2(0.3, -1).normalized(), 1.0, false)
+	return b
+
+
+## Creature batch 2: each ability does what its card says (docs/design/creatures_batch2.md).
+func test_batch2_abilities() -> bool:
+	var cr: Dictionary = data.creatures
+	var run: Node = await _ability_run([&"pebblepup", &"zipwing", &"glimbun"] as Array[StringName])
+	check(run.state.squad[0].id == &"pebblepup", "a chosen squad is used by the run")
+	# Pebblepup: a hit pushes the monster back up the board.
+	var m := _monster_at(run, Vector2(180, 300))
+	var b := _ball(run, cr[&"pebblepup"], Vector2(180, 330))
+	run._batch2_on_hit(b, m)
+	check(is_equal_approx(m.position.y, 300.0 - cr[&"pebblepup"].param("knockback")), "Pebblepup knocks back (%s)" % m.position.y)
+	# Zipwing: more damage per wall bounce, capped.
+	var z := _ball(run, cr[&"zipwing"], Vector2(100, 400))
+	var d0: int = run.hit_damage(z)
+	z.wall_bounces = 3
+	var per: float = cr[&"zipwing"].param("per_wall")
+	check(run.hit_damage(z) == roundi(d0 + 3 * per), "Zipwing gains damage per wall bounce (%d vs %d)" % [run.hit_damage(z), d0])
+	z.wall_bounces = 99
+	check(run.hit_damage(z) == d0 + int(cr[&"zipwing"].param("max_bonus")), "Zipwing bonus is capped")
+	# Glimbun: hits store a glow that the next launch spends.
+	var g := _ball(run, cr[&"glimbun"], Vector2(200, 400))
+	for i in 3:
+		run._batch2_on_hit(g, m)
+	check(is_equal_approx(run.glow_bonus, 3 * cr[&"glimbun"].param("per_hit")), "Glimbun stores glow (%s)" % run.glow_bonus)
+	for i in 20:
+		run._batch2_on_hit(g, m)
+	check(is_equal_approx(run.glow_bonus, cr[&"glimbun"].param("max_bonus")), "glow is capped")
+	run.aim_dir = Vector2(0, -1)
+	run.launch()
+	var launched: CreatureBall = run._balls.get_child(run._balls.get_child_count() - 1)
+	check(launched.boost > 1.0 and run.glow_bonus == 0.0, "the next launch spends the glow (x%s)" % launched.boost)
+	check(run.hit_damage(launched) > roundi(run.state.compute_damage(launched.creature, 0, 1.0)), "glow raises damage")
+	run.free()
+
+	run = await _ability_run([&"thornhog", &"hootlet", &"shadepip"] as Array[StringName])
+	# Thornhog: quills on the Nth bounce, once per burst.
+	var t := _ball(run, cr[&"thornhog"], Vector2(180, 400))
+	t.bounces = int(cr[&"thornhog"].param("every")) - 1
+	run._after_bounce(t)
+	await process_frame
+	check(run._quills.get_child_count() == 0, "no quills before the Nth bounce")
+	t.bounces += 1
+	run._after_bounce(t)
+	run._after_bounce(t)
+	await process_frame
+	check(run._quills.get_child_count() == int(cr[&"thornhog"].param("count")), "one burst of quills (%d)" % run._quills.get_child_count())
+	var qdir := Vector2.RIGHT.rotated(TAU * 0.5 / cr[&"thornhog"].param("count"))
+	var target := _monster_at(run, Vector2(180, 400) + qdir * 50.0)
+	target.stun(99.0)
+	var hp0 := target.hp
+	for i in 20:
+		await physics_frame
+	check(target.hp < hp0 or target.dead, "a quill hits a monster in its path")
+	# Hootlet: a wall bounce dazzles monsters nearby; they stand still.
+	var near := _monster_at(run, Vector2(60, 250))
+	var far := _monster_at(run, Vector2(300, 250))
+	var h := _ball(run, cr[&"hootlet"], Vector2(40, 250))
+	run._on_hit_wall(h)
+	check(near.is_stunned() and not far.is_stunned(), "Hootlet dazzles only nearby monsters")
+	var y0 := near.position.y
+	for i in 10:
+		await physics_frame
+	check(near.position.y == y0, "a dazzled monster stops moving")
+	# Shadepip: passes through its first monster and weakens it.
+	var s := _ball(run, cr[&"shadepip"], Vector2(180, 500))
+	check(s.pierce_left == int(cr[&"shadepip"].param("pierce")), "Shadepip can pierce")
+	var w := _monster_at(run, Vector2(250, 200))
+	s.just_pierced = true
+	run._on_hit_monster(s, w)
+	check(w.is_weak() and is_equal_approx(w.damage_taken_mult(), cr[&"shadepip"].param("weak_mult")), "pierced monster is Weakened")
+	var before := w.hp
+	run._damage(w, 4, 0)
+	check(before - w.hp == roundi(4 * cr[&"shadepip"].param("weak_mult")), "Weakened takes more damage")
+	run.free()
+
+	run = await _ability_run([&"budhop", &"cometail", &"ember_fox"] as Array[StringName])
+	# Cometail: squad aura, and its first hit opens a vortex that pulls monsters in.
+	var base_speed: float = run.cfg.launch_speed * (1.0 + run.state.mod(&"launch_speed_bonus"))
+	check(run.launch_speed() > base_speed, "Cometail's aura speeds up launches")
+	var pulled := _monster_at(run, Vector2(150, 200))
+	pulled.stun(99.0)
+	var cm := _ball(run, cr[&"cometail"], Vector2(180, 400))
+	var centre := _monster_at(run, Vector2(180, 200))
+	centre.stun(99.0)
+	run._batch2_on_hit(cm, centre)
+	run._batch2_on_hit(cm, centre)
+	check(run._vortices.get_child_count() == 1, "one vortex per launch")
+	var dist0 := pulled.position.distance_to(Vector2(180, 200))
+	for i in 20:
+		await physics_frame
+	check(pulled.position.distance_to(Vector2(180, 200)) < dist0, "the vortex pulls monsters in")
+	# Budhop: every Nth hit blows a bubble that pops for area damage.
+	var bh := _ball(run, cr[&"budhop"], Vector2(180, 450))
+	bh.monster_hits = int(cr[&"budhop"].param("every"))
+	run._batch2_on_hit(bh, centre)
+	await process_frame
+	var bubble: CreatureBall = null
+	for c in run._balls.get_children():
+		if c is CreatureBall and c.is_bubble:
+			bubble = c
+	check(bubble != null and bubble.max_life > 0.0, "Budhop blows a bubble")
+	var victim := _monster_at(run, Vector2(100, 300))
+	victim.stun(99.0)
+	var vhp := victim.hp
+	bubble.position = Vector2(100, 310)
+	bubble.finish()
+	check(victim.hp < vhp, "a popping bubble hurts monsters around it")
+	run.free()
+	return true
+
+
+## The squad the player picks on the Squad tab is the squad the next run uses.
+func test_chosen_squad() -> bool:
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	var s := RunState.new(cfg, data.creatures, 1, [&"zipwing", &"budhop", &"ember_fox"] as Array[StringName])
+	check(s.squad.size() == 3 and s.squad[0].id == &"zipwing", "RunState takes a chosen squad")
+	var d := RunState.new(cfg, data.creatures, 1)
+	check(d.squad.size() == cfg.squad.size() and d.squad[0].id == cfg.squad[0], "empty choice uses the config squad")
+	var gd := root.get_node("GameData")
+	gd.squad = [] as Array[StringName]
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	hub.show_tab(&"squad")
+	var grid: GridContainer = hub.pages[&"squad"].find_child("Beasts", true, false)
+	check(grid.get_child_count() == gd.creatures.size(), "the Squad tab lists every beast (%d)" % grid.get_child_count())
+	hub.squad_slot = 1
+	hub.open_beast(gd.creatures[&"zipwing"])
+	var put: Button = hub.stack[0].find_child("Put", true, false)
+	put.pressed.emit()
+	check(gd.squad.size() == 3 and gd.squad[1] == &"zipwing", "a beast goes into the picked slot (%s)" % [gd.squad])
+	check(hub.stack.is_empty(), "the beast popup closes")
+	var first: StringName = gd.squad[0]
+	hub.put_in_squad(first, 1)
+	check(gd.squad[1] == first and gd.squad[0] == &"zipwing", "a beast already in the squad swaps places")
+	var pre := PreBattle.make(gd.world.stages[0], gd.world, gd.creatures, 1, func() -> void: pass, func() -> void: pass,
+			gd.squad_for(gd.world.stages[0].config))
+	check(pre.squad_ids[0] == &"zipwing", "pre-battle shows the chosen squad")
+	pre.free()
+	await process_frame
+	hub.free()
+	gd.squad = [] as Array[StringName]
 	return true

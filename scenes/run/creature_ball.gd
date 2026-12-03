@@ -19,6 +19,19 @@ var speed := 520.0
 var damage_scale := 1.0
 var is_split_child := false
 var has_split := false
+## Batch 2 ability state for this launch (numbers come from CreatureData.ability_params).
+var wall_bounces := 0
+var monster_hits := 0
+## Monsters it can still pass through (Shadepip); a pass-through hit sets just_pierced.
+var pierce_left := 0
+var just_pierced := false
+## Damage multiplier from a support's glow (Glimbun); > 1 draws a gold ring.
+var boost := 1.0
+var quills_fired := 0
+var whirl_done := false
+## Bubbles (Budhop): drawn as a bubble, pop when max_life runs out (0 = no limit).
+var is_bubble := false
+var max_life := 0.0
 ## Bounces this launch; drives the combo damage multiplier.
 var bounces := 0
 var home := Vector2.ZERO
@@ -118,10 +131,18 @@ func _physics_process(delta: float) -> void:
 		if col == null:
 			break
 		var n := col.get_normal()
-		velocity = velocity.bounce(n)
-		motion = col.get_remainder().bounce(n)
-		bounces += 1
 		var other := col.get_collider()
+		just_pierced = false
+		if other is Enemy and pierce_left > 0:
+			# Pass through: keep going, never hit this monster again this launch.
+			pierce_left -= 1
+			just_pierced = true
+			add_collision_exception_with(other)
+			motion = col.get_remainder()
+		else:
+			velocity = velocity.bounce(n)
+			motion = col.get_remainder().bounce(n)
+		bounces += 1
 		if other is Enemy:
 			hit_monster.emit(self, other)
 		else:
@@ -131,6 +152,8 @@ func _physics_process(delta: float) -> void:
 	_keep_angle()
 	# Coming back down past the launcher = home.
 	if global_position.y > home.y and velocity.y > 0.0:
+		finish()
+	elif max_life > 0.0 and _age >= max_life:
 		finish()
 	elif _age > timeout:
 		recall()
@@ -157,6 +180,14 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	# Shadow, body, outline, initial.
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
+	if is_bubble:
+		var wob := 1.0 + 0.08 * sin(_life * 9.0)
+		draw_circle(Vector2.ZERO, radius * wob, Color(0.62, 0.9, 1.0, 0.35))
+		draw_arc(Vector2.ZERO, radius * wob, 0.0, TAU, 24, Color(0.85, 0.97, 1.0, 0.9), 1.5)
+		draw_circle(Vector2(-radius * 0.35, -radius * 0.35), radius * 0.22, Color(1, 1, 1, 0.85))
+		return
+	if boost > 1.0:
+		draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.3, 0.8), 2.0)
 	var tex: Texture2D = null
 	if creature:
 		var hit := art.has_anim(&"hit") and _since_hit < art.anim_length(&"hit")

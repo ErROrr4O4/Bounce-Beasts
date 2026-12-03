@@ -36,6 +36,8 @@ const C_DANGER := Color("d9534a")
 ## Bot runs without showcase skip effects, sound and hit-stop.
 var quiet := false
 @export var run_seed := 0
+## Squad for this run (creature ids). Empty: the player's pick (GameData.squad), else the config.
+@export var squad_ids: Array[StringName] = []
 
 var cfg: RunConfig
 var biome: BiomeData
@@ -85,13 +87,20 @@ var paused := false
 var confirming := false
 var juice: Juice
 var sfx: Sfx
+## Glimbun's stored glow: the next launch deals this much more damage (0.2 = +20%).
+var glow_bonus := 0.0
+var _quills: Node2D
+var _vortices: Node2D
 
 
 func _ready() -> void:
 	# The stage picked on the pre-battle screen, else the default run (tests, bot, clips).
 	cfg = GameData.current_stage.config if GameData.current_stage else load(CONFIG_PATH)
 	biome = cfg.biome
-	state = RunState.new(cfg, GameData.creatures, run_seed)
+	var ids: Array[StringName] = squad_ids
+	if ids.is_empty() and not bot:
+		ids = GameData.squad
+	state = RunState.new(cfg, GameData.creatures, run_seed, ids)
 	if GameData.preview_form > 0 and not bot:
 		state.forms.fill(GameData.preview_form)
 	view = get_viewport_rect().size
@@ -111,6 +120,10 @@ func _ready() -> void:
 	add_child(_monsters)
 	add_child(_balls)
 	add_child(_fx)
+	_quills = Node2D.new()
+	_vortices = Node2D.new()
+	add_child(_vortices)
+	add_child(_quills)
 	juice = Juice.new()
 	juice.setup(cfg.feel, view / 2.0, _fx)
 	add_child(juice)
@@ -309,7 +322,15 @@ func _update_aim(p: Vector2) -> void:
 
 
 func launch_speed() -> float:
-	return cfg.launch_speed * (1.0 + state.mod(&"launch_speed_bonus"))
+	return cfg.launch_speed * (1.0 + state.mod(&"launch_speed_bonus") + squad_speed_aura())
+
+
+## Squad auras (Cometail): every creature launches this much faster while it is in the squad.
+func squad_speed_aura() -> float:
+	var a := 0.0
+	for c in state.squad:
+		a += float(c.ability_params.get("squad_speed_aura", 0.0))
+	return a
 
 
 func launch() -> void:
@@ -320,6 +341,9 @@ func launch() -> void:
 	slot_state[selected] = Slot.OUT
 	var b := _spawn_ball(c, launcher, aim_dir, 1.0, false)
 	b.set_meta("slot", selected)
+	if glow_bonus > 0.0:
+		b.boost = 1.0 + glow_bonus
+		glow_bonus = 0.0
 	sfx.play(&"launch")
 	_advance_slot()
 	_refresh_slots()
@@ -335,6 +359,8 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 	b.art_scale = scale_factor
 	b.damage_scale = scale_factor
 	b.is_split_child = child
+	if c.on_hit_ability == &"phase_pounce" and not child:
+		b.pierce_left = int(c.param("pierce"))
 	b.launch(dir)
 	b.hit_monster.connect(_on_hit_monster)
 	b.hit_wall.connect(_on_hit_wall)
@@ -344,6 +370,8 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 
 
 func _on_ball_returned(b: CreatureBall) -> void:
+	if b.is_bubble:
+		_bubble_pop(b)
 	if b.is_split_child or not b.has_meta("slot"):
 		return
 	var i: int = b.get_meta("slot")
@@ -368,10 +396,17 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 	juice.sparks(ball.position.lerp(m.position, 0.5), cfg.feel.hit_sparks, ball.creature.placeholder_color)
 	juice.add_trauma(cfg.feel.boss_hit_trauma if m.is_boss else cfg.feel.hit_trauma)
 	sfx.play(&"hit", minf(ball.bounces * cfg.feel.combo_pitch_step, cfg.feel.combo_pitch_max))
-	_damage(m, state.compute_damage(ball.creature, ball.bounces, ball.damage_scale), ball.bounces)
+	if ability == &"phase_pounce" and ball.just_pierced:
+		state.stats.pierces += 1
+		m.weaken(ball.creature.param("weak_time"), ball.creature.param("weak_mult"))
+	_damage(m, hit_damage(ball), ball.bounces)
 	if ability == &"split" and not ball.has_split and not ball.is_split_child:
 		ball.has_split = true
 		_split.call_deferred(ball)
+	if not ball.is_split_child:
+		ball.monster_hits += 1
+		_batch2_on_hit(ball, m)
+	_after_bounce(ball)
 	_show_combo(ball.bounces)
 
 
@@ -381,6 +416,10 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 	state.stats.bounces += 1
 	state.record_combo(ball.bounces)
 	sfx.play(&"wall")
+	ball.wall_bounces += 1
+	if ball.creature.on_hit_ability == &"lamp_flash" and not ball.is_split_child:
+		_lamp_flash(ball)
+	_after_bounce(ball)
 	if ball.creature.on_hit_ability == &"wall_zap":
 		var target: Enemy = null
 		var best := INF
@@ -397,6 +436,112 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 			sfx.play(&"zap")
 			_damage(target, cfg.zap_damage + int(state.mod(&"zap_damage_bonus")), 0)
 	_show_combo(ball.bounces)
+
+
+## Damage of one creature hit: base and combo, Zipwing's wall-bounce bonus, Glimbun's glow.
+func hit_damage(ball: CreatureBall) -> int:
+	var c := ball.creature
+	var dmg := float(state.compute_damage(c, ball.bounces, ball.damage_scale))
+	if c.on_hit_ability == &"tailwind":
+		dmg += minf(ball.wall_bounces * c.param("per_wall"), c.param("max_bonus")) * ball.damage_scale
+	return maxi(1, roundi(dmg * ball.boost))
+
+
+## On-hit abilities of creature batch 2 (numbers in each creature's ability_params).
+func _batch2_on_hit(ball: CreatureBall, m: Enemy) -> void:
+	var c := ball.creature
+	match c.on_hit_ability:
+		&"knockback":
+			if not m.dead and not m.is_boss:
+				state.stats.knockbacks += 1
+				m.push(Vector2(0, -c.param("knockback")))
+		&"lucky_glow":
+			glow_bonus = minf(glow_bonus + c.param("per_hit"), c.param("max_bonus"))
+			state.stats.glows += 1
+			Fx.ring(_fx, ball.position, 10.0, Color(1, 0.85, 0.3), 0.2)
+		&"bubble_pop":
+			if ball.monster_hits % int(c.param("every")) == 0:
+				_blow_bubble.call_deferred(ball)
+		&"star_whirl":
+			if not ball.whirl_done:
+				ball.whirl_done = true
+				state.stats.whirls += 1
+				_vortices.add_child(Vortex.make(m.position, c.param("radius"), c.param("pull_speed"),
+						c.param("duration")))
+				sfx.play(&"chime")
+
+
+## Bounce-count abilities (wall or monster): Thornhog's quills on its Nth bounce.
+func _after_bounce(ball: CreatureBall) -> void:
+	var c := ball.creature
+	if c.on_hit_ability != &"quill_burst" or ball.is_split_child:
+		return
+	var every := int(c.param("every"))
+	if ball.quills_fired < int(c.param("bursts")) and ball.bounces >= every * (ball.quills_fired + 1):
+		ball.quills_fired += 1
+		_fire_quills.call_deferred(ball.position, c, ball.damage_scale)
+
+
+func _fire_quills(pos: Vector2, c: CreatureData, scale_factor: float) -> void:
+	if phase != Phase.PLAYING:
+		return
+	state.stats.quills += 1
+	var dmg := maxi(1, roundi(state.compute_damage(c, 0, scale_factor) * c.param("damage_scale")))
+	var n := int(c.param("count"))
+	for i in n:
+		var dir := Vector2.RIGHT.rotated(TAU * (i + 0.5) / n)
+		_quills.add_child(Quill.make(pos, dir * c.param("speed"), dmg))
+	sfx.play(&"wall", 0.3)
+
+
+func _lamp_flash(ball: CreatureBall) -> void:
+	var c := ball.creature
+	var r := c.param("radius")
+	state.stats.flashes += 1
+	Fx.ring(_fx, ball.position, r, Color(1, 0.92, 0.5), 0.25)
+	sfx.play(&"chime", 0.2)
+	for m in monsters():
+		if m.position.distance_to(ball.position) <= r + m.radius:
+			m.stun(c.param("dazzle_time"))
+
+
+func _blow_bubble(ball: CreatureBall) -> void:
+	if not is_instance_valid(ball) or phase != Phase.PLAYING:
+		return
+	var c := ball.creature
+	state.stats.bubbles += 1
+	var b := _spawn_ball(c, ball.position, ball.velocity.rotated(PI * 0.5), c.param("bubble_scale"), true)
+	b.is_bubble = true
+	b.max_life = c.param("bubble_life")
+	b.damage_scale *= c.param("bubble_damage")
+
+
+func _bubble_pop(b: CreatureBall) -> void:
+	if phase != Phase.PLAYING:
+		return
+	var c := b.creature
+	var r := c.param("pop_radius")
+	Fx.ring(_fx, b.position, r, Color(0.7, 0.95, 1.0), 0.25)
+	sfx.play(&"hit", 0.5)
+	var dmg := maxi(1, roundi(state.compute_damage(c, 0, 1.0) * c.param("pop_damage")))
+	for m in monsters():
+		if m.position.distance_to(b.position) <= r + m.radius:
+			_damage(m, dmg, 0, Color(0.7, 0.95, 1.0))
+
+
+func _step_ability_nodes(delta: float) -> void:
+	var ms := monsters()
+	for q: Quill in _quills.get_children():
+		if q.done:
+			continue
+		var hit := q.step(delta, ms, arena)
+		if hit:
+			_damage(hit, q.damage, 0, Color(0.6, 0.9, 0.4))
+		if q.done:
+			q.queue_free()
+	for v: Vortex in _vortices.get_children():
+		if not v.pull(delta, ms):
+			v.queue_free()
 
 
 func _on_burn_tick(m: Enemy) -> void:
@@ -435,6 +580,7 @@ func _split(ball: CreatureBall) -> void:
 func _damage(m: Enemy, dmg: int, combo: int, color := Color.WHITE) -> void:
 	if not is_instance_valid(m) or m.dead:
 		return
+	dmg = maxi(1, roundi(dmg * m.damage_taken_mult()))
 	state.stats.damage += dmg
 	var c := color
 	if combo >= 4:
@@ -465,6 +611,7 @@ func _physics_process(delta: float) -> void:
 			if slot_cd[i] <= 0.0:
 				slot_state[i] = Slot.READY
 				_skip_busy_slot()
+	_step_ability_nodes(delta)
 	if _combo_label.visible and run_time > _combo_hide_at:
 		_combo_label.visible = false
 	_update_aim_end()

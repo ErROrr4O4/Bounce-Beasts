@@ -16,6 +16,11 @@ var is_boss := false
 var dead := false
 var defend_y := 500.0
 var burn_left := 0.0
+## Weakened: takes weak_mult x damage while weak_left > 0 (Shadepip).
+var weak_left := 0.0
+var weak_mult := 1.0
+## Dazzled or trapped: stands still while stun_left > 0 (Hootlet's flash).
+var stun_left := 0.0
 var burn_tick := 0.5
 var min_x := 0.0
 var max_x := 360.0
@@ -67,6 +72,42 @@ func ignite(duration: float, tick: float) -> void:
 		return
 	burn_left = maxf(burn_left, duration)
 	burn_tick = tick
+
+
+func weaken(duration: float, mult: float) -> void:
+	if dead:
+		return
+	weak_left = maxf(weak_left, duration)
+	weak_mult = maxf(mult, 1.0)
+
+
+func is_weak() -> bool:
+	return weak_left > 0.0 and not dead
+
+
+## Damage multiplier for every hit on it (burns and zaps too).
+func damage_taken_mult() -> float:
+	return weak_mult if is_weak() else 1.0
+
+
+func stun(duration: float) -> void:
+	if not dead:
+		stun_left = maxf(stun_left, duration)
+
+
+func is_stunned() -> bool:
+	return stun_left > 0.0 and not dead
+
+
+## Moved by a creature (knockback, a vortex). Its march line moves with it, and a monster
+## pushed back up never re-runs its entrance rush.
+func push(offset: Vector2) -> void:
+	if dead:
+		return
+	position += offset
+	position.y = maxf(position.y, -radius)
+	_base_x += offset.x
+	rush_until_y = minf(rush_until_y, position.y)
 
 
 func is_burning() -> bool:
@@ -126,8 +167,12 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	_t += delta
-	position.y += current_speed() * delta
-	position.x = clampf(_base_x + sin(_t * 2.2 + _phase) * wobble, min_x + radius, max_x - radius)
+	weak_left = maxf(weak_left - delta, 0.0)
+	if stun_left > 0.0:
+		stun_left = maxf(stun_left - delta, 0.0)
+	else:
+		position.y += current_speed() * delta
+		position.x = clampf(_base_x + sin(_t * 2.2 + _phase) * wobble, min_x + radius, max_x - radius)
 	if burn_left > 0.0:
 		burn_left -= delta
 		_tick += delta
@@ -176,6 +221,18 @@ func _draw() -> void:
 		var f := 0.6 + 0.4 * sin(_t * 20.0)
 		draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 20, Color(1, 0.55, 0.15, f), 2.0)
 		draw_circle(Vector2(0, -radius - 2), 2.5 * f + 1.0, Color(1, 0.7, 0.2, f))
+	if is_weak():
+		# Weakened: a violet crack ring.
+		var f := 0.65 + 0.35 * sin(_t * 8.0)
+		for k in 4:
+			var a := _t * 1.5 + k * TAU / 4.0
+			draw_arc(Vector2.ZERO, radius + 3.0, a, a + 0.9, 6, Color(0.78, 0.45, 1.0, f), 2.0)
+	if is_stunned():
+		# Dazzled: little gold stars circling the head.
+		for k in 3:
+			var a := _t * 5.0 + k * TAU / 3.0
+			var p := Vector2(cos(a) * radius * 0.8, -radius - 3.0 + sin(a) * 2.5)
+			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color(1.0, 0.92, 0.45))
 	# HP bar (does not hover).
 	draw_set_transform(Vector2.ZERO, 0.0, squash)
 	if hp < max_hp:

@@ -11,6 +11,9 @@ const GOLD := Color("ffd84a")
 const GOLD_DARK := Color("c9a04a")
 const DANGER := Color("d9534a")
 const ICON_DIR := "res://assets/ui/icons/"
+## CreatureData.Rarity order: Common, Rare, Epic, Legendary.
+const RARITY_NAMES := ["Common", "Rare", "Epic", "Legendary"]
+const RARITY_COLORS := [Color("a9bfae"), Color("5fa8f0"), Color("b07cf0"), Color("ffc93c")]
 
 
 static func box(fill: Color, border: Color, width := 2, radius := 0) -> StyleBoxFlat:

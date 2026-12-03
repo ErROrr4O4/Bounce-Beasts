@@ -7,12 +7,16 @@ var stage: StageData
 var world: WorldData
 var creatures: Dictionary   # id -> CreatureData (GameData.creatures)
 var form := 1
+## The squad that will launch, in order (GameData.squad_for(config)).
+var squad_ids: Array[StringName] = []
 var on_start: Callable
 var on_back: Callable
 
 
-static func make(s: StageData, w: WorldData, all: Dictionary, f: int, start: Callable, back: Callable) -> PreBattle:
+static func make(s: StageData, w: WorldData, all: Dictionary, f: int, start: Callable, back: Callable,
+		squad: Array[StringName] = []) -> PreBattle:
 	var p := PreBattle.new()
+	p.squad_ids = squad if not squad.is_empty() else s.config.squad
 	p.name = "PreBattle"
 	p.stage = s
 	p.world = w
@@ -92,7 +96,7 @@ func _ready() -> void:
 	var squad := HBoxContainer.new()
 	squad.alignment = BoxContainer.ALIGNMENT_CENTER
 	squad.add_theme_constant_override("separation", 6)
-	for id in cfg.squad:
+	for id in squad_ids:
 		var c: CreatureData = creatures.get(id)
 		if c:
 			squad.add_child(_tile(c.art(form).icon(), c.form_name(form), c.placeholder_color, false, String(c.role).capitalize()))

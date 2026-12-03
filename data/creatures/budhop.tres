@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="CreatureData" format=3]
+
+[ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+[ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
+[ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/budhop.png" id="spr_f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/budhop_ready.png" id="rdy_f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/budhop_anim_idle.png" id="anim_f1_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/budhop_anim_ready.png" id="anim_f1_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/budhop_anim_hit.png" id="anim_f1_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/budhop_anim_cheer.png" id="anim_f1_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/budhop_anim_ability.png" id="anim_f1_ability"]
+
+[sub_resource type="Resource" id="Pose_f1_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("anim_f1_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f1_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("anim_f1_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f1_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("anim_f1_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f1_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("anim_f1_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f1_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("anim_f1_ability")
+frames = 9
+fps = 12.0
+loop = false
+
+[sub_resource type="Resource" id="Form_2"]
+script = ExtResource("6_cf")
+display_name = "Lilytoad"
+description = "Form 2 (art and twist come with evolution in Phase 3)."
+damage_bonus = 1
+radius_scale = 1.1
+ability_tier = 2
+
+[sub_resource type="Resource" id="Form_3"]
+script = ExtResource("6_cf")
+display_name = "Bloomcroak"
+description = "Form 3 (art and relay link come with evolution in Phase 3)."
+damage_bonus = 2
+radius_scale = 1.2
+ability_tier = 3
+
+[resource]
+script = ExtResource("1_cd")
+id = &"budhop"
+display_name = "Budhop"
+rarity = 2
+element = &"water"
+role = &"splitter"
+bounciness = 0.8
+mass = 1.1
+base_damage = 2
+on_hit_ability = &"bubble_pop"
+ability_params = {"every": 2.0, "bubble_scale": 0.6, "bubble_life": 3.0, "bubble_damage": 0.8, "pop_radius": 40.0, "pop_damage": 2.0}
+evolutions = Array[ExtResource("6_cf")]([SubResource("Form_2"), SubResource("Form_3")])
+placeholder_color = Color(0.55, 0.82, 0.45, 1)
+description = "Bubble Pop: every 3rd monster hit blows a bubble that bounces on its own, then pops and hurts monsters around it."
+sprite = ExtResource("spr_f1")
+ready_sprite = ExtResource("rdy_f1")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_f1_idle"), SubResource("Pose_f1_ready"), SubResource("Pose_f1_hit"), SubResource("Pose_f1_cheer"), SubResource("Pose_f1_ability")])

@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="CreatureData" format=3]
+
+[ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+[ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
+[ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/pebblepup.png" id="spr_f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/pebblepup_ready.png" id="rdy_f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/pebblepup_anim_idle.png" id="anim_f1_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/pebblepup_anim_ready.png" id="anim_f1_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/pebblepup_anim_hit.png" id="anim_f1_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/pebblepup_anim_cheer.png" id="anim_f1_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/pebblepup_anim_ability.png" id="anim_f1_ability"]
+
+[sub_resource type="Resource" id="Pose_f1_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("anim_f1_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f1_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("anim_f1_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f1_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("anim_f1_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f1_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("anim_f1_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f1_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("anim_f1_ability")
+frames = 9
+fps = 12.0
+loop = false
+
+[sub_resource type="Resource" id="Form_2"]
+script = ExtResource("6_cf")
+display_name = "Boulderhound"
+description = "Form 2 (art and twist come with evolution in Phase 3)."
+damage_bonus = 1
+radius_scale = 1.1
+ability_tier = 2
+
+[sub_resource type="Resource" id="Form_3"]
+script = ExtResource("6_cf")
+display_name = "Quarryfang"
+description = "Form 3 (art and relay link come with evolution in Phase 3)."
+damage_bonus = 2
+radius_scale = 1.2
+ability_tier = 3
+
+[resource]
+script = ExtResource("1_cd")
+id = &"pebblepup"
+display_name = "Pebblepup"
+rarity = 0
+element = &"earth"
+role = &"controller"
+bounciness = 0.7
+mass = 1.3
+base_damage = 2
+on_hit_ability = &"knockback"
+ability_params = {"knockback": 20.0}
+evolutions = Array[ExtResource("6_cf")]([SubResource("Form_2"), SubResource("Form_3")])
+placeholder_color = Color(0.78, 0.62, 0.42, 1)
+description = "Heavy Paws: every hit knocks the monster back up the board."
+sprite = ExtResource("spr_f1")
+ready_sprite = ExtResource("rdy_f1")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_f1_idle"), SubResource("Pose_f1_ready"), SubResource("Pose_f1_hit"), SubResource("Pose_f1_cheer"), SubResource("Pose_f1_ability")])

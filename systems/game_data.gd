@@ -15,6 +15,14 @@ const WORLD_PATH := "res://data/stages/world_1.tres"
 var world: WorldData
 ## The stage the next run plays; set by the pre-battle screen. Null: the default run config.
 var current_stage: StageData
+## The player's squad in launch order (creature ids). Empty: the run config's squad.
+## Kept for the session until saves exist (Phase 3).
+var squad: Array[StringName] = []
+## The squad the next run uses: the player's pick, else the config's.
+func squad_for(cfg: RunConfig) -> Array[StringName]:
+	return squad if not squad.is_empty() else cfg.squad
+
+
 ## Hub tab to open when returning from a run.
 var hub_tab := &"battle"
 ## Settings (kept for the session until saves exist in Phase 3).

@@ -13,14 +13,18 @@ var wave_index := 0
 var modifiers: Dictionary = {}  # StringName -> float
 var picked_upgrades: Array[StringName] = []
 var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0,
-	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0, "zaps": 0, "splits": 0}
+	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0, "zaps": 0, "splits": 0,
+	"knockbacks": 0, "glows": 0, "quills": 0, "flashes": 0, "pierces": 0, "bubbles": 0, "whirls": 0}
 
 
-func _init(cfg: RunConfig, creatures: Dictionary, seed_value: int = 0) -> void:
+## squad_ids: the player's chosen squad (GameData.squad); empty uses the config's squad.
+func _init(cfg: RunConfig, creatures: Dictionary, seed_value: int = 0,
+		squad_ids: Array[StringName] = []) -> void:
 	config = cfg
 	rng.seed = seed_value if seed_value != 0 else randi()
-	for i in cfg.squad.size():
-		var id := cfg.squad[i]
+	var ids: Array[StringName] = squad_ids if not squad_ids.is_empty() else cfg.squad
+	for i in ids.size():
+		var id := ids[i]
 		if creatures.has(id):
 			squad.append(creatures[id])
 			forms.append(clampi(cfg.squad_forms[i] if i < cfg.squad_forms.size() else 1, 1, 3))
@@ -78,7 +82,10 @@ func apply_upgrade(u: UpgradeData) -> void:
 
 
 func roll_upgrade_choices() -> Array[UpgradeData]:
-	var pool := config.upgrade_pool.duplicate()
+	# Upgrades for one creature only show up when that creature is in the squad.
+	var ids := squad.map(func(c: CreatureData) -> StringName: return c.id)
+	var pool := config.upgrade_pool.filter(func(u: UpgradeData) -> bool:
+		return u.creature == &"" or ids.has(u.creature))
 	var out: Array[UpgradeData] = []
 	while out.size() < config.upgrade_choices and not pool.is_empty():
 		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))

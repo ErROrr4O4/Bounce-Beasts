@@ -1,13 +1,23 @@
 ## Plays whole runs with the bot and prints balance numbers. Exit code 1 if a run hangs
 ## or errors. Run fast with fixed steps:
 ##   godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 20
+## Optional squad (creature ids in launch order) to check a creature's balance:
+##   ... --script res://tests/bot_runs.gd -- 100 pebblepup,jelly_slime,bolt_beetle
 extends SceneTree
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
+## Run stats that prove each ability fired at least once in a batch.
+const ABILITY_STATS := {
+	&"burn": ["burns", "spreads"], &"wall_zap": ["zaps"], &"split": ["splits"],
+	&"knockback": ["knockbacks"], &"tailwind": [], &"lucky_glow": ["glows"],
+	&"quill_burst": ["quills"], &"lamp_flash": ["flashes"], &"phase_pounce": ["pierces"],
+	&"bubble_pop": ["bubbles"], &"star_whirl": ["whirls"],
+}
 const MAX_FRAMES_PER_RUN := 60 * 60 * 15  # 15 simulated minutes
 
 var results: Array[Dictionary] = []
 var failed_checks: Array[String] = []
+var squad: Array[StringName] = []
 
 
 func _initialize() -> void:
@@ -15,6 +25,10 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		runs = int(args[0])
+	if args.size() > 1:
+		for id in args[1].split(","):
+			squad.append(StringName(id))
+		print("Squad: %s" % [squad])
 	var failed := 0
 	for i in runs:
 		var r: Variant = await _play(1000 + i)
@@ -35,6 +49,7 @@ func _play(seed_value: int) -> Variant:
 	var run: Node = load(RUN_SCENE).instantiate()
 	run.bot = true
 	run.run_seed = seed_value
+	run.squad_ids = squad
 	var out := {"done": false, "stats": {}}
 	run.run_ended.connect(func(_won: bool, s: Dictionary) -> void:
 		out.done = true
@@ -55,19 +70,26 @@ func _report() -> void:
 	var wins := 0
 	var floors := {}
 	var sum := {"shots": 0.0, "time_s": 0.0, "best_combo": 0.0, "damage": 0.0, "burns": 0.0,
-			"spreads": 0.0, "zaps": 0.0, "splits": 0.0, "leaks": 0.0}
+			"spreads": 0.0, "zaps": 0.0, "splits": 0.0, "leaks": 0.0, "knockbacks": 0.0, "glows": 0.0,
+			"quills": 0.0, "flashes": 0.0, "pierces": 0.0, "bubbles": 0.0, "whirls": 0.0}
 	for r in results:
 		wins += 1 if r.won else 0
 		floors[r.wave] = floors.get(r.wave, 0) + 1
 		for k in sum:
-			sum[k] += float(r[k])
+			sum[k] += float(r.get(k, 0))
 	var n := float(results.size())
 	print("BALANCE runs=%d win_rate=%.0f%% ended_on_wave=%s" % [n, 100.0 * wins / n, floors])
 	print("BALANCE avg shots=%.1f time=%.0fs best_combo=%.1f damage=%.0f" % [sum.shots / n,
 			sum.time_s / n, sum.best_combo / n, sum.damage / n])
 	print("BALANCE avg burns=%.1f spreads=%.1f zaps=%.1f splits=%.1f leaks=%.1f" % [sum.burns / n,
 			sum.spreads / n, sum.zaps / n, sum.splits / n, sum.leaks / n])
-	# Every ability must actually fire across the batch, or the bot runs fail.
-	for k in ["burns", "spreads", "zaps", "splits"]:
-		if sum[k] <= 0.0:
-			failed_checks.append("ability stat %s never happened" % k)
+	print("BALANCE avg knockbacks=%.1f glows=%.1f quills=%.1f flashes=%.1f pierces=%.1f bubbles=%.1f whirls=%.1f" % [
+			sum.knockbacks / n, sum.glows / n, sum.quills / n, sum.flashes / n, sum.pierces / n,
+			sum.bubbles / n, sum.whirls / n])
+	# Every ability in the squad must actually fire across the batch, or the bot runs fail.
+	var ids: Array[StringName] = squad if not squad.is_empty() else (load("res://data/run/run_config.tres") as RunConfig).squad
+	var gd: Node = root.get_node("GameData")
+	for id in ids:
+		for k: String in ABILITY_STATS.get(gd.creatures[id].on_hit_ability, []):
+			if sum[k] <= 0.0:
+				failed_checks.append("ability stat %s never happened" % k)

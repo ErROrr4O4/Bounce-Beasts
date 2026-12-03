@@ -247,40 +247,69 @@ func _stage_node(i: int, at: Vector2) -> Control:
 	return b
 
 
+## Squad tab: the three launch slots on top, every beast below. Tap a slot to pick it, tap a
+## beast to see it and put it in that slot (a beast already in the squad swaps places).
+var squad_slot := 0
+var _squad_refresh: Callable
+
+
 func _squad_page() -> Control:
 	var page := Control.new()
 	page.name = "Squad"
-	_page_title(page, "YOUR SQUAD", 6)
+	var ph := H - TOP_H - BAR_H
+	_page_title(page, "YOUR SQUAD", 4)
+	var hint := UiKit.label("Launch order. Tap a slot, then a beast.", 11, Color(UiKit.TEXT, 0.85))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.position = Vector2(0, 42)
+	hint.size = Vector2(W, 16)
+	page.add_child(hint)
+	var slots := HBoxContainer.new()
+	slots.name = "Slots"
+	slots.alignment = BoxContainer.ALIGNMENT_CENTER
+	slots.add_theme_constant_override("separation", 10)
+	slots.position = Vector2(0, 62)
+	slots.size = Vector2(W, 120)
+	page.add_child(slots)
+	var all_title := UiKit.label("ALL BEASTS (%d)" % GameData.creatures.size(), 16, UiKit.GOLD)
+	all_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	all_title.position = Vector2(0, 190)
+	all_title.size = Vector2(W, 20)
+	page.add_child(all_title)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(12, 214)
+	scroll.size = Vector2(W - 24, ph - 214 - 52)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.name = "Beasts"
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	scroll.add_child(grid)
 	var cfg: RunConfig = GameData.world.stages[0].config
-	var cards := VBoxContainer.new()
-	cards.position = Vector2(16, 56)
-	cards.size = Vector2(W - 32, 0)
-	cards.add_theme_constant_override("separation", 8)
-	page.add_child(cards)
-	var form_btn := UiKit.button("", 44, UiKit.NAVY, 16)
-	var refresh := func() -> void:
-		for c in cards.get_children():
-			c.queue_free()
-		_anim = _anim.filter(func(a: Array) -> bool:
-			return is_instance_valid(a[0]) and not (a[0] as Node).is_queued_for_deletion())
-		var f := _form(cfg)
-		for i in cfg.squad.size():
-			var c: CreatureData = GameData.creatures.get(cfg.squad[i])
-			if c:
-				cards.add_child(_creature_card(c, f, i))
-		form_btn.text = "Preview form: %d of 3 (playtest)" % f
-	form_btn.position = Vector2(40, H - TOP_H - BAR_H - 124.0)
-	form_btn.size = Vector2(W - 80, 44)
+	var form_btn := UiKit.button("", 36, UiKit.NAVY, 16)
+	form_btn.position = Vector2(60, ph - 44)
+	form_btn.size = Vector2(W - 120, 36)
 	form_btn.pressed.connect(func() -> void:
 		GameData.preview_form = _form(cfg) % 3 + 1
-		refresh.call())
+		_squad_refresh.call())
 	page.add_child(form_btn)
-	var note := UiKit.label("Levels, stars and evolving arrive with saves.", 11, Color(UiKit.TEXT, 0.8))
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.position = Vector2(0, H - TOP_H - BAR_H - 74.0)
-	note.size = Vector2(W, 16)
-	page.add_child(note)
-	refresh.call()
+	_squad_refresh = func() -> void:
+		for n in slots.get_children() + grid.get_children():
+			n.queue_free()
+		_anim = _anim.filter(func(e: Array) -> bool:
+			return is_instance_valid(e[0]) and not (e[0] as Node).is_queued_for_deletion())
+		var f := _form(cfg)
+		var squad := GameData.squad_for(cfg)
+		for i in squad.size():
+			slots.add_child(_squad_slot(GameData.creatures.get(squad[i]), f, i))
+		var all: Array = GameData.creatures.values()
+		all.sort_custom(func(x: CreatureData, y: CreatureData) -> bool:
+			return x.rarity > y.rarity if x.rarity != y.rarity else x.display_name < y.display_name)
+		for c: CreatureData in all:
+			grid.add_child(_beast_tile(c, f, squad.find(c.id)))
+		form_btn.text = "Preview form: %d of 3 (playtest)" % f
+	_squad_refresh.call()
 	return page
 
 
@@ -288,32 +317,121 @@ func _form(cfg: RunConfig) -> int:
 	return GameData.preview_form if GameData.preview_form > 0 else cfg.squad_forms[0]
 
 
-func _creature_card(c: CreatureData, form: int, i: int) -> Control:
-	var card := Panel.new()
-	card.custom_minimum_size = Vector2(0, 104)
-	card.add_theme_stylebox_override("panel", UiKit.box(UiKit.NAVY.lerp(c.placeholder_color, 0.15), c.placeholder_color.darkened(0.1), 3, 8))
-	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", UiKit.box(c.placeholder_color.darkened(0.6), c.placeholder_color.darkened(0.2), 2, 6))
-	frame.position = Vector2(8, 8)
-	frame.size = Vector2(88, 88)
-	card.add_child(frame)
+## One launch slot: number, idling creature, name and role. Gold border when selected.
+func _squad_slot(c: CreatureData, form: int, i: int) -> Control:
+	var b := Button.new()
+	b.name = "Slot%d" % (i + 1)
+	b.custom_minimum_size = Vector2(100, 120)
+	var accent := c.placeholder_color if c else UiKit.BORDER
+	var sel := i == squad_slot
+	var box := UiKit.box(UiKit.NAVY.lerp(accent, 0.18), UiKit.GOLD if sel else accent.darkened(0.15), 4 if sel else 2, 8)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, box)
+	b.pressed.connect(func() -> void:
+		squad_slot = i
+		_squad_refresh.call())
+	var num := UiKit.label(str(i + 1), 16, UiKit.GOLD)
+	num.position = Vector2(8, 2)
+	b.add_child(num)
+	if c:
+		var art := c.art(form)
+		var pic := UiKit.pic(art.icon(), 2)
+		pic.size = Vector2(100, 72)
+		pic.position = Vector2(0, 4)
+		b.add_child(pic)
+		_anim.append([pic, art, i * 0.37])
+		var n := UiKit.label(c.form_name(form), 16)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.position = Vector2(0, 76)
+		n.size = Vector2(100, 20)
+		b.add_child(n)
+		var r := UiKit.label(String(c.role).capitalize(), 11, accent.lightened(0.3))
+		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r.position = Vector2(0, 97)
+		r.size = Vector2(100, 16)
+		b.add_child(r)
+	return b
+
+
+## A beast in the collection grid, framed in its rarity colour; shows its slot if in the squad.
+func _beast_tile(c: CreatureData, form: int, in_slot: int) -> Control:
+	var b := Button.new()
+	b.name = String(c.id)
+	b.custom_minimum_size = Vector2(78, 92)
+	var rc: Color = UiKit.RARITY_COLORS[c.rarity]
+	var box := UiKit.box(UiKit.NAVY.lerp(rc, 0.12), rc, 2, 6)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, box)
+	b.pressed.connect(func() -> void: open_beast(c))
 	var art := c.art(form)
-	var pic := UiKit.pic(art.icon(), 2)
-	pic.size = Vector2(88, 88)
-	frame.add_child(pic)
-	_anim.append([pic, art, i * 0.37])
-	var name_l := UiKit.label(c.form_name(form), 22)
-	name_l.position = Vector2(106, 8)
-	card.add_child(name_l)
-	var tags := UiKit.label("%s  ·  %s  ·  Form %d" % [String(c.element).capitalize(), String(c.role).capitalize(), form], 16, c.placeholder_color.lightened(0.25))
-	tags.position = Vector2(106, 36)
-	card.add_child(tags)
-	var desc := UiKit.label(c.description, 11, Color(UiKit.TEXT, 0.85), 2)
+	var pic := UiKit.pic(art.icon(), 1)
+	pic.size = Vector2(78, 60)
+	pic.position = Vector2(0, 6)
+	b.add_child(pic)
+	var n := UiKit.label(c.form_name(form), 11)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.position = Vector2(0, 68)
+	n.size = Vector2(78, 16)
+	b.add_child(n)
+	if in_slot >= 0:
+		var badge := Panel.new()
+		badge.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.NAVY_DARK, 2, 10))
+		badge.position = Vector2(56, 4)
+		badge.size = Vector2(18, 18)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k := UiKit.label(str(in_slot + 1), 11, UiKit.NAVY_DARK, 0)
+		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		k.size = Vector2(18, 18)
+		badge.add_child(k)
+		b.add_child(badge)
+	return b
+
+
+## A beast's details, with a button to put it in the selected launch slot.
+func open_beast(c: CreatureData) -> void:
+	var cfg: RunConfig = GameData.world.stages[0].config
+	var form := _form(cfg)
+	var box := popup(c.form_name(form).to_upper())
+	var rc: Color = UiKit.RARITY_COLORS[c.rarity]
+	var tags := UiKit.label("%s  ·  %s  ·  %s" % [UiKit.RARITY_NAMES[c.rarity], String(c.element).capitalize(),
+			String(c.role).capitalize()], 16, rc)
+	tags.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(tags)
+	var art := c.art(form)
+	var pic := UiKit.pic(art.icon(), 3)
+	pic.custom_minimum_size = Vector2(0, 150)
+	box.add_child(pic)
+	_anim.append([pic, art, 0.0])
+	var desc := UiKit.label(c.description, 16, UiKit.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.position = Vector2(106, 60)
-	desc.size = Vector2(W - 32 - 114, 40)
-	card.add_child(desc)
-	return card
+	desc.custom_minimum_size = Vector2(W - 84, 0)
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(desc)
+	var squad := GameData.squad_for(cfg)
+	var at := squad.find(c.id)
+	var put := UiKit.primary("IN SLOT %d" % (at + 1) if at == squad_slot else "PUT IN SLOT %d" % (squad_slot + 1), 52)
+	put.name = "Put"
+	put.disabled = at == squad_slot
+	put.pressed.connect(func() -> void:
+		put_in_squad(c.id, squad_slot)
+		pop()
+		_squad_refresh.call())
+	box.add_child(put)
+	var close := UiKit.button("Close", 40, UiKit.NAVY, 16)
+	close.pressed.connect(pop)
+	box.add_child(close)
+	(box.get_parent() as Control).position.y = maxf(40.0, (H - 560.0) / 2.0)
+
+
+## Puts a beast in a launch slot; if it was already in another slot the two swap places.
+func put_in_squad(id: StringName, slot: int) -> void:
+	var cfg: RunConfig = GameData.world.stages[0].config
+	var squad: Array[StringName] = GameData.squad_for(cfg).duplicate()
+	var was := squad.find(id)
+	if was >= 0:
+		squad[was] = squad[slot]
+	squad[slot] = id
+	GameData.squad = squad
 
 
 func _soon_page(icon: String, title_text: String, text: String) -> Control:
@@ -360,7 +478,7 @@ func pop() -> void:
 
 func open_prebattle(stage: StageData) -> void:
 	push(PreBattle.make(stage, GameData.world, GameData.creatures, _form(stage.config),
-			func() -> void: start_stage(stage), pop))
+			func() -> void: start_stage(stage), pop, GameData.squad_for(stage.config)))
 
 
 func start_stage(stage: StageData) -> void:
