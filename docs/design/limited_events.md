@@ -16,6 +16,7 @@ creature and numbers change. Rules come from `progression.md` (Limited tier) and
 | **Upgrades after the event** | It upgrades like every creature: Coins, Element Crystals, its own shards, Wild Shards and Sunseeds. Owners are never stuck. |
 | **Event end** | Leftover Snowflakes convert to Coins at the rate shown in the event screen from day 1 (no surprise). Paid items never expire. |
 | **Reruns** | Every limited creature returns at least once a year (Christmas creatures next Christmas), with its currency and shop. |
+| **Guarantee** | Owner rule: every summon banner has pity. Every player can get at least 1 copy of the event creature before the event ends: hard pity always gives it, and enough tickets for hard pity can be earned free within the event. Tests check this for every event. |
 | **Pity** | One pity counter shared by all limited banners, carried from one event to the next, shown on screen. |
 
 What a new event needs: one `CreatureData` (with `event_id`), one `BannerData`, one `EventData`,
@@ -49,6 +50,9 @@ effective top rate 3.02%; pulls to Twinkledeer mean 33, p90 55, worst 70 (the sc
 because its worst-case line assumes a 50/50). A daily free player with only Snowflake tickets
 (≈ 3.3 a day) reaches 70 pulls on about day 21, and has Twinkledeer by day 10 on average and
 day 17 when unlucky (p90). Normal free tickets (≈ 6 a day) make it sooner.
+
+Balance (bot, fresh squad Twinkledeer + Jelly Slime + Bolt Beetle, 160 runs): base damage 3,
+share 0.8, up to 8 links: **27% win rate** (target 25-33%).
 
 ## Built now (Phase 2) and later (Phase 3)
 

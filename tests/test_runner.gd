@@ -100,6 +100,9 @@ func test_banners_valid() -> bool:
 		check(absf(total - 1.0) < 0.0001, "%s rates sum to 1 (got %f)" % [b.id, total])
 		check(b.base_rates.size() == 4, "%s has 4 rarity rates" % b.id)
 		check(b.soft_pity_start < b.hard_pity, "%s soft pity starts before hard pity" % b.id)
+		# Owner rule: every banner has pity, so its creature is always reachable with enough pulls.
+		check(b.hard_pity > 0 and Gacha.top_rate_for_pull(b, b.hard_pity) == 1.0, "%s has a working hard pity" % b.id)
+		check(b.featured.is_empty() or b.featured_chance > 0.0, "%s featured creatures can be rolled" % b.id)
 		for f in b.featured:
 			check(data.creatures.has(f), "%s featured %s exists" % [b.id, f])
 	return true

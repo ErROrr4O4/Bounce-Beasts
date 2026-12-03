@@ -26,6 +26,10 @@ these rules come from.
    guarantees it at M. The counter is always visible and carries over between banners of the
    same type. Pity makes luck feel fair: streaks of bad luck feel like cheating even when they
    are true randomness.
+2b. **Every banner has pity, including limited ones** (owner rule, 2026-12-03). A summon-only
+   creature is always guaranteed: with enough pulls, one copy within the banner's time limit.
+   Limited banners: no 50/50, so hard pity always gives the creature, and the event's free
+   currency must buy enough tickets for hard pity before it ends (checked by tests).
 3. **Published odds are the real odds.** Show base rates and the consolidated rate including
    pity before any purchase (Google Play and Apple both require odds disclosure; UK listings
    say "includes random-item purchases"). Odds live in `data/banners/*.tres`, and the screen
