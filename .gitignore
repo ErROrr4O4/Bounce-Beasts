@@ -11,3 +11,6 @@ export_credentials.cfg
 Thumbs.db
 __pycache__/
 build/
+
+# Written by the web workflow (commit and time of the build)
+build_id.txt

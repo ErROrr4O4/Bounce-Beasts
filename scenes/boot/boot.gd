@@ -11,7 +11,7 @@ const CONFIG_PATH := "res://data/run/run_config.tres"
 
 
 func _ready() -> void:
-	_info.text = "Playtest build - %d creature lines" % GameData.creatures.size()
+	_info.text = "Playtest build - %d creature lines\n%s" % [GameData.creatures.size(), _build_id()]
 	_play.pressed.connect(func() -> void: get_tree().change_scene_to_file(RUN_SCENE))
 	# Playtest only (until the evolve screen exists): switch the squad between forms 1-3.
 	var cfg: RunConfig = load(CONFIG_PATH)
@@ -30,3 +30,11 @@ func _ready() -> void:
 		GameData.preview_form = cur % 3 + 1
 		show.call())
 	show.call()
+
+
+## The commit and time the web workflow wrote into build_id.txt, so playtesters can tell
+## whether the browser loaded the newest build ("local build" when run from the editor).
+func _build_id() -> String:
+	var f := FileAccess.open("res://build_id.txt", FileAccess.READ)
+	return f.get_as_text().strip_edges() if f else "local build"
+
