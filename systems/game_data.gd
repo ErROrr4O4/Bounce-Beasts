@@ -16,6 +16,14 @@ func _init() -> void:
 	reload()
 
 
+func _ready() -> void:
+	# Phones scale by whole numbers (a 1080 px wide screen is exactly 3x). A desktop browser
+	# is usually under 1280 px tall, so whole numbers would leave the game at 1x and tiny;
+	# there it scales to fit instead (pixels get slightly uneven, fine for playtests).
+	if OS.has_feature("web") and not (OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		get_tree().root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+
+
 func reload() -> void:
 	creatures.clear()
 	banners.clear()
