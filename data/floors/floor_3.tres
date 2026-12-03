@@ -7,6 +7,6 @@ script = ExtResource("1_fd")
 display_name = "Boss: The Big Lump"
 peg_rows = 8
 boss = true
-boss_hp = 60
+boss_hp = 50
 boss_attack = 4
 boss_radius = 30.0

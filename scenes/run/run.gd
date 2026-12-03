@@ -69,7 +69,7 @@ func _build_walls() -> void:
 	var walls := StaticBody2D.new()
 	walls.collision_layer = CreatureBall.LAYER_BOARD
 	var mat := PhysicsMaterial.new()
-	mat.bounce = 0.7
+	mat.bounce = 0.1
 	mat.friction = 0.0
 	walls.physics_material_override = mat
 	var h := view.y * 2.0
@@ -489,7 +489,7 @@ func _refresh_hud() -> void:
 	for i in up.size():
 		var c := up[i]
 		var txt := "[color=#%s]%s%s[/color]" % [c.placeholder_color.to_html(false),
-				"▶ " if i == 0 else "", c.display_name]
+				"> " if i == 0 else "", c.display_name]
 		parts.append(("[b]%s[/b]" % txt) if i == 0 else txt)
 	_next_label.text = "Next: " + "   ".join(parts)
 

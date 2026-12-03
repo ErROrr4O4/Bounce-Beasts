@@ -25,7 +25,7 @@ func setup(health: int, atk: int, r: float, boss: bool) -> void:
 	col.shape = shape
 	add_child(col)
 	var mat := PhysicsMaterial.new()
-	mat.bounce = 0.5
+	mat.bounce = 0.0  # creature bounciness decides; Godot adds both sides
 	mat.friction = 0.0
 	physics_material_override = mat
 	collision_layer = CreatureBall.LAYER_BOARD
