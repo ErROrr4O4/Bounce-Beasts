@@ -1,0 +1,12 @@
+# Godot
+.godot/
+/android/
+export/
+*.apk
+*.aab
+*.keystore
+export_credentials.cfg
+# OS / tools
+.DS_Store
+Thumbs.db
+__pycache__/

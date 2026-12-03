@@ -1,0 +1,30 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  godot-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          curl -sfL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          godot --headless --version
+      - name: Check project references
+        run: python3 .claude/skills/godot-nodes-scenes/scripts/check_godot_project.py .
+      - name: Import project (fresh checkout has no .godot/)
+        run: godot --headless --path . --import
+      - name: Run GDScript tests
+        timeout-minutes: 5
+        run: godot --headless --path . --script res://tests/test_runner.gd > test.log 2> test.err
+      - name: Show test output
+        if: always()
+        run: cat test.log test.err

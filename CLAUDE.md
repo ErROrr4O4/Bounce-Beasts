@@ -1,0 +1,65 @@
+# Bounce Beasts: project rules for Claude
+
+Pixel-art creature collector for mobile (Android first). Each 3-5 minute run is a
+physics-bounce roguelite: pick 3 creatures, aim and launch, they ricochet off pegs and enemies
+and trigger on-hit abilities; clear the floor, pick 1 of 3 upgrades, boss on floor 10.
+Creatures come from a transparent gacha with pity. Concept and market research: the owner's
+PDF "Gacha Market Research and Game Concept".
+
+## Stack
+- Godot **4.7.2**, GDScript only, GL Compatibility renderer (Android + Web).
+- Portrait 360×640, integer scaling, pixel snap.
+- Art and sound: PixelLab MCP (`.mcp.json`). Godot MCP is also configured.
+- In cloud sessions Godot is at `/usr/local/bin/godot` (installed by the environment setup
+  script).
+
+## Layout
+| Path | What |
+|---|---|
+| `data/creatures/*.tres` | `CreatureData`: one file per creature. Add creatures here, not in code. |
+| `data/banners/*.tres` | `BannerData`: odds, pity, featured. The odds screen and the roll read the same file. |
+| `data/economy/` | Currencies, rewards, prices (Phase 3). |
+| `systems/` | Pure logic (`gacha.gd`, later `save.gd`) and the `GameData` autoload. |
+| `scenes/boot/`, `scenes/run/`, `scenes/meta/` | Screens. |
+| `assets/` | Sprites, audio, fonts (record source and licence for each). |
+| `tests/test_runner.gd` | Headless tests; CI runs them on every push. |
+
+## Rules
+1. **Balance numbers live in data, never hard-coded.** If you type a tuning number in a `.gd`
+   file, move it to a `.tres`.
+2. **Run the tests before every commit:**
+   `godot --headless --path . --import` (once per fresh checkout), then
+   `godot --headless --path . --script res://tests/test_runner.gd` (exit code 0 = pass).
+   Also run `python3 .claude/skills/godot-nodes-scenes/scripts/check_godot_project.py .`
+3. New system → new tests in `tests/test_runner.gd` (add the function name to `TESTS`).
+4. Anything about pulls, pity, currencies, shop, passes or offers → load the `gacha-economy`
+   skill first and follow its rules (shown odds, one price for all, nothing paid expires).
+5. Before any PixelLab call → read `STYLE.md`. If it says NOT LOCKED, only greybox or
+   explicitly approved test generations. Watch the generation budget (`get_balance`).
+6. Keep the game offline-first; no server until Phase 3 decides one.
+7. Commit `.uid` sidecar files; never commit `.godot/`, keystores or exports.
+
+## Roadmap (each phase ends with a go/no-go gate)
+- **Phase 0 Setup** ✅ project, data classes, gacha core, tests, CI.
+- **Phase 1 Greybox (≈2 wks):** launch physics, pegs, enemies, 3 placeholder creatures with
+  on-hit abilities, 3 floors, pick-1-of-3 upgrades, web build for phone playtests.
+  Gate: 5 friends ask for "one more run" unprompted.
+- **Phase 2 Art & feel (≈2 wks):** lock style from concept art, 8 creatures, 1 biome, juice
+  (shake, hit-stop, particles via pixelfx, sound). Gate: a 15-s clip looks good muted.
+- **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
+  with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
+- **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.
+- **Phase 5 Android soft launch**, **Phase 6 global + live ops.**
+
+## Reminders for Claude (tell the owner at the right time)
+- **Start of Phase 2: ask the owner for their concept art** before locking `STYLE.md`, and
+  for the theme that sets us apart from Clash of Critters.
+- **Whenever a task lacks a good skill, tell the owner** and suggest one to add (they asked
+  for this). Known gaps: monetization/economy written sources (dev.to, Medium, Scott Fine,
+  Castronova) could not be fetched; ask the owner to paste them when Phase 3 economy work
+  starts. Consider an analytics skill in Phase 3 and an Android release/Play Store skill
+  in Phase 5.
+- Open items: Google Play name check for "Bounce Beasts"; pixel font and music licences;
+  PixelLab generation budget before Phase 3; Google Play developer account before Phase 5.
+- The economy draft's first simulation shows unlucky free players miss a 2-week banner
+  (p90 ≈ 16 days); resolve in Phase 3 (see `.claude/skills/gacha-economy/references/`).

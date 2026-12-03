@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreatureData" format=3]
+
+[ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"ember_fox"
+display_name = "Ember Fox"
+rarity = 1
+element = &"fire"
+bounciness = 0.8
+mass = 1.0
+base_damage = 2
+on_hit_ability = &"ignite_peg"
+placeholder_color = Color(1, 0.54, 0.24, 1)
+description = "Sets pegs alight. Burning pegs hurt anything that touches them."

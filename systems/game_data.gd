@@ -1,0 +1,50 @@
+## Autoload "GameData": loads every creature and banner from data/ at startup, so adding a
+## creature means adding a .tres file, not editing code.
+extends Node
+
+const CREATURE_DIR := "res://data/creatures"
+const BANNER_DIR := "res://data/banners"
+
+var creatures: Dictionary = {}  # StringName -> CreatureData
+var banners: Dictionary = {}  # StringName -> BannerData
+
+
+func _init() -> void:
+	reload()
+
+
+func reload() -> void:
+	creatures.clear()
+	banners.clear()
+	for res in _load_dir(CREATURE_DIR):
+		if res is CreatureData:
+			creatures[res.id] = res
+	for res in _load_dir(BANNER_DIR):
+		if res is BannerData:
+			banners[res.id] = res
+
+
+func get_creature(id: StringName) -> CreatureData:
+	return creatures.get(id)
+
+
+## Creatures grouped by rarity, the shape Gacha.pull() expects.
+func pool_by_rarity() -> Dictionary:
+	var pool := {}
+	for c: CreatureData in creatures.values():
+		if not pool.has(c.rarity):
+			pool[c.rarity] = []
+		pool[c.rarity].append(c)
+	return pool
+
+
+static func _load_dir(path: String) -> Array[Resource]:
+	var out: Array[Resource] = []
+	for file in DirAccess.get_files_at(path):
+		# Exported builds list "x.tres.remap"; load() resolves the remap itself.
+		file = file.trim_suffix(".remap")
+		if file.ends_with(".tres") or file.ends_with(".res"):
+			var res := load(path.path_join(file))
+			if res:
+				out.append(res)
+	return out

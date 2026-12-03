@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreatureData" format=3]
+
+[ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+id = &"jelly_slime"
+display_name = "Jelly Slime"
+rarity = 0
+element = &"water"
+bounciness = 1.1
+mass = 0.8
+base_damage = 1
+on_hit_ability = &"split"
+placeholder_color = Color(0.36, 0.85, 0.55, 1)
+description = "Splits into two smaller slimes on its first enemy hit."
