@@ -41,6 +41,10 @@ PDF "Gacha Market Research and Game Concept".
    skill first and follow its rules (shown odds, one price for all, nothing paid expires).
    Home hub, tabs, meters, claims or the back button outside a run → load `mobile-meta-ui`.
    New stages, waves, monsters, bosses, side modes or what a form adds → load `stage-wave-design`.
+   Plugins (in `.claude/settings.json`): before building from a new design doc in `docs/design/`,
+   review it with `egm-lite` (fresh-eyes review; full `egm-review` for big ones, it is costly).
+   `unslop` is for web pages only (playtest page, store or landing page), not Godot screens.
+   `claude-code-setup` recommends hooks, agents and MCP servers when asked.
    Reference games give patterns only; never copy their art, icons, layout or names.
 5. Before any PixelLab call → read `STYLE.md`. If it says NOT LOCKED, only greybox or
    explicitly approved test generations. Watch the generation budget (`get_balance`).

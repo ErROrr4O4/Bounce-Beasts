@@ -1,0 +1,18 @@
+{
+  "extraKnownMarketplaces": {
+    "heydamir": {
+      "source": { "source": "github", "repo": "heydamir/unslop" }
+    },
+    "egm": {
+      "source": { "source": "github", "repo": "google/elephant-goldfish-model" }
+    },
+    "claude-plugins-official": {
+      "source": { "source": "github", "repo": "anthropics/claude-plugins-official" }
+    }
+  },
+  "enabledPlugins": {
+    "egm@egm": true,
+    "unslop@heydamir": true,
+    "claude-code-setup@claude-plugins-official": true
+  }
+}
