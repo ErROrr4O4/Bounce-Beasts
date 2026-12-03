@@ -4,6 +4,12 @@
       "type": "http",
       "url": "https://api.pixellab.ai/mcp",
       "headers": { "Authorization": "Bearer proxy-injected" }
+    },
+    "godot": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@coding-solo/godot-mcp@0.1.1"],
+      "env": { "GODOT_PATH": "/usr/local/bin/godot" }
     }
   }
 }
