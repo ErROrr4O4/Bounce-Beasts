@@ -59,6 +59,7 @@ var _combo_label: Label
 var _debug_label: Label
 var _slot_buttons: Array[Button] = []
 var _overlay: Control
+var juice: Juice
 
 
 func _ready() -> void:
@@ -82,6 +83,10 @@ func _ready() -> void:
 	add_child(_monsters)
 	add_child(_balls)
 	add_child(_fx)
+	juice = Juice.new()
+	juice.setup(cfg.feel, view / 2.0, _fx)
+	add_child(juice)
+	juice.make_current()
 	_build_walls()
 	_build_hud()
 	_start_wave()
@@ -151,6 +156,11 @@ func monsters() -> Array[Enemy]:
 func _on_monster_died(m: Enemy) -> void:
 	resolved += 1
 	state.stats.kills += 1
+	var f := cfg.feel
+	juice.sparks(m.position, f.kill_sparks, Color(1, 0.6, 0.2))
+	juice.add_trauma(f.boss_kill_trauma if m.is_boss else f.kill_trauma)
+	if not juice.is_stopped() and not bot:
+		juice.hit_stop(f.boss_kill_stop if m.is_boss else f.kill_stop)
 	if m.burn_left > 0.0:  # is_burning() is false once dead
 		_spread_fire(m)
 	_check_wave_clear()
@@ -163,6 +173,7 @@ func _on_monster_reached(m: Enemy) -> void:
 	resolved += 1
 	state.stats.leaks += 1
 	state.damage_player(m.attack)
+	juice.add_trauma(cfg.feel.leak_trauma)
 	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 16)
 	Fx.ring(_fx, m.position, m.radius * 2.0, Color(1, 0.3, 0.3), 0.3)
 	_refresh_hud()
@@ -289,6 +300,8 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 		if not m.is_burning():
 			state.stats.burns += 1
 		m.ignite(cfg.burn_time, cfg.burn_tick)
+	juice.sparks(ball.position.lerp(m.position, 0.5), cfg.feel.hit_sparks, ball.creature.placeholder_color)
+	juice.add_trauma(cfg.feel.boss_hit_trauma if m.is_boss else cfg.feel.hit_trauma)
 	_damage(m, state.compute_damage(ball.creature, ball.bounces, ball.damage_scale), ball.bounces)
 	if ability == &"split" and not ball.has_split and not ball.is_split_child:
 		ball.has_split = true
@@ -324,6 +337,7 @@ func _on_burn_tick(m: Enemy) -> void:
 func _spread_fire(from: Enemy) -> void:
 	var r := cfg.burn_spread_radius * (1.0 + state.mod(&"burn_spread_bonus"))
 	Fx.ring(_fx, from.position, r, Color(1, 0.5, 0.15), 0.3)
+	juice.add_trauma(cfg.feel.spread_trauma)
 	for m in monsters():
 		if m != from and not m.is_burning() and m.position.distance_to(from.position) <= r + m.radius:
 			state.stats.spreads += 1

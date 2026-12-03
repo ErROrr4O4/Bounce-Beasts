@@ -25,6 +25,9 @@ var _t := 0.0
 var _phase := 0.0
 var _tick := 0.0
 var _flash := 0.0
+var _pop: Tween
+## Visual-only squash (scaling the body would also scale its collision shape).
+var squash := Vector2.ONE
 
 
 func setup(health: int, atk: int, r: float, spd: float, wob: float, boss: bool, line_y: float,
@@ -65,10 +68,21 @@ func take_damage(amount: int) -> bool:
 		return false
 	hp = maxi(0, hp - amount)
 	_flash = 0.1
+	if hp > 0:
+		_squash()
 	if hp == 0:
 		_die()
 		died.emit(self)
 	return dead
+
+
+## Squash and spring back (visual only).
+func _squash() -> void:
+	if _pop:
+		_pop.kill()
+	squash = Vector2(1.25, 0.8)
+	_pop = create_tween()
+	_pop.tween_property(self, "squash", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func leak() -> void:
@@ -80,6 +94,8 @@ func leak() -> void:
 func _die() -> void:
 	dead = true
 	set_deferred("collision_layer", 0)
+	if _pop:
+		_pop.kill()
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector2(1.3, 1.3), 0.06)
 	tw.tween_property(self, "scale", Vector2.ZERO, 0.14)
@@ -109,6 +125,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, squash)
 	var body := Color(0.42, 0.3, 0.55) if is_boss else Color(0.36, 0.27, 0.38)
 	if _flash > 0.0:
 		body = Color.WHITE

@@ -44,13 +44,14 @@ PDF "Gacha Market Research and Game Concept".
 
 ## Roadmap (each phase ends with a go/no-go gate)
 - **Phase 0 Setup** ✅ project, data classes, gacha core, tests, CI.
-- **Phase 1 Greybox (≈2 wks)** 🔨 built, awaiting playtests (`docs/phase1_brief.md`).
+- **Phase 1 Greybox (≈2 wks)** ✅ owner playtested 2026-12-03: keep, move on (`docs/phase1_brief.md`).
   Playtest link: https://errorr4o4.github.io/bounce-beasts/ (built by `.github/workflows/web.yml`
   on every push). Bot balance check: `godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 100`.
-  Scope: launch physics, pegs, enemies, 3 placeholder creatures with
-  on-hit abilities, 3 floors, pick-1-of-3 upgrades, web build for phone playtests.
+  Scope: bottom launch, walls + monsters only, real-time waves, tap-a-slot squad, 3 placeholder
+  creatures with abilities, 5 waves with a boss, pick-1-of-3 upgrades, web build.
   Gate: 5 friends ask for "one more run" unprompted.
-- **Phase 2 Art & feel (≈2 wks):** lock style from concept art, 8 creatures, 1 biome, juice
+- **Phase 2 Art & feel (≈2 wks)** 🔨 juice layer in (`data/run/feel.tres`: shake, hit-stop,
+  sparks, squash); Ember Fox hero awaiting approval. lock style from concept art, 8 creatures, 1 biome, juice
   (shake, hit-stop, particles via pixelfx, sound). Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.

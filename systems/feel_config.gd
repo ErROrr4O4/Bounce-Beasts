@@ -1,0 +1,28 @@
+## Juice tuning: screen shake (trauma), hit-stop and hit sparks. One file: data/run/feel.tres.
+class_name FeelConfig
+extends Resource
+
+@export_group("Shake")
+## Trauma lost per real second. Shake strength = trauma^2.
+@export var shake_decay: float = 1.6
+@export var shake_max_offset: Vector2 = Vector2(6, 5)
+@export var shake_max_roll: float = 0.03
+## Player setting 0..1 (accessibility).
+@export_range(0.0, 1.0) var shake_strength: float = 1.0
+
+@export_group("Trauma per event")
+@export var hit_trauma: float = 0.08
+@export var kill_trauma: float = 0.22
+@export var leak_trauma: float = 0.55
+@export var spread_trauma: float = 0.25
+@export var boss_hit_trauma: float = 0.2
+@export var boss_kill_trauma: float = 1.0
+
+@export_group("Hit-stop (seconds of near-freeze)")
+@export var kill_stop: float = 0.035
+@export var boss_kill_stop: float = 0.15
+@export var stop_time_scale: float = 0.05
+
+@export_group("Sparks")
+@export var hit_sparks: int = 5
+@export var kill_sparks: int = 12

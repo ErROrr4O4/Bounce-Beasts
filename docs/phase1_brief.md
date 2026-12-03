@@ -32,4 +32,4 @@ RETUNE IF:  One value is clearly off (launch too slow, enemies too tanky, runs t
 3. Ask afterwards: "What was the best moment?" and "What was annoying?"
 4. Report these per tester, plus the debug numbers shown on the game-over screen.
 
-RESULT:     <date> keep | kill | retune - evidence
+RESULT:     2026-12-03 keep - owner played the Pages build and said "move on"; friends test still open

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
 [ext_resource type="Script" path="res://systems/upgrade_data.gd" id="1_ud"]
 [ext_resource type="Resource" path="res://data/biomes/meadow.tres" id="1_meadow"]
+[ext_resource type="Resource" path="res://data/run/feel.tres" id="1_feel"]
 [ext_resource type="Resource" path="res://data/waves/wave_1.tres" id="2_wave_1"]
 [ext_resource type="Resource" path="res://data/waves/wave_2.tres" id="3_wave_2"]
 [ext_resource type="Resource" path="res://data/waves/wave_3.tres" id="4_wave_3"]
@@ -23,5 +24,6 @@
 [resource]
 script = ExtResource("1_rc")
 biome = ExtResource("1_meadow")
+feel = ExtResource("1_feel")
 waves = Array[ExtResource("1_wd")]([ExtResource("2_wave_1"), ExtResource("3_wave_2"), ExtResource("4_wave_3"), ExtResource("5_wave_4"), ExtResource("6_wave_5")])
 upgrade_pool = Array[ExtResource("1_ud")]([ExtResource("7_sharp_claws"), ExtResource("8_momentum"), ExtResource("9_sticky_floor"), ExtResource("10_snack"), ExtResource("11_thick_hide"), ExtResource("12_hotter_embers"), ExtResource("13_wider_blast"), ExtResource("14_static_charge"), ExtResource("15_mitosis"), ExtResource("16_power_launch")])

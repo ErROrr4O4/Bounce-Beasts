@@ -4,6 +4,8 @@ extends Resource
 
 ## The world this run takes place in (colours now, tiles and music later).
 @export var biome: BiomeData
+## Shake, hit-stop and sparks.
+@export var feel: FeelConfig
 @export var squad: Array[StringName] = [&"ember_fox", &"jelly_slime", &"bolt_beetle"]
 @export var waves: Array[WaveData] = []
 @export var upgrade_pool: Array[UpgradeData] = []

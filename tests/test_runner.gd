@@ -17,6 +17,7 @@ const TESTS := [
 	"test_upgrades_apply",
 	"test_upgrade_choices_distinct",
 	"test_run_scene_spawns_and_launches",
+	"test_juice_returns_to_rest",
 ]
 
 var passed := 0
@@ -242,4 +243,39 @@ func test_run_scene_spawns_and_launches() -> bool:
 	check(ball.position.y < start.y, "creature flies upward")
 	check(is_equal_approx(ball.velocity.length(), ball.speed), "creature keeps a constant speed")
 	run.free()
+	return true
+
+
+## Overlapping hit-stops restore time to 1.0; shake trauma decays to zero and the camera
+## re-centres; the enemy squash tween ends at exactly scale 1.
+func test_juice_returns_to_rest() -> bool:
+	var feel: FeelConfig = load("res://data/run/feel.tres")
+	check(feel.boss_kill_stop <= 0.15, "hit-stop stays under 0.15 s")
+	var cam := Juice.new()
+	cam.setup(feel, Vector2(180, 320), root)
+	root.add_child(cam)
+	cam.hit_stop(0.06)
+	await create_timer(0.03, true, false, true).timeout
+	cam.hit_stop(0.1)
+	check(Engine.time_scale < 1.0, "time slowed during hit-stop")
+	await create_timer(0.08, true, false, true).timeout
+	check(Engine.time_scale < 1.0, "first stop does not end the second one")
+	await create_timer(0.1, true, false, true).timeout
+	check(is_equal_approx(Engine.time_scale, 1.0), "time scale back to 1.0 after overlapping stops")
+	cam.add_trauma(1.0)
+	for i in 3:
+		await process_frame
+	check(cam.offset != Vector2.ZERO or cam.rotation != 0.0, "trauma shakes the camera")
+	await create_timer(1.0 / feel.shake_decay + 0.1, true, false, true).timeout
+	check(cam.trauma == 0.0 and cam.offset == Vector2.ZERO and cam.rotation == 0.0, "shake decays to rest")
+	var e := Enemy.new()
+	e.setup(10, 1, 10, 0, 0, false, 600, 0)
+	root.add_child(e)
+	e.take_damage(1)
+	check(e.squash != Vector2.ONE and e.scale == Vector2.ONE, "hit squashes the drawing, not the body")
+	await create_timer(0.3).timeout
+	check(e.squash == Vector2.ONE, "squash springs back to exactly 1")
+	e.free()
+	cam.free()
+	check(is_equal_approx(Engine.time_scale, 1.0), "freeing the camera leaves time at 1.0")
 	return true
