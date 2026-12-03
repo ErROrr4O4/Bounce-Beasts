@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://systems/upgrade_data.gd" id="1_ud"]
+
+[resource]
+script = ExtResource("1_ud")
+id = &"heavier_paws"
+display_name = "Heavier Paws"
+description = "{creature} knocks monsters back 10 px further."
+modifier = &"pebblepup.knockback"
+amount = 10.0
+creature = &"pebblepup"

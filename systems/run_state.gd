@@ -44,6 +44,12 @@ func mod(key: StringName) -> float:
 	return modifiers.get(key, 0.0)
 
 
+## A creature's ability number plus what upgrades added to it. An upgrade raises one number
+## with the modifier "<creature id>.<key>", e.g. &"pebblepup.knockback".
+func ability(c: CreatureData, key: String) -> float:
+	return c.param(key) + mod(StringName("%s.%s" % [c.id, key]))
+
+
 ## Form of a creature in this squad (1 when it is not in the squad).
 func form_of(creature: CreatureData) -> int:
 	var i := squad.find(creature)

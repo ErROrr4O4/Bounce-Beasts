@@ -363,7 +363,7 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 	b.damage_scale = scale_factor
 	b.is_split_child = child
 	if c.on_hit_ability == &"phase_pounce" and not child:
-		b.pierce_left = int(c.param("pierce"))
+		b.pierce_left = int(state.ability(c, "pierce"))
 	b.launch(dir)
 	b.hit_monster.connect(_on_hit_monster)
 	b.hit_wall.connect(_on_hit_wall)
@@ -401,7 +401,7 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 	sfx.play(&"hit", minf(ball.bounces * cfg.feel.combo_pitch_step, cfg.feel.combo_pitch_max))
 	if ability == &"phase_pounce" and ball.just_pierced:
 		state.stats.pierces += 1
-		m.weaken(ball.creature.param("weak_time"), ball.creature.param("weak_mult"))
+		m.weaken(state.ability(ball.creature, "weak_time"), state.ability(ball.creature, "weak_mult"))
 	_damage(m, hit_damage(ball), ball.bounces)
 	if ability == &"split" and not ball.has_split and not ball.is_split_child:
 		ball.has_split = true
@@ -446,7 +446,7 @@ func hit_damage(ball: CreatureBall) -> int:
 	var c := ball.creature
 	var dmg := float(state.compute_damage(c, ball.bounces, ball.damage_scale))
 	if c.on_hit_ability == &"tailwind":
-		dmg += minf(ball.wall_bounces * c.param("per_wall"), c.param("max_bonus")) * ball.damage_scale
+		dmg += minf(ball.wall_bounces * state.ability(c, "per_wall"), state.ability(c, "max_bonus")) * ball.damage_scale
 	return maxi(1, roundi(dmg * ball.boost))
 
 
@@ -457,21 +457,21 @@ func _batch2_on_hit(ball: CreatureBall, m: Enemy) -> void:
 		&"knockback":
 			if m.can_control() and not m.is_boss:
 				state.stats.knockbacks += 1
-				m.push(Vector2(0, -c.param("knockback") * m.control_strength()))
+				m.push(Vector2(0, -state.ability(c, "knockback") * m.control_strength()))
 				m.add_control(cfg.knockback_control)
 		&"lucky_glow":
-			glow_bonus = minf(glow_bonus + c.param("per_hit"), c.param("max_bonus"))
+			glow_bonus = minf(glow_bonus + state.ability(c, "per_hit"), state.ability(c, "max_bonus"))
 			state.stats.glows += 1
 			Fx.ring(_fx, ball.position, 10.0, Color(1, 0.85, 0.3), 0.2)
 		&"bubble_pop":
-			if ball.monster_hits % int(c.param("every")) == 0:
+			if ball.monster_hits % int(state.ability(c, "every")) == 0:
 				_blow_bubble.call_deferred(ball)
 		&"star_whirl":
 			if not ball.whirl_done:
 				ball.whirl_done = true
 				state.stats.whirls += 1
-				_vortices.add_child(Vortex.make(m.position, c.param("radius"), c.param("pull_speed"),
-						c.param("duration")))
+				_vortices.add_child(Vortex.make(m.position, state.ability(c, "radius"), state.ability(c, "pull_speed"),
+						state.ability(c, "duration")))
 				sfx.play(&"chime")
 
 
@@ -480,8 +480,8 @@ func _after_bounce(ball: CreatureBall) -> void:
 	var c := ball.creature
 	if c.on_hit_ability != &"quill_burst" or ball.is_split_child:
 		return
-	var every := int(c.param("every"))
-	if ball.quills_fired < int(c.param("bursts")) and ball.bounces >= every * (ball.quills_fired + 1):
+	var every := int(state.ability(c, "every"))
+	if ball.quills_fired < int(state.ability(c, "bursts")) and ball.bounces >= every * (ball.quills_fired + 1):
 		ball.quills_fired += 1
 		_fire_quills.call_deferred(ball.position, c, ball.damage_scale)
 
@@ -490,23 +490,23 @@ func _fire_quills(pos: Vector2, c: CreatureData, scale_factor: float) -> void:
 	if phase != Phase.PLAYING:
 		return
 	state.stats.quills += 1
-	var dmg := maxi(1, roundi(state.compute_damage(c, 0, scale_factor) * c.param("damage_scale")))
-	var n := int(c.param("count"))
+	var dmg := maxi(1, roundi(state.compute_damage(c, 0, scale_factor) * state.ability(c, "damage_scale")))
+	var n := int(state.ability(c, "count"))
 	for i in n:
 		var dir := Vector2.RIGHT.rotated(TAU * (i + 0.5) / n)
-		_quills.add_child(Quill.make(pos, dir * c.param("speed"), dmg))
+		_quills.add_child(Quill.make(pos, dir * state.ability(c, "speed"), dmg))
 	sfx.play(&"wall", 0.3)
 
 
 func _lamp_flash(ball: CreatureBall) -> void:
 	var c := ball.creature
-	var r := c.param("radius")
+	var r := state.ability(c, "radius")
 	state.stats.flashes += 1
 	Fx.ring(_fx, ball.position, r, Color(1, 0.92, 0.5), 0.25)
 	sfx.play(&"chime", 0.2)
 	for m in monsters():
 		if m.position.distance_to(ball.position) <= r + m.radius:
-			m.stun(c.param("dazzle_time"))
+			m.stun(state.ability(c, "dazzle_time"))
 
 
 func _blow_bubble(ball: CreatureBall) -> void:
@@ -514,20 +514,20 @@ func _blow_bubble(ball: CreatureBall) -> void:
 		return
 	var c := ball.creature
 	state.stats.bubbles += 1
-	var b := _spawn_ball(c, ball.position, ball.velocity.rotated(PI * 0.5), c.param("bubble_scale"), true)
+	var b := _spawn_ball(c, ball.position, ball.velocity.rotated(PI * 0.5), state.ability(c, "bubble_scale"), true)
 	b.is_bubble = true
-	b.max_life = c.param("bubble_life")
-	b.damage_scale *= c.param("bubble_damage")
+	b.max_life = state.ability(c, "bubble_life")
+	b.damage_scale *= state.ability(c, "bubble_damage")
 
 
 func _bubble_pop(b: CreatureBall) -> void:
 	if phase != Phase.PLAYING:
 		return
 	var c := b.creature
-	var r := c.param("pop_radius")
+	var r := state.ability(c, "pop_radius")
 	Fx.ring(_fx, b.position, r, Color(0.7, 0.95, 1.0), 0.25)
 	sfx.play(&"hit", 0.5)
-	var dmg := maxi(1, roundi(state.compute_damage(c, 0, 1.0) * c.param("pop_damage")))
+	var dmg := maxi(1, roundi(state.compute_damage(c, 0, 1.0) * state.ability(c, "pop_damage")))
 	for m in monsters():
 		if m.position.distance_to(b.position) <= r + m.radius:
 			_damage(m, dmg, 0, Color(0.7, 0.95, 1.0))

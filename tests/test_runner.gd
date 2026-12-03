@@ -206,7 +206,13 @@ func test_run_config_valid() -> bool:
 		&"launch_speed_bonus"]
 	var ids := {}
 	for u in cfg.upgrade_pool:
-		check(known.has(u.modifier), "%s uses a modifier the run reads (%s)" % [u.id, u.modifier])
+		var parts := String(u.modifier).split(".")
+		var reads := known.has(u.modifier)
+		if parts.size() == 2:
+			# "<creature>.<ability number>": the upgrade must name its own creature's number.
+			reads = parts[0] == String(u.creature) and data.creatures.has(u.creature) \
+					and data.creatures[u.creature].ability_params.has(parts[1])
+		check(reads, "%s uses a modifier the run reads (%s)" % [u.id, u.modifier])
 		check(not ids.has(u.id), "upgrade id %s unique" % u.id)
 		ids[u.id] = true
 	for c: CreatureData in data.creatures.values():
@@ -238,6 +244,16 @@ func test_upgrades_apply() -> bool:
 	var max_before := r.max_hp
 	r.apply_upgrade(by_id[&"thick_hide"])
 	check(r.max_hp == max_before + 10, "thick hide raises max hp")
+	# Creature cards raise one ability number from data, and only that creature's.
+	for u: UpgradeData in r.config.upgrade_pool:
+		var parts := String(u.modifier).split(".")
+		if parts.size() != 2:
+			continue
+		var c: CreatureData = data.creatures[u.creature]
+		var before := r.ability(c, parts[1])
+		r.apply_upgrade(u)
+		check(is_equal_approx(r.ability(c, parts[1]), before + u.amount), "%s raises %s" % [u.id, u.modifier])
+		check(is_equal_approx(c.param(parts[1]), before), "%s leaves the creature's data alone" % u.id)
 	var c: CreatureData = data.creatures[&"ember_fox"]
 	var dmg_before := r.compute_damage(c, 0)
 	r.apply_upgrade(by_id[&"sharp_claws"])
@@ -496,11 +512,14 @@ func test_ui_skin() -> bool:
 ## squad-wide with its own icon; no card shows a raw "{creature}" or an old creature name.
 func test_upgrade_cards() -> bool:
 	var cfg: RunConfig = load("res://data/run/run_config.tres")
-	var run: Node = load("res://scenes/run/run.tscn").instantiate()
-	run.run_seed = 2
-	root.add_child(run)
-	await physics_frame
 	for u: UpgradeData in cfg.upgrade_pool:
+		# A creature's card only shows when it is in the squad, so test it in a squad with it.
+		var run: Node = load("res://scenes/run/run.tscn").instantiate()
+		run.run_seed = 2
+		if u.creature != &"" and not cfg.squad.has(u.creature):
+			run.squad_ids = [u.creature, &"jelly_slime", &"bolt_beetle"] as Array[StringName]
+		root.add_child(run)
+		await physics_frame
 		var slot: int = run._upgrade_slot(u)
 		if u.creature != &"":
 			check(slot >= 0, "%s boosts a creature in the squad" % u.id)
@@ -517,7 +536,7 @@ func test_upgrade_cards() -> bool:
 			check(sb.border_color.is_equal_approx(accent.darkened(0.15)), "%s card wears its creature's colour" % u.id)
 			check(texts.contains(run.state.squad[slot].form_name(run.state.forms[slot]).to_upper()), "%s card names the creature" % u.id)
 		card.free()
-	run.free()
+		run.free()
 	return true
 
 
