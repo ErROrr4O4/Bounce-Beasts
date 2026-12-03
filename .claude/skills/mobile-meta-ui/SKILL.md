@@ -53,11 +53,26 @@ pixel, names or sounds**, even with a reference video open: take the pattern, no
 | Hub, any other tab | tab | Switch to the Battle tab |
 | Pushed screen (creature detail, odds, stage list) | stack | Pop to the screen below |
 | Popup (claim, confirm, level-up) | modal | Close it, same as its Close/OK button; a *claim* popup still grants the reward |
-| Run (`scenes/run/`) | own | Pause menu / resume (built) |
+| Stage select, pre-battle | stack | Pop (pre-battle → stage select → hub) |
+| Run (`scenes/run/`) | own | Pause menu / resume (built). Restart and Quit from the pause menu should confirm, since run progress is lost (not built yet) |
+| Results (win or loss) | stack root of the run | Back to stage select, same as its button; Retry is a separate one-tap button |
 | Pull animation | modal | Skip to the results; never cancels or re-rolls a pull |
 
 Set `application/config/quit_on_go_back=false` (done in this project) so the engine never quits
 behind the game's back. Desktop and web map Esc (`ui_cancel`) to the same handler.
+
+## Screen spec (write before code)
+
+One block per screen in the design doc, so entry, exit and back are decided before wiring:
+
+```
+Screen: Pre-battle (pushed from Stage select)
+Shows: stage name, monster mix icons (new ones marked NEW), boss rule, reward preview,
+       squad with roles/elements, recommended squad level
+Primary: START (bottom, 64 px)          Secondary: Edit squad (opens Squad as a pushed screen)
+Back: pop to Stage select               Locked state: "Clear W1-3 to unlock"
+Data: data/waves/*, stage .tres, GameData squad
+```
 
 ## Patterns
 
@@ -199,6 +214,40 @@ Top strip inside the safe area: player level, then currencies (Coins, Gems, Pull
 icon + number chips. Tapping a chip explains where it comes from (free sources first) instead
 of jumping straight to the shop. Numbers above 9,999 shorten (12.3K).
 
+### 6. Stage flow
+
+Hub (Battle tab) → Stage select (world map or list of nodes) → Pre-battle → Run → Results.
+- **Stage nodes** have four states: locked (dim, padlock, says what unlocks it), open, cleared
+  (stars or a tick), and current (bigger, pulsing gently). Tapping a locked node explains, it
+  never does nothing.
+- **Pre-battle** shows what the player will face and win *before* they commit: monster icons
+  (new ones tagged), the boss rule in one line, the reward preview from the same data the reward
+  code uses.
+- **Results** first shows win/loss and rewards (meters fill, pattern 2), then **Retry** and
+  **Continue** at the bottom. Victory/defeat animations are skippable by a tap. A loss shows one
+  actionable hint (`stage-wave-design`).
+
+### 7. Component states
+
+Every reusable widget (tab button, stage node, card, primary button, currency chip, confirm
+dialog) defines **idle, pressed, disabled, locked** and, where it applies, **selected** and
+**new/badged**, in `assets/ui/theme.tres` or one scene per widget. Tappable things look tappable
+(border, bevel, press offset); static counters and badges have no border or press state, so no
+one taps a number expecting a menu.
+
+### 8. Edge-to-edge art, inset controls
+
+Backgrounds, world art and effects run to the screen edges (behind notches and the gesture
+bar); tappable widgets, the top bar, the tab bar and critical text stay inside the safe area
+(`game-ui-ux` pattern 3). Test at 360x640, a tall 20:9 phone (360x800) and a tablet-ish 4:3.
+
+### 9. The "5-second, one-hand" audit
+
+Before calling a screen done: in a screenshot, can someone tell within 5 seconds what is
+tappable and what the main action is? Can every frequent action be reached by the right thumb
+holding the phone one-handed (bottom 40 % of the screen)? Rare or destructive actions (quit,
+reset, spend premium currency) go up top or behind a confirm.
+
 ## Gotchas
 
 - **Tabs rebuilt on every switch** lose scroll position and stutter on low-end phones. Instance
@@ -210,6 +259,9 @@ of jumping straight to the shop. Numbers above 9,999 shorten (12.3K).
 - **Fonts off the 11 px grid** (13, 15, 18) render uneven with Pixelify Sans; use 11/16/22/33/44.
 - **The engine's default back behaviour quits the app.** Keep `quit_on_go_back=false` and handle
   `NOTIFICATION_WM_GO_BACK_REQUEST` on every root screen.
+- **Leaving a run, a pull or a purchase in one tap** by mistake (back or a stray tap). Confirm
+  anything that throws away progress or spends currency; never confirm harmless actions.
+- **Locked things that do nothing when tapped** feel broken. Always say how to unlock.
 - **Granting a reward at the end of its animation** loses it if the app is killed. Grant and save
   first, animate second.
 - **Copying a reference game's look.** Using another game's art, icons, exact layout or names is
@@ -218,6 +270,7 @@ of jumping straight to the shop. Numbers above 9,999 shorten (12.3K).
 
 ## Related skills
 
+- `stage-wave-design`: what a stage contains, monster archetypes, loss hints, side modes.
 - `game-ui-ux`: safe-area inset code, screen stack, focus, accessibility.
 - `godot-ui-control`: Control nodes, containers, Theme (`assets/ui/theme.tres`).
 - `game-feel`: tween easing, squash, flash for the pops above.
