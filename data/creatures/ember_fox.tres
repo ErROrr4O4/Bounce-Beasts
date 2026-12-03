@@ -1,8 +1,54 @@
-[gd_resource type="Resource" script_class="CreatureData" format=3]
+[gd_resource type="Resource" script_class="CreatureData" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox.png" id="2_spr"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_ready.png" id="3_rdy"]
+[ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_idle.png" id="5_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_ready.png" id="5_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_hit.png" id="5_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_cheer.png" id="5_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_ability.png" id="5_ability"]
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("5_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("5_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("5_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("5_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("5_ability")
+frames = 9
+fps = 12.0
+loop = false
 
 [resource]
 script = ExtResource("1_cd")
@@ -16,5 +62,6 @@ base_damage = 2
 on_hit_ability = &"burn"
 sprite = ExtResource("2_spr")
 ready_sprite = ExtResource("3_rdy")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_idle"), SubResource("Pose_ready"), SubResource("Pose_hit"), SubResource("Pose_cheer"), SubResource("Pose_ability")])
 placeholder_color = Color(1, 0.54, 0.24, 1)
 description = "Sets monsters on fire. A burning monster that dies spreads the fire to its neighbours."

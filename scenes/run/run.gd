@@ -43,6 +43,8 @@ var selected := -1
 var slot_state: Array[int] = []
 var slot_cd: Array[float] = []
 var run_time := 0.0
+## Animation clock: keeps running between waves (run_time stops outside PLAYING).
+var anim_t := 0.0
 var spawned := 0
 var resolved := 0
 var spawn_timer := 0.0
@@ -430,6 +432,9 @@ func _update_aim_end() -> void:
 
 
 func _process(delta: float) -> void:
+	anim_t += delta
+	if _slot_art.size() > 0:
+		_refresh_slots()
 	if _debug_label:
 		_debug_label.text = "fps %d" % Engine.get_frames_per_second()
 	if bot and phase == Phase.PLAYING:
@@ -658,11 +663,15 @@ func _refresh_slots() -> void:
 		# Alive: everyone breathes; the creature up next hops now and then.
 		var f := cfg.feel
 		var art := _slot_art[i]
-		var br := sin(run_time * f.breathe_speed + i * 2.1) * f.breathe if ready else 0.0
+		var t := anim_t + i * 0.37
+		# Between waves and after a win the squad cheers; otherwise it idles.
+		var pose := &"cheer" if phase != Phase.PLAYING and not state.is_dead() and c.has_anim(&"cheer") else &"idle"
+		art.texture = c.anim_frame(pose, t) if ready else c.icon()
+		var br := sin(t * f.breathe_speed + i * 2.1) * f.breathe if ready and not c.has_anim(&"idle") else 0.0
 		art.scale = Vector2(1.0 - br * 0.5, 1.0 + br)
 		var hop := 0.0
-		if i == selected and ready:
-			var k := fposmod(run_time, f.slot_hop_every) / 0.3
+		if i == selected and ready and phase == Phase.PLAYING:
+			var k := fposmod(anim_t, f.slot_hop_every) / 0.3
 			if k < 1.0:
 				hop = roundf(sin(k * PI) * f.slot_hop)
 		art.position.y = -hop
@@ -762,16 +771,16 @@ func _draw() -> void:
 	if phase == Phase.PLAYING and selected >= 0 and slot_state[selected] == Slot.READY:
 		var c := state.squad[selected]
 		draw_circle(launcher + Vector2(0, 8), cfg.creature_radius * 0.9, Color(0, 0, 0, 0.3))
-		var tex := c.ready_icon()
+		var tex := c.anim_frame(&"ready", anim_t)
 		if tex:
 			# Ready-to-pounce pose: gentle bob, crouches lower while the player aims.
 			var f := cfg.feel
-			var br := sin(run_time * f.breathe_speed) * f.breathe
+			var br := 0.0 if c.has_anim(&"ready") else sin(anim_t * f.breathe_speed) * f.breathe
 			var sq := Vector2(1.0 - br * 0.5, 1.0 + br)
 			if aiming:
-				var tr := sin(run_time * f.aim_tremble_speed) * f.aim_tremble
+				var tr := sin(anim_t * f.aim_tremble_speed) * f.aim_tremble
 				sq = f.aim_squash * Vector2(1.0 + tr, 1.0 - tr)
-			var bob := 0.0 if aiming else roundf(sin(run_time * f.ready_bob_speed) * f.ready_bob)
+			var bob := 0.0 if aiming else roundf(sin(anim_t * f.ready_bob_speed) * f.ready_bob)
 			var feet := launcher + Vector2(0, tex.get_size().y / 2.0)
 			draw_set_transform(feet, 0.0, sq)
 			draw_texture(tex, Vector2(-tex.get_size().x / 2.0, -tex.get_size().y + bob).round())

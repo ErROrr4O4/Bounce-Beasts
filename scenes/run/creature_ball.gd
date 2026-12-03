@@ -33,6 +33,8 @@ var _spin_speed := 0.0
 var _art_scale := 1.0
 var feel: FeelConfig
 var _life := 0.0
+## Seconds since the last monster hit (plays the hit pose).
+var _since_hit := 99.0
 ## Launch stretch / hit squash, springs back to 1.
 var pop := Vector2.ONE
 var _pop_tw: Tween
@@ -75,6 +77,7 @@ func _pop_to(start: Vector2) -> void:
 
 func flash() -> void:
 	_flash = 0.1
+	_since_hit = 0.0
 	if feel:
 		_pop_to(feel.hit_squash)
 	queue_redraw()
@@ -142,6 +145,7 @@ func _keep_angle() -> void:
 func _process(delta: float) -> void:
 	_spin = fmod(_spin + _spin_speed * delta, TAU)
 	_life += delta
+	_since_hit += delta
 	if _flash > 0.0:
 		_flash -= delta
 	queue_redraw()
@@ -150,7 +154,10 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	# Shadow, body, outline, initial.
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
-	var tex := creature.ready_icon() if creature else null
+	var tex: Texture2D = null
+	if creature:
+		var hit := creature.has_anim(&"hit") and _since_hit < creature.anim_length(&"hit")
+		tex = creature.anim_frame(&"hit", _since_hit) if hit else creature.anim_frame(&"ready", _life)
 	if tex:
 		# Ready pose spinning clockwise, centred on the body; flashes bright on a hit.
 		var pulse := 1.0 + (feel.flight_pulse * sin(_life * feel.flight_pulse_speed) if feel else 0.0)

@@ -52,7 +52,8 @@ PDF "Gacha Market Research and Game Concept".
   Gate: 5 friends ask for "one more run" unprompted.
 - **Phase 2 Art & feel (≈2 wks)** 🔨 juice layer in (`data/run/feel.tres`: shake, hit-stop,
   sparks, squash), code-made SFX (`tools/make_sfx.py`), Ember Fox hero approved and style LOCKED, ready pose + flight spin,
-  automatic launch order, idle "alive" animation (breathing, hops, hover, blinks). Still to do:
+  automatic launch order, idle "alive" animation (breathing, hops, hover, blinks), PixelLab pose
+  animations (idle/ready/hit/cheer/ability, recipe in `STYLE.md`). Still to do:
   8 creatures, 1 biome, particles via pixelfx. Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.

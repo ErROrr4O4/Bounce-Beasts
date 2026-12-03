@@ -60,4 +60,19 @@
   `ready_sprite` = crouched ready-to-pounce, front-facing, compact and roughly symmetric
   (shown at the launcher, then spun clockwise in flight, so it must read at any angle). Make it
   with `edit_image_pro_flash` on the idle sprite (5 generations).
+- **Animated poses (every creature):** 48×48 frame strips made with PixelLab `animate_image`
+  from the stills (≈1 generation each), saved as `<id>_anim_<pose>.png` and listed in the
+  creature's `anims` (`PoseAnim`: frames, fps, loop). Loops pin the last frame to the first
+  and drop that duplicate frame.
+
+  | Pose | From | Frames / fps | Loop | Motion prompt (keep it to motion) |
+  |---|---|---|---|---|
+  | idle | idle still | 8 / 6 | yes | breathing, tail sway, element accent flickers, one blink |
+  | ready | ready still | 8 / 10 | yes | eager wiggle, tail swish, accent flickers, stays crouched |
+  | hit | ready still | 4+1 / 16 | no | quick flinch, squash, recover to the crouch |
+  | cheer | idle still | 8 / 8 | yes | happy hop or paw wave, accent flares |
+  | ability | ready still | 8+1 / 12 | no | the creature's ability in miniature (reserved for later) |
+
+  The game plays idle in the squad slot, ready at the launcher and (spinning) in flight, hit
+  when it strikes a monster, cheer in the slots between waves and after a win.
 - **Still open:** the theme that sets the game apart from Clash of Critters / Ball x Pit.

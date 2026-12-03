@@ -20,6 +20,7 @@ const TESTS := [
 	"test_juice_returns_to_rest",
 	"test_creature_art_and_sfx",
 	"test_launch_order_is_automatic",
+	"test_pose_animations",
 ]
 
 var passed := 0
@@ -325,4 +326,28 @@ func test_launch_order_is_automatic() -> bool:
 	run._start_wave()
 	check(run.selected == 0, "a new wave starts from the first slot")
 	run.free()
+	return true
+
+
+## Pose animations: every pose cuts into equal frames of one size (no jitter), loops wrap,
+## one-shots hold their last frame, and a missing pose falls back to the stills.
+func test_pose_animations() -> bool:
+	var fox: CreatureData = load("res://data/creatures/ember_fox.tres")
+	for pose: StringName in [&"idle", &"ready", &"hit", &"cheer", &"ability"]:
+		check(fox.has_anim(pose), "fox has the %s pose" % pose)
+		var a := fox._find_anim(pose)
+		check(a.sheet.get_width() == a.frames * 48 and a.sheet.get_height() == 48, "%s strip is %d frames of 48x48" % [pose, a.frames])
+		var size0 := fox.anim_frame(pose, 0.0).get_size()
+		var same := true
+		for i in a.frames:
+			same = same and fox.anim_frame(pose, (i + 0.5) / a.fps).get_size() == size0
+		check(same, "%s frames share one crop" % pose)
+	var idle := fox._find_anim(&"idle")
+	check(fox.anim_frame(&"idle", idle.frames / idle.fps + 0.01) == fox.anim_frame(&"idle", 0.01), "loops wrap around")
+	var hit := fox._find_anim(&"hit")
+	check(fox.anim_frame(&"hit", 99.0) == fox.anim_frame(&"hit", (hit.frames - 0.5) / hit.fps), "one-shots hold the last frame")
+	var idle_size := fox.anim_frame(&"idle", 0.0).get_size()
+	check(idle_size.x <= 36.0 and idle_size.y <= 42.0, "idle pose fits a squad slot (%s)" % idle_size)
+	var jelly: CreatureData = load("res://data/creatures/jelly_slime.tres")
+	check(not jelly.has_anim(&"idle") and jelly.anim_frame(&"idle", 0.0) == jelly.icon(), "missing pose falls back")
 	return true
