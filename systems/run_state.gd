@@ -5,6 +5,8 @@ extends RefCounted
 var config: RunConfig
 var rng := RandomNumberGenerator.new()
 var squad: Array[CreatureData] = []
+## Evolution form (1-3) per squad slot.
+var forms: Array[int] = []
 var hp: int
 var max_hp: int
 var wave_index := 0
@@ -17,9 +19,11 @@ var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "dam
 func _init(cfg: RunConfig, creatures: Dictionary, seed_value: int = 0) -> void:
 	config = cfg
 	rng.seed = seed_value if seed_value != 0 else randi()
-	for id in cfg.squad:
+	for i in cfg.squad.size():
+		var id := cfg.squad[i]
 		if creatures.has(id):
 			squad.append(creatures[id])
+			forms.append(clampi(cfg.squad_forms[i] if i < cfg.squad_forms.size() else 1, 1, 3))
 	max_hp = cfg.player_max_hp
 	hp = max_hp
 
@@ -36,8 +40,19 @@ func mod(key: StringName) -> float:
 	return modifiers.get(key, 0.0)
 
 
+## Form of a creature in this squad (1 when it is not in the squad).
+func form_of(creature: CreatureData) -> int:
+	var i := squad.find(creature)
+	return forms[i] if i >= 0 else 1
+
+
+## Art for a squad slot, in that slot's form.
+func art(slot: int) -> CreatureArt:
+	return squad[slot].art(forms[slot])
+
+
 func compute_damage(creature: CreatureData, combo: int, scale := 1.0) -> int:
-	var base := (creature.base_damage + mod(&"damage_bonus")) * scale
+	var base := (creature.base_damage + creature.form_damage_bonus(form_of(creature)) + mod(&"damage_bonus")) * scale
 	var mult := 1.0 + combo * (config.combo_step + mod(&"combo_step_bonus"))
 	return maxi(1, roundi(base * mult))
 

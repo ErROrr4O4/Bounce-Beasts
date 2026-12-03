@@ -11,6 +11,8 @@ const LAYER_CREATURE := 1
 const LAYER_ARENA := 2
 
 var creature: CreatureData
+## Art of the creature in its current form.
+var art: CreatureArt
 var radius := 11.0
 var speed := 520.0
 ## Damage multiplier; split slimes hit softer.
@@ -30,7 +32,8 @@ var _done := false
 ## Visual spin angle (clockwise) and art scale for split children.
 var _spin := 0.0
 var _spin_speed := 0.0
-var _art_scale := 1.0
+## Art scale (split children are drawn smaller). Forms bring their own bigger art.
+var art_scale := 1.0
 var feel: FeelConfig
 var _life := 0.0
 ## Seconds since the last monster hit (plays the hit pose).
@@ -42,6 +45,7 @@ var _pop_tw: Tween
 
 func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vector2) -> void:
 	creature = c
+	art = c
 	radius = r
 	speed = spd
 	home = home_pos
@@ -49,7 +53,6 @@ func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vect
 	min_vertical = cfg.min_vertical
 	feel = cfg.feel
 	_spin_speed = TAU * cfg.feel.spin_turns_per_sec if cfg.feel else 0.0
-	_art_scale = r / cfg.creature_radius
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	var shape := CircleShape2D.new()
 	shape.radius = r
@@ -156,12 +159,12 @@ func _draw() -> void:
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
 	var tex: Texture2D = null
 	if creature:
-		var hit := creature.has_anim(&"hit") and _since_hit < creature.anim_length(&"hit")
-		tex = creature.anim_frame(&"hit", _since_hit) if hit else creature.anim_frame(&"ready", _life)
+		var hit := art.has_anim(&"hit") and _since_hit < art.anim_length(&"hit")
+		tex = art.anim_frame(&"hit", _since_hit) if hit else art.anim_frame(&"ready", _life)
 	if tex:
 		# Ready pose spinning clockwise, centred on the body; flashes bright on a hit.
 		var pulse := 1.0 + (feel.flight_pulse * sin(_life * feel.flight_pulse_speed) if feel else 0.0)
-		draw_set_transform(Vector2.ZERO, _spin, pop * pulse * _art_scale)
+		draw_set_transform(Vector2.ZERO, _spin, pop * pulse * art_scale)
 		draw_texture(tex, (-tex.get_size() / 2.0).round(), Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 		return

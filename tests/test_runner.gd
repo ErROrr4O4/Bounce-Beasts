@@ -289,7 +289,7 @@ func test_creature_art_and_sfx() -> bool:
 	var fox: CreatureData = load("res://data/creatures/ember_fox.tres")
 	check(fox.sprite != null and fox.sprite.get_size() == Vector2(48, 48), "Emberkit sprite is 48x48")
 	var ic := fox.icon()
-	check(ic != null and ic.get_size().x <= 34.0 and ic.get_size().y <= 40.0, "fox icon fits a squad slot")
+	check(ic != null and ic.get_size().x <= 44.0 and ic.get_size().y <= 48.0, "fox icon fits a squad slot")
 	check(fox.ready_icon() != null and fox.ready_icon() != ic, "fox has its own ready pose")
 	for n: StringName in Sfx.NAMES:
 		check(load("res://assets/audio/sfx/%s.wav" % n) is AudioStream, "sound %s loads" % n)
@@ -347,10 +347,17 @@ func test_pose_animations() -> bool:
 	check(fox.anim_frame(&"idle", idle.frames / idle.fps + 0.01) == fox.anim_frame(&"idle", 0.01), "loops wrap around")
 	var hit := fox._find_anim(&"hit")
 	check(fox.anim_frame(&"hit", 99.0) == fox.anim_frame(&"hit", (hit.frames - 0.5) / hit.fps), "one-shots hold the last frame")
-	var idle_size := fox.anim_frame(&"idle", 0.0).get_size()
-	check(idle_size.x <= 36.0 and idle_size.y <= 42.0, "idle pose fits a squad slot (%s)" % idle_size)
-	var jelly: CreatureData = load("res://data/creatures/jelly_slime.tres")
-	check(not jelly.has_anim(&"idle") and jelly.anim_frame(&"idle", 0.0) == jelly.icon(), "missing pose falls back")
+	for c: CreatureData in data.creatures.values():
+		for form in [1, 2, 3]:
+			var look := c.art(form)
+			var s := look.anim_frame(&"idle", 0.0).get_size() if look.sprite else Vector2.ZERO
+			check(s.x <= 44.0 and s.y <= 48.0, "%s form %d idle fits a squad slot (%s)" % [c.id, form, s])
+			if look != c or form == 1:
+				for pose: StringName in [&"idle", &"ready", &"hit", &"cheer", &"ability"]:
+					check(look.has_anim(pose), "%s form %d has the %s pose" % [c.id, form, pose])
+	var bare := CreatureData.new()
+	check(not bare.has_anim(&"idle") and bare.anim_frame(&"idle", 0.0) == bare.icon(), "missing pose falls back")
+	check(data.creatures[&"jelly_slime"].art(3) == data.creatures[&"jelly_slime"], "a form without art falls back to form 1")
 	return true
 
 

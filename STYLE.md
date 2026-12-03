@@ -73,6 +73,11 @@
   | cheer | idle still | 8 / 8 | yes | happy hop or paw wave, accent flares |
   | ability | ready still | 8+1 / 12 | no | the creature's ability in miniature (reserved for later) |
 
+  Tools: `python3 tools/pack_poses.py <assets/.../base> pose:<job>:loop|once ...` packs the
+  jobs into strips; `python3 tools/wire_art.py <creature_id> <form>` adds the stills and strips
+  to the creature's `.tres`. New creatures: `create_image_pro_from_style` with the hero's idle
+  and ready stills as style (10 generations, 25 candidates; owner picks).
+
   The game plays idle in the squad slot, ready at the launcher and (spinning) in flight, hit
   when it strikes a monster, cheer in the slots between waves and after a win.
 - **Theme (decided 2026-12-03):** meadow guardians vs. the Gloom; see

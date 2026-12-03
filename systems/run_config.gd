@@ -7,6 +7,9 @@ extends Resource
 ## Shake, hit-stop and sparks.
 @export var feel: FeelConfig
 @export var squad: Array[StringName] = [&"ember_fox", &"jelly_slime", &"bolt_beetle"]
+## Evolution form (1-3) of each squad slot. Until saves exist (Phase 3) this is how a run
+## shows a form; keep it at 1 for balance checks.
+@export var squad_forms: Array[int] = [1, 1, 1]
 @export var waves: Array[WaveData] = []
 @export var upgrade_pool: Array[UpgradeData] = []
 @export var upgrade_choices: int = 3

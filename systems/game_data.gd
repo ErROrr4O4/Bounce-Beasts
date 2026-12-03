@@ -6,6 +6,9 @@ const CREATURE_DIR := "res://data/creatures"
 const BANNER_DIR := "res://data/banners"
 
 var creatures: Dictionary = {}  # StringName -> CreatureData
+## Playtest only: when 1-3, every squad slot uses this evolution form (title screen button).
+## 0 = use the run config. Replaced by saved forms in Phase 3.
+var preview_form := 0
 var banners: Dictionary = {}  # StringName -> BannerData
 
 

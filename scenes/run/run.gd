@@ -13,7 +13,7 @@ const RUN_LOG := "user://runs.log"
 ## Grass margin each side of the arena.
 const SIDE := 8.0
 ## Squad slot button size; the squad row sits bottom right, opposite the HP bar.
-const SLOT := Vector2(36, 42)
+const SLOT := Vector2(44, 48)
 const SLOT_GAP := 4.0
 const BAR_W := 116.0
 const TOP_Y := 44.0
@@ -76,6 +76,8 @@ func _ready() -> void:
 	cfg = load(CONFIG_PATH)
 	biome = cfg.biome
 	state = RunState.new(cfg, GameData.creatures, run_seed)
+	if GameData.preview_form > 0 and not bot:
+		state.forms.fill(GameData.preview_form)
 	view = get_viewport_rect().size
 	arena = Rect2(SIDE, TOP_Y, view.x - SIDE * 2.0, view.y - TOP_Y - BOTTOM_UI)
 	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
@@ -290,7 +292,10 @@ func launch() -> void:
 func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: float, child: bool) -> CreatureBall:
 	var b := CreatureBall.new()
 	b.position = pos
-	b.setup(c, cfg.creature_radius * scale_factor, launch_speed(), cfg, launcher)
+	var form := state.form_of(c)
+	b.setup(c, cfg.creature_radius * scale_factor * c.form_radius_scale(form), launch_speed(), cfg, launcher)
+	b.art = c.art(form)
+	b.art_scale = scale_factor
 	b.damage_scale = scale_factor
 	b.is_split_child = child
 	b.launch(dir)
@@ -574,7 +579,7 @@ func _build_hud() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_hud.add_child(b)
 		var art := TextureRect.new()
-		art.texture = state.squad[i].icon()
+		art.texture = state.art(i).icon()
 		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		art.size = SLOT
 		art.pivot_offset = Vector2(SLOT.x / 2.0, SLOT.y - 5.0)
@@ -658,16 +663,17 @@ func _refresh_slots() -> void:
 		var border := c.placeholder_color if i == selected and ready else C_UI_BORDER.darkened(0.3)
 		b.add_theme_stylebox_override("panel", _box_style(c.placeholder_color.darkened(0.55 if ready else 0.8),
 				border, 3 if i == selected else 2))
-		_slot_text[i].text = "" if c.icon() else (c.display_name.left(1) if ready else "...")
+		var look := state.art(i)
+		_slot_text[i].text = "" if look.icon() else (c.form_name(state.forms[i]).left(1) if ready else "...")
 		b.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.5)
 		# Alive: everyone breathes; the creature up next hops now and then.
 		var f := cfg.feel
 		var art := _slot_art[i]
 		var t := anim_t + i * 0.37
 		# Between waves and after a win the squad cheers; otherwise it idles.
-		var pose := &"cheer" if phase != Phase.PLAYING and not state.is_dead() and c.has_anim(&"cheer") else &"idle"
-		art.texture = c.anim_frame(pose, t) if ready else c.icon()
-		var br := sin(t * f.breathe_speed + i * 2.1) * f.breathe if ready and not c.has_anim(&"idle") else 0.0
+		var pose := &"cheer" if phase != Phase.PLAYING and not state.is_dead() and look.has_anim(&"cheer") else &"idle"
+		art.texture = look.anim_frame(pose, t) if ready else look.icon()
+		var br := sin(t * f.breathe_speed + i * 2.1) * f.breathe if ready and not look.has_anim(&"idle") else 0.0
 		art.scale = Vector2(1.0 - br * 0.5, 1.0 + br)
 		var hop := 0.0
 		if i == selected and ready and phase == Phase.PLAYING:
@@ -771,11 +777,12 @@ func _draw() -> void:
 	if phase == Phase.PLAYING and selected >= 0 and slot_state[selected] == Slot.READY:
 		var c := state.squad[selected]
 		draw_circle(launcher + Vector2(0, 8), cfg.creature_radius * 0.9, Color(0, 0, 0, 0.3))
-		var tex := c.anim_frame(&"ready", anim_t)
+		var look := state.art(selected)
+		var tex := look.anim_frame(&"ready", anim_t)
 		if tex:
 			# Ready-to-pounce pose: gentle bob, crouches lower while the player aims.
 			var f := cfg.feel
-			var br := 0.0 if c.has_anim(&"ready") else sin(anim_t * f.breathe_speed) * f.breathe
+			var br := 0.0 if look.has_anim(&"ready") else sin(anim_t * f.breathe_speed) * f.breathe
 			var sq := Vector2(1.0 - br * 0.5, 1.0 + br)
 			if aiming:
 				var tr := sin(anim_t * f.aim_tremble_speed) * f.aim_tremble
