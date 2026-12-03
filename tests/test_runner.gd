@@ -21,6 +21,7 @@ const TESTS := [
 	"test_creature_art_and_sfx",
 	"test_launch_order_is_automatic",
 	"test_pose_animations",
+	"test_evolution_forms",
 ]
 
 var passed := 0
@@ -286,7 +287,7 @@ func test_juice_returns_to_rest() -> bool:
 
 func test_creature_art_and_sfx() -> bool:
 	var fox: CreatureData = load("res://data/creatures/ember_fox.tres")
-	check(fox.sprite != null and fox.sprite.get_size() == Vector2(48, 48), "Ember Fox sprite is 48x48")
+	check(fox.sprite != null and fox.sprite.get_size() == Vector2(48, 48), "Emberkit sprite is 48x48")
 	var ic := fox.icon()
 	check(ic != null and ic.get_size().x <= 34.0 and ic.get_size().y <= 40.0, "fox icon fits a squad slot")
 	check(fox.ready_icon() != null and fox.ready_icon() != ic, "fox has its own ready pose")
@@ -350,4 +351,33 @@ func test_pose_animations() -> bool:
 	check(idle_size.x <= 36.0 and idle_size.y <= 42.0, "idle pose fits a squad slot (%s)" % idle_size)
 	var jelly: CreatureData = load("res://data/creatures/jelly_slime.tres")
 	check(not jelly.has_anim(&"idle") and jelly.anim_frame(&"idle", 0.0) == jelly.icon(), "missing pose falls back")
+	return true
+
+
+## Every creature is a line of three forms with distinct names that get stronger; evolution
+## rules come from data and gate on level and Sunseeds.
+func test_evolution_forms() -> bool:
+	var names := {}
+	for c: CreatureData in data.creatures.values():
+		check(c.evolutions.size() == 2, "%s has forms 2 and 3" % c.id)
+		var prev_dmg := 0
+		var prev_size := 1.0
+		for f: CreatureForm in c.evolutions:
+			check(f.display_name != "" and f.damage_bonus > prev_dmg and f.radius_scale > prev_size,
+					"%s %s is stronger than the form before" % [c.id, f.display_name])
+			prev_dmg = f.damage_bonus
+			prev_size = f.radius_scale
+		for form in [1, 2, 3]:
+			var n := c.form_name(form)
+			check(not names.has(n), "form name %s is unique" % n)
+			names[n] = true
+	var fox: CreatureData = data.creatures[&"ember_fox"]
+	check(fox.evolutions[0].sprite != null and fox.evolutions[1].sprite != null, "fox forms 2 and 3 have art")
+	var rules: EvolutionRules = load("res://data/economy/evolution.tres")
+	check(rules.forms() == 3 and rules.sunseed_cost.size() == 3, "three forms in the rules")
+	check(rules.form_levels[1] < rules.form_levels[2] and rules.sunseed_cost[1] < rules.sunseed_cost[2], "later forms cost more")
+	check(not rules.can_evolve(0, rules.form_levels[1] - 1, 999), "form 2 needs its level")
+	check(not rules.can_evolve(0, 99, rules.sunseed_cost[1] - 1), "form 2 needs its Sunseeds")
+	check(rules.can_evolve(0, rules.form_levels[1], rules.sunseed_cost[1]), "form 2 reachable")
+	check(not rules.can_evolve(2, 99, 999), "form 3 is the last")
 	return true

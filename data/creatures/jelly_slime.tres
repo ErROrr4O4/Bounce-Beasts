@@ -1,16 +1,34 @@
 [gd_resource type="Resource" script_class="CreatureData" format=3]
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+[ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
+
+[sub_resource type="Resource" id="Form_2"]
+script = ExtResource("6_cf")
+display_name = "Bubblump"
+description = "Splits into more droplets on a hit."
+damage_bonus = 1
+radius_scale = 1.1
+ability_tier = 2
+
+[sub_resource type="Resource" id="Form_3"]
+script = ExtResource("6_cf")
+display_name = "Tidalith"
+description = "A tide-heavy jelly. Relay: leaves sticky puddles that slow monsters."
+damage_bonus = 2
+radius_scale = 1.2
+ability_tier = 3
 
 [resource]
 script = ExtResource("1_cd")
 id = &"jelly_slime"
-display_name = "Jelly Slime"
+display_name = "Dewdrop"
 rarity = 0
 element = &"water"
 bounciness = 0.9
 mass = 0.8
 base_damage = 1
 on_hit_ability = &"split"
+evolutions = Array[ExtResource("6_cf")]([SubResource("Form_2"), SubResource("Form_3")])
 placeholder_color = Color(0.36, 0.85, 0.55, 1)
 description = "Splits into two smaller slimes on its first enemy hit."

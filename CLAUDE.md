@@ -51,7 +51,7 @@ PDF "Gacha Market Research and Game Concept".
   creatures with abilities, 5 waves with a boss, pick-1-of-3 upgrades, web build.
   Gate: 5 friends ask for "one more run" unprompted.
 - **Phase 2 Art & feel (≈2 wks)** 🔨 juice layer in (`data/run/feel.tres`: shake, hit-stop,
-  sparks, squash), code-made SFX (`tools/make_sfx.py`), Ember Fox hero approved and style LOCKED, ready pose + flight spin,
+  sparks, squash), code-made SFX (`tools/make_sfx.py`), Emberkit hero approved and style LOCKED, ready pose + flight spin,
   automatic launch order, idle "alive" animation (breathing, hops, hover, blinks), PixelLab pose
   animations (idle/ready/hit/cheer/ability, recipe in `STYLE.md`). Still to do:
   8 creatures, 1 biome, particles via pixelfx. Gate: a 15-s clip looks good muted.
@@ -61,8 +61,9 @@ PDF "Gacha Market Research and Game Concept".
 - **Phase 5 Android soft launch**, **Phase 6 global + live ops.**
 
 ## Reminders for Claude (tell the owner at the right time)
-- Style locked with the Ember Fox hero (`STYLE.md`). Still ask for the theme that sets us apart
-  from Clash of Critters / Ball x Pit. PixelLab sound/music need Tier 2; sound is code-made
+- Style locked with the Emberkit hero (`STYLE.md`). Theme, squad relay and 3-form evolution are
+  decided (`docs/design/theme_and_evolution.md`); evolution UI and Sunseeds come with save in
+  Phase 3. Warn the owner about the art budget (≈45 generations per 3-form line). PixelLab sound/music need Tier 2; sound is code-made
   for now (owner's choice), revisit before Phase 4 clips.
 - **Whenever a task lacks a good skill, tell the owner** and suggest one to add (they asked
   for this). Known gaps: monetization/economy written sources (dev.to, Medium, Scott Fine,

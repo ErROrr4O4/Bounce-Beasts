@@ -75,4 +75,12 @@
 
   The game plays idle in the squad slot, ready at the launcher and (spinning) in flight, hit
   when it strikes a monster, cheer in the slots between waves and after a win.
-- **Still open:** the theme that sets the game apart from Clash of Critters / Ball x Pit.
+- **Theme (decided 2026-12-03):** meadow guardians vs. the Gloom; see
+  `docs/design/theme_and_evolution.md`. Guardians warm, Gloom monsters cool purple/navy with
+  glowing eyes, silly not scary.
+- **Evolution forms:** every creature has 3 forms with their own names. Make forms 2 and 3 with
+  `edit_image_pro_flash` on form 1 (5 generations each), keeping the outline, palette ramp and
+  the line's landmark (fox: flaming tail). Size grows: form 1 about 30×32 px of drawn pixels,
+  form 2 about 36×44, form 3 fills the 48×48 canvas. The element accent grows with each form
+  (fox: tip flame → whole tail on fire → three flaming tails and a sun crest). Each form gets
+  its own pose set.

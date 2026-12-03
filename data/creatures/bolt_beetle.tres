@@ -1,16 +1,34 @@
 [gd_resource type="Resource" script_class="CreatureData" format=3]
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+[ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
+
+[sub_resource type="Resource" id="Form_2"]
+script = ExtResource("6_cf")
+display_name = "Voltshell"
+description = "A plated beetle that stores a bigger charge; its zaps hit harder."
+damage_bonus = 1
+radius_scale = 1.1
+ability_tier = 2
+
+[sub_resource type="Resource" id="Form_3"]
+script = ExtResource("6_cf")
+display_name = "Stormhorn"
+description = "Calls a forked bolt from its horn. Relay: zaps make burning monsters explode."
+damage_bonus = 2
+radius_scale = 1.2
+ability_tier = 3
 
 [resource]
 script = ExtResource("1_cd")
 id = &"bolt_beetle"
-display_name = "Bolt Beetle"
+display_name = "Sparkbug"
 rarity = 2
 element = &"lightning"
 bounciness = 0.7
 mass = 1.4
 base_damage = 3
 on_hit_ability = &"wall_zap"
+evolutions = Array[ExtResource("6_cf")]([SubResource("Form_2"), SubResource("Form_3")])
 placeholder_color = Color(1, 0.9, 0.3, 1)
 description = "Every wall bounce zaps the nearest monster."

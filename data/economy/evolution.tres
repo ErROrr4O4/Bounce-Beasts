@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="EvolutionRules" format=3]
+
+[ext_resource type="Script" path="res://systems/evolution_rules.gd" id="1_ev"]
+
+[resource]
+script = ExtResource("1_ev")
+form_levels = Array[int]([1, 10, 20])
+sunseed_cost = Array[int]([0, 5, 15])

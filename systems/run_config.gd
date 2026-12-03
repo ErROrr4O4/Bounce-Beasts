@@ -30,14 +30,14 @@ extends Resource
 @export var combo_step: float = 0.2
 
 @export_group("Abilities")
-## Ember Fox sets monsters burning: burn_damage every burn_tick seconds for burn_time.
+## Emberkit (fire fox) sets monsters burning: burn_damage every burn_tick seconds for burn_time.
 @export var burn_damage: int = 1
 @export var burn_tick: float = 0.5
 @export var burn_time: float = 3.0
 ## A burning monster that dies sets monsters within this radius on fire.
 @export var burn_spread_radius: float = 60.0
-## Bolt Beetle zaps the nearest monster on every wall bounce.
+## Sparkbug (spark beetle) zaps the nearest monster on every wall bounce.
 @export var zap_damage: int = 2
-## Jelly Slime splits on its first monster hit.
+## Dewdrop (dew slime) splits on its first monster hit.
 @export var split_count: int = 1
 @export_range(0.1, 1.0) var split_scale: float = 0.75

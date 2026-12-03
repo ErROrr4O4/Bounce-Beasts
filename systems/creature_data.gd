@@ -21,10 +21,20 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 @export var ready_sprite: Texture2D
 ## Animated poses (see PoseAnim). A missing pose falls back to the still sprites.
 @export var anims: Array[PoseAnim] = []
+## Forms 2 and 3 of this line (form 1 is this resource). See docs/design/theme_and_evolution.md.
+@export var evolutions: Array[CreatureForm] = []
 ## Placeholder colour used for greybox shapes until art exists.
 @export var placeholder_color: Color = Color.WHITE
 
 var _icon: Texture2D
+
+
+## Name of form 1, 2 or 3 (clamped to the forms that exist).
+func form_name(form: int) -> String:
+	if form <= 1 or evolutions.is_empty():
+		return display_name
+	return evolutions[mini(form - 2, evolutions.size() - 1)].display_name
+
 var _ready_icon: Texture2D
 
 
