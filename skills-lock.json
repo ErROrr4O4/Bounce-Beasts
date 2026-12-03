@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "skills": {
     "audio-design": {
       "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
@@ -154,6 +155,15 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
+    "opengame": {
+      "source": "nexu-io/opengame",
+      "ref": "skills",
+      "commit": "cae454d51848c62b26ae247875b66a8104a74c8c",
+      "sourceType": "github",
+      "skillPath": "skills/opengame/SKILL.md",
+      "computedHash": "a64e547bbe16694561fdc6aca33886435d49374d51fbb736bd09f7f74ab7cd3c",
+      "installMode": "copy"
+    },
     "performance-optimization": {
       "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
       "computedHash": "69735198fb3e40890fd3a23ba558bff42fb8d69187579048abc39f4a3f0e55de",
@@ -210,6 +220,5 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     }
-  },
-  "version": 2
+  }
 }
