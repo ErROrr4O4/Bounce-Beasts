@@ -1,0 +1,30 @@
+# Bounce Beasts economy draft (starting values, all tunable in data/)
+
+## Currencies
+| Currency | Role | Sources | Sinks |
+|---|---|---|---|
+| Coins (soft) | Everyday progress | Every run, daily quests | Creature level-ups, upgrade rerolls |
+| Pull Tickets | Gacha only | Runs (slow), daily login, pass, events, Gems | Banner pulls |
+| Shards (per creature) | Stars and traits | Duplicate pulls, shard shop | Star-ups (unlock on-hit traits) |
+| Gems (premium) | Convenience and cosmetics | Purchase, monthly pass, small free drips | Tickets, cosmetics, pass |
+| Event tokens | One event only | Event runs | Event shop; leftovers convert to Coins at event end |
+
+## Banner (starting point)
+- Rarities: Common 58%, Rare 30%, Epic 10%, Legendary 2% (base).
+- Soft pity: from pull 50, Legendary chance +6 percentage points per pull. Hard pity: pull 70.
+- Featured: a Legendary is the featured one 50% of the time; if not, the next Legendary is
+  guaranteed featured.
+- Pity counter shared by all limited banners; shown on screen.
+- Free player target: about 5-6 pulls a day, so hard pity (70) within about 2 weeks.
+
+Run the simulator after any change and record: effective Legendary rate, mean and 90th
+percentile pulls to a Legendary, and pulls to a guaranteed featured one (2 × hard pity worst
+case).
+
+## First simulation (base 2%, soft 50, step +6pp, hard 70)
+- Effective Legendary rate 3.02% (disclose this, not just 2%).
+- Pulls per Legendary: mean 33, median 35, p90 55.
+- Pulls per featured: mean 50, p90 93, worst case 140.
+- At 6 free pulls/day: mean 8-9 days, but p90 is about 16 days, which misses a 2-week banner.
+  To fix: raise free pulls to about 7/day, make banners 3 weeks, or lower hard pity. Decide
+  in Phase 3 with real run-reward numbers.
