@@ -32,6 +32,12 @@ func _ready() -> void:
 	show.call()
 
 
+## Android back on the title screen leaves the game (in a run it opens the pause menu).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		get_tree().quit()
+
+
 ## The commit and time the web workflow wrote into build_id.txt, so playtesters can tell
 ## whether the browser loaded the newest build ("local build" when run from the editor).
 func _build_id() -> String:

@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_pause_menu",
 	"test_monster_entrance",
 	"test_fx_sheets",
 	"test_monster_art",
@@ -332,6 +333,47 @@ func test_launch_order_is_automatic() -> bool:
 	run._start_wave()
 	check(run.selected == 0, "a new wave starts from the first slot")
 	run.free()
+	return true
+
+
+## Pause freezes monsters and timers, the HUD still works, resume carries on, the Android back
+## button toggles it, and bot runs never pause.
+func test_pause_menu() -> bool:
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 7
+	root.add_child(run)
+	for i in 150:
+		await physics_frame
+	check(run._pause_button.visible, "the pause button shows while playing")
+	check(run._monsters.get_child_count() > 0, "monsters are out before pausing")
+	run.pause()
+	check(run.paused and paused, "pause stops the tree")
+	check(run._overlay != null, "the pause menu opens")
+	var m: Node2D = run._monsters.get_child(0)
+	var y := m.position.y
+	var t: float = run.run_time
+	for i in 20:
+		await physics_frame
+	check(m.position.y == y and run.run_time == t, "nothing moves while paused")
+	run._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(not run.paused and not paused and run._overlay == null, "back closes the menu and resumes")
+	for i in 20:
+		await physics_frame
+	check(m.position.y > y, "monsters march again after resume")
+	run._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(run.paused, "losing focus pauses")
+	run.resume()
+	check(not paused and Engine.time_scale == 1.0, "resume restores time")
+	run.free()
+	var botrun: Node = load("res://scenes/run/run.tscn").instantiate()
+	botrun.bot = true
+	root.add_child(botrun)
+	await physics_frame
+	botrun._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not botrun.paused and not paused and not botrun._pause_button.visible, "bot runs never pause")
+	botrun.free()
+	var proj_ok: bool = not ProjectSettings.get_setting("application/config/quit_on_go_back", true)
+	check(proj_ok, "Android back does not quit the game mid-run")
 	return true
 
 

@@ -74,6 +74,9 @@ var _slot_buttons: Array[Panel] = []
 var _slot_art: Array[TextureRect] = []
 var _slot_text: Array[Label] = []
 var _overlay: Control
+var _pause_button: Button
+## True while the pause menu is open (the tree is paused under it).
+var paused := false
 var juice: Juice
 var sfx: Sfx
 
@@ -141,6 +144,8 @@ func _start_wave() -> void:
 	wave_clear_pending = false
 	phase = Phase.PLAYING
 	selected = 0
+	if _pause_button:
+		_pause_button.visible = not bot and not showcase
 	sfx.play(&"chime")
 	_refresh_hud()
 
@@ -262,6 +267,14 @@ func _skip_busy_slot() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if phase != Phase.PLAYING or bot:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		pause()
+		get_viewport().set_input_as_handled()
+		return
+	# A touch on the pause button is the button's, never the start of an aim.
+	if (event is InputEventScreenTouch or event is InputEventScreenDrag) and not aiming \
+			and _pause_button and _pause_button.get_global_rect().grow(6).has_point(event.position):
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -489,11 +502,76 @@ func _bot_turn() -> void:
 	launch()
 
 
+# ---------------------------------------------------------------- pause
+
+## Opens the pause menu and freezes the run (monsters, balls, timers). Only while playing,
+## never in bot or showcase runs.
+func pause() -> void:
+	if paused or phase != Phase.PLAYING or bot or showcase or _pause_button == null:
+		return
+	paused = true
+	aiming = false
+	queue_redraw()
+	get_tree().paused = true
+	_pause_button.visible = false
+	var box := _open_overlay("Paused")
+	var resume_b := _button("Resume", 56)
+	resume_b.pressed.connect(resume)
+	# Esc (or the gamepad's back) closes the menu again.
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	resume_b.shortcut = Shortcut.new()
+	resume_b.shortcut.events = [esc]
+	box.add_child(resume_b)
+	var restart := _button("Restart run", 44)
+	restart.pressed.connect(func() -> void:
+		_unpause_tree()
+		get_tree().reload_current_scene())
+	box.add_child(restart)
+	var quit := _button("Quit to menu", 44)
+	quit.pressed.connect(quit_to_menu)
+	box.add_child(quit)
+	resume_b.grab_focus.call_deferred()
+
+
+func resume() -> void:
+	if not paused:
+		return
+	paused = false
+	_close_overlay()
+	_unpause_tree()
+	_pause_button.visible = true
+
+
+func quit_to_menu() -> void:
+	_unpause_tree()
+	get_tree().change_scene_to_file("res://scenes/boot/boot.tscn")
+
+
+func _unpause_tree() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+
+
+func _notification(what: int) -> void:
+	match what:
+		# Phone call, app switch, browser tab hidden: stop the run under the player's thumb.
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			pause()
+		# Android back: pause, and back again resumes.
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if paused:
+				resume()
+			else:
+				pause()
+
+
 # ---------------------------------------------------------------- upgrades and game over
 
 func _show_upgrades() -> void:
 	phase = Phase.UPGRADE
 	_combo_label.visible = false
+	_pause_button.visible = false
 	var choices := state.roll_upgrade_choices()
 	if bot:
 		_pick_upgrade(choices[state.rng.randi_range(0, choices.size() - 1)])
@@ -517,6 +595,8 @@ func _game_over(won: bool) -> void:
 		return
 	phase = Phase.GAME_OVER
 	aiming = false
+	if _pause_button:
+		_pause_button.visible = false
 	var s: Dictionary = state.stats.duplicate()
 	s.won = won
 	s.wave = state.wave_index + 1
@@ -576,7 +656,25 @@ func _button(text: String, height: float) -> Button:
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
+	# The HUD keeps working while the run is paused, so the pause menu can be used.
+	_hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_hud)
+	# Pause button, top left (two bars, drawn so it needs no font or icon).
+	_pause_button = _button("", 30)
+	_pause_button.custom_minimum_size = Vector2(30, 30)
+	_pause_button.position = Vector2(SIDE, 4)
+	_pause_button.size = Vector2(30, 30)
+	_pause_button.focus_mode = Control.FOCUS_NONE
+	_pause_button.visible = not bot and not showcase
+	_pause_button.pressed.connect(pause)
+	for x in [10, 17]:
+		var bar := ColorRect.new()
+		bar.color = C_UI_TEXT
+		bar.position = Vector2(x, 9)
+		bar.size = Vector2(4, 12)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pause_button.add_child(bar)
+	_hud.add_child(_pause_button)
 	# Wave banner, top centre.
 	var banner := Panel.new()
 	banner.add_theme_stylebox_override("panel", _box_style(C_UI, C_UI_BORDER))
