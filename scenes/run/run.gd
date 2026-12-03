@@ -163,6 +163,10 @@ func _spawn_monster(boss: bool) -> void:
 	else:
 		m.setup(w.monster_hp, w.monster_attack, r, w.monster_speed * speed_mult, w.wobble, false, defend_y,
 				state.rng.randf() * TAU)
+	var depth := cfg.boss_entrance_depth if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
+	m.rush_until_y = arena.position.y + arena.size.y * depth
+	m.rush_speed = cfg.entrance_speed
+	m.rush_ease = cfg.entrance_ease
 	m.min_x = arena.position.x
 	m.max_x = arena.end.x
 	m.anim = cfg.feel

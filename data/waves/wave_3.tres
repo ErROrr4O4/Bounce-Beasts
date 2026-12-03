@@ -10,5 +10,5 @@ monster_count = 16
 spawn_interval = 0.9
 monster_hp = 31
 monster_attack = 5
-monster_speed = 26.0
+monster_speed = 17.5
 monster = ExtResource("2_mon")

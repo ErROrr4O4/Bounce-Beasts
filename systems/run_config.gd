@@ -32,6 +32,17 @@ extends Resource
 ## Damage multiplier added per bounce of the same launch: dmg = base * (1 + bounces * step).
 @export var combo_step: float = 0.2
 
+@export_group("Monster entrance")
+## Monsters rush in from the top to a random depth in this range (share of the arena height),
+## then ease into their normal march, so the field fills fast instead of staying empty.
+@export var entrance_depth_min: float = 0.25
+@export var entrance_depth_max: float = 0.5
+## Rush speed (pixels per second) and how far before the stop it eases down to the march speed.
+@export var entrance_speed: float = 140.0
+@export var entrance_ease: float = 30.0
+## Bosses stop their entrance higher up (share of the arena height).
+@export var boss_entrance_depth: float = 0.15
+
 @export_group("Abilities")
 ## Emberkit (fire fox) sets monsters burning: burn_damage every burn_tick seconds for burn_time.
 @export var burn_damage: int = 1

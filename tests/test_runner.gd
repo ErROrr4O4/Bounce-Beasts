@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_monster_entrance",
 	"test_fx_sheets",
 	"test_monster_art",
 	"test_creatures_load",
@@ -362,6 +363,26 @@ func test_pose_animations() -> bool:
 	var bare := CreatureData.new()
 	check(not bare.has_anim(&"idle") and bare.anim_frame(&"idle", 0.0) == bare.icon(), "missing pose falls back")
 	check(data.creatures[&"jelly_slime"].art(3) == data.creatures[&"jelly_slime"], "a form without art falls back to form 1")
+	return true
+
+
+## Monsters rush in fast, ease down near their stop depth, then march at their normal speed.
+func test_monster_entrance() -> bool:
+	var e := Enemy.new()
+	e.speed = 15.0
+	e.rush_speed = 140.0
+	e.rush_ease = 30.0
+	e.rush_until_y = 200.0
+	e.position.y = 50.0
+	check(is_equal_approx(e.current_speed(), 140.0), "rushes in far above the stop")
+	e.position.y = 185.0
+	var mid := e.current_speed()
+	check(mid > 15.0 and mid < 140.0, "eases down close to the stop (%.1f)" % mid)
+	e.position.y = 210.0
+	check(is_equal_approx(e.current_speed(), 15.0), "marches at its own speed after the stop")
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	check(cfg.entrance_depth_min <= cfg.entrance_depth_max and cfg.entrance_depth_max < 1.0, "entrance depths are a range inside the arena")
+	e.free()
 	return true
 
 

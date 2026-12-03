@@ -19,6 +19,10 @@ var burn_left := 0.0
 var burn_tick := 0.5
 var min_x := 0.0
 var max_x := 360.0
+## Entrance: rush down at rush_speed until rush_until_y, easing over rush_ease pixels (0 = none).
+var rush_until_y := -INF
+var rush_speed := 0.0
+var rush_ease := 30.0
 
 var _base_x := 0.0
 var _t := 0.0
@@ -69,6 +73,14 @@ func is_burning() -> bool:
 	return burn_left > 0.0 and not dead
 
 
+## The march speed, or faster during the entrance, easing down as the stop gets close.
+func current_speed() -> float:
+	var left := rush_until_y - position.y
+	if left <= 0.0 or rush_speed <= speed:
+		return speed
+	return lerpf(speed, rush_speed, clampf(left / maxf(rush_ease, 1.0), 0.0, 1.0))
+
+
 ## Returns true if this hit killed it.
 func take_damage(amount: int) -> bool:
 	if dead:
@@ -114,7 +126,7 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	_t += delta
-	position.y += speed * delta
+	position.y += current_speed() * delta
 	position.x = clampf(_base_x + sin(_t * 2.2 + _phase) * wobble, min_x + radius, max_x - radius)
 	if burn_left > 0.0:
 		burn_left -= delta
