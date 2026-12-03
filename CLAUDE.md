@@ -41,7 +41,10 @@ PDF "Gacha Market Research and Game Concept".
 
 ## Roadmap (each phase ends with a go/no-go gate)
 - **Phase 0 Setup** ✅ project, data classes, gacha core, tests, CI.
-- **Phase 1 Greybox (≈2 wks):** launch physics, pegs, enemies, 3 placeholder creatures with
+- **Phase 1 Greybox (≈2 wks)** 🔨 built, awaiting playtests (`docs/phase1_brief.md`).
+  Playtest link: https://errorr4o4.github.io/bounce-beasts/ (built by `.github/workflows/web.yml`
+  on every push). Bot balance check: `godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 100`.
+  Scope: launch physics, pegs, enemies, 3 placeholder creatures with
   on-hit abilities, 3 floors, pick-1-of-3 upgrades, web build for phone playtests.
   Gate: 5 friends ask for "one more run" unprompted.
 - **Phase 2 Art & feel (≈2 wks):** lock style from concept art, 8 creatures, 1 biome, juice
