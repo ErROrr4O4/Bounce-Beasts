@@ -28,6 +28,8 @@ var _flash := 0.0
 var _pop: Tween
 ## Visual-only squash (scaling the body would also scale its collision shape).
 var squash := Vector2.ONE
+## Idle animation tuning (hover, breathing, blink); set by the run.
+var anim: FeelConfig
 
 
 func setup(health: int, atk: int, r: float, spd: float, wob: float, boss: bool, line_y: float,
@@ -125,11 +127,22 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, squash)
 	var body := Color(0.42, 0.3, 0.55) if is_boss else Color(0.36, 0.27, 0.38)
 	if _flash > 0.0:
 		body = Color.WHITE
-	draw_circle(Vector2(0, radius * 0.9), radius * 0.7, Color(0, 0, 0, 0.3))
+	# Shadow stays on the ground; the body hovers and breathes above it.
+	var hover := 0.0
+	var breath := Vector2.ONE
+	var blink := false
+	if anim and not dead:
+		hover = roundf(sin(_t * anim.monster_hover_speed + _phase) * anim.monster_hover) - anim.monster_hover
+		var b := sin(_t * anim.breathe_speed + _phase) * anim.breathe
+		breath = Vector2(1.0 - b * 0.5, 1.0 + b)
+		var every := anim.blink_every * (0.8 + 0.4 * fposmod(_phase, 1.0))
+		blink = fposmod(_t + _phase, every) < anim.blink_time
+	draw_set_transform(Vector2.ZERO, 0.0, squash)
+	draw_circle(Vector2(0, radius * 0.9), radius * 0.7 * (1.0 + hover * 0.03), Color(0, 0, 0, 0.3))
+	draw_set_transform(Vector2(0, hover), 0.0, squash * breath)
 	if not is_boss:
 		# Flapping wings.
 		var flap := sin(_t * 12.0 + _phase) * radius * 0.35
@@ -140,13 +153,18 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, body)
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 24, Color(0.08, 0.05, 0.1), 1.5)
 	var eye := maxf(1.5, radius * 0.14)
-	draw_circle(Vector2(-radius * 0.32, -radius * 0.1), eye, Color(1, 0.85, 0.5))
-	draw_circle(Vector2(radius * 0.32, -radius * 0.1), eye, Color(1, 0.85, 0.5))
+	for ex in [-0.32, 0.32]:
+		var ep := Vector2(radius * ex, -radius * 0.1)
+		if blink:
+			draw_line(ep - Vector2(eye, 0), ep + Vector2(eye, 0), Color(1, 0.85, 0.5), 1.0)
+		else:
+			draw_circle(ep, eye, Color(1, 0.85, 0.5))
 	if is_burning():
 		var f := 0.6 + 0.4 * sin(_t * 20.0)
 		draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 20, Color(1, 0.55, 0.15, f), 2.0)
 		draw_circle(Vector2(0, -radius - 2), 2.5 * f + 1.0, Color(1, 0.7, 0.2, f))
-	# HP bar
+	# HP bar (does not hover).
+	draw_set_transform(Vector2.ZERO, 0.0, squash)
 	if hp < max_hp:
 		var w := radius * 2.0
 		var y := radius + 3.0

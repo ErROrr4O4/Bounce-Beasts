@@ -1,8 +1,8 @@
 # Bounce Beasts: project rules for Claude
 
 Pixel-art creature collector for mobile (Android first). Each 3-5 minute run is a top-down
-bounce roguelite: monsters march down in real-time waves; tap a squad creature, drag to aim and
-launch it upward; it ricochets off walls and monsters only (no pegs, no gravity) and triggers
+bounce roguelite: monsters march down in real-time waves; squad creatures come up in order automatically
+(a creature still out is skipped); drag to aim and launch it upward; it ricochets off walls and monsters only (no pegs, no gravity) and triggers
 its ability; pick 1 of 3 upgrades between waves; boss wave last. Owner's concept art:
 `docs/concept/`. Each world has its own look (`data/biomes/`); World 1 is a green meadow.
 Creatures come from a transparent gacha with pity. Concept and market research: the owner's
@@ -47,12 +47,13 @@ PDF "Gacha Market Research and Game Concept".
 - **Phase 1 Greybox (≈2 wks)** ✅ owner playtested 2026-12-03: keep, move on (`docs/phase1_brief.md`).
   Playtest link: https://errorr4o4.github.io/bounce-beasts/ (built by `.github/workflows/web.yml`
   on every push). Bot balance check: `godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 100`.
-  Scope: bottom launch, walls + monsters only, real-time waves, tap-a-slot squad, 3 placeholder
+  Scope: bottom launch, walls + monsters only, real-time waves, squad slots, 3 placeholder
   creatures with abilities, 5 waves with a boss, pick-1-of-3 upgrades, web build.
   Gate: 5 friends ask for "one more run" unprompted.
 - **Phase 2 Art & feel (≈2 wks)** 🔨 juice layer in (`data/run/feel.tres`: shake, hit-stop,
-  sparks, squash), code-made SFX (`tools/make_sfx.py`), Ember Fox hero approved and style LOCKED. lock style from concept art, 8 creatures, 1 biome, juice
-  (shake, hit-stop, particles via pixelfx, sound). Gate: a 15-s clip looks good muted.
+  sparks, squash), code-made SFX (`tools/make_sfx.py`), Ember Fox hero approved and style LOCKED, ready pose + flight spin,
+  automatic launch order, idle "alive" animation (breathing, hops, hover, blinks). Still to do:
+  8 creatures, 1 biome, particles via pixelfx. Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
 - **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.

@@ -34,6 +34,28 @@ extends Resource
 @export var ready_bob: float = 1.0
 @export var ready_bob_speed: float = 4.0
 @export var aim_squash: Vector2 = Vector2(1.12, 0.88)
+## While aiming the creature trembles: squash pulses by this much at this speed.
+@export var aim_tremble: float = 0.04
+@export var aim_tremble_speed: float = 30.0
+
+@export_group("Alive (idle animation)")
+## Breathing: vertical scale +- this at this speed (squad slots, launcher, monsters).
+@export var breathe: float = 0.05
+@export var breathe_speed: float = 3.0
+## Squad slot: the creature that launches next does a small hop every hop_every seconds.
+@export var slot_hop: float = 3.0
+@export var slot_hop_every: float = 1.6
+## In flight: scale pulses +- this; launch stretch and hit squash spring back over pop_time.
+@export var flight_pulse: float = 0.06
+@export var flight_pulse_speed: float = 14.0
+@export var launch_stretch: Vector2 = Vector2(0.7, 1.3)
+@export var hit_squash: Vector2 = Vector2(1.25, 0.8)
+@export var pop_time: float = 0.18
+## Monsters hover over their shadow and blink now and then.
+@export var monster_hover: float = 2.0
+@export var monster_hover_speed: float = 3.5
+@export var blink_every: float = 3.0
+@export var blink_time: float = 0.12
 
 @export_group("Sound")
 @export var sfx_volume_db: float = -6.0

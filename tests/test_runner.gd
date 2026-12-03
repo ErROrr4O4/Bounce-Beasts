@@ -19,6 +19,7 @@ const TESTS := [
 	"test_run_scene_spawns_and_launches",
 	"test_juice_returns_to_rest",
 	"test_creature_art_and_sfx",
+	"test_launch_order_is_automatic",
 ]
 
 var passed := 0
@@ -290,4 +291,38 @@ func test_creature_art_and_sfx() -> bool:
 	check(fox.ready_icon() != null and fox.ready_icon() != ic, "fox has its own ready pose")
 	for n: StringName in Sfx.NAMES:
 		check(load("res://assets/audio/sfx/%s.wav" % n) is AudioStream, "sound %s loads" % n)
+	return true
+
+
+## Creatures launch in squad order with no choosing; the next one waits for its turn even
+## when another is ready; each wave starts from the first slot. Launch stretch springs back.
+func test_launch_order_is_automatic() -> bool:
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 5
+	await process_frame
+	root.add_child(run)
+	for i in 30:
+		await physics_frame
+	var order: Array[int] = []
+	for k in 3:
+		order.append(run.selected)
+		run.aim_dir = Vector2(0.2 * (k - 1), -1).normalized()
+		run.launch()
+	check(order == [0, 1, 2], "launches go slot 1, 2, 3 (%s)" % [order])
+	check(run.selected == 0, "after the last slot it is the first one's turn again")
+	var shots: int = run.state.stats.shots
+	run.launch()
+	check(run.state.stats.shots == shots, "no launch while every creature is out")
+	run.slot_state[1] = 0
+	run._skip_busy_slot()
+	check(run.selected == 1, "a creature still out is skipped for the next one home, in order")
+	var ball: CreatureBall = run._balls.get_child(0)
+	check(ball.pop != Vector2.ONE, "launch stretches the creature")
+	await create_timer(0.5).timeout
+	check(ball == null or not is_instance_valid(ball) or ball.pop == Vector2.ONE, "stretch springs back to 1")
+	run.selected = 2
+	run.slot_state = [0, 0, 0] as Array[int]
+	run._start_wave()
+	check(run.selected == 0, "a new wave starts from the first slot")
+	run.free()
 	return true

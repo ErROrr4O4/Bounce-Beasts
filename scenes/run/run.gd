@@ -62,7 +62,9 @@ var _wave_label: Label
 var _wave_fill: ColorRect
 var _combo_label: Label
 var _debug_label: Label
-var _slot_buttons: Array[Button] = []
+var _slot_buttons: Array[Panel] = []
+var _slot_art: Array[TextureRect] = []
+var _slot_text: Array[Label] = []
 var _overlay: Control
 var juice: Juice
 var sfx: Sfx
@@ -126,6 +128,7 @@ func _start_wave() -> void:
 	boss_spawned = false
 	wave_clear_pending = false
 	phase = Phase.PLAYING
+	selected = 0
 	sfx.play(&"chime")
 	_refresh_hud()
 
@@ -150,6 +153,7 @@ func _spawn_monster(boss: bool) -> void:
 				state.rng.randf() * TAU)
 	m.min_x = arena.position.x
 	m.max_x = arena.end.x
+	m.anim = cfg.feel
 	m.died.connect(_on_monster_died)
 	m.reached_line.connect(_on_monster_reached)
 	m.burn_ticked.connect(_on_burn_tick)
@@ -217,19 +221,22 @@ func _check_wave_clear() -> void:
 
 # ---------------------------------------------------------------- squad and launching
 
-func select_slot(i: int) -> void:
-	if i >= 0 and i < slot_state.size() and slot_state[i] == Slot.READY:
-		selected = i
-		_refresh_slots()
-		queue_redraw()
+## Creatures launch automatically in squad order (no choosing). A creature still out from its
+## last shot is skipped so nobody waits; every wave starts again from the first slot.
+func _advance_slot() -> void:
+	selected = (selected + 1) % slot_state.size()
+	_skip_busy_slot()
 
 
-func _next_ready_slot(from: int) -> int:
-	for k in slot_state.size():
-		var i := (from + 1 + k) % slot_state.size()
+## If the creature whose turn it is is still out, the next one in order that is home goes.
+func _skip_busy_slot() -> void:
+	if slot_state[selected] == Slot.READY:
+		return
+	for k in range(1, slot_state.size()):
+		var i := (selected + k) % slot_state.size()
 		if slot_state[i] == Slot.READY:
-			return i
-	return -1
+			selected = i
+			return
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -273,7 +280,7 @@ func launch() -> void:
 	var b := _spawn_ball(c, launcher, aim_dir, 1.0, false)
 	b.set_meta("slot", selected)
 	sfx.play(&"launch")
-	selected = _next_ready_slot(selected)
+	_advance_slot()
 	_refresh_slots()
 	queue_redraw()
 
@@ -405,8 +412,7 @@ func _physics_process(delta: float) -> void:
 			slot_cd[i] -= delta
 			if slot_cd[i] <= 0.0:
 				slot_state[i] = Slot.READY
-				if selected < 0 or slot_state[selected] != Slot.READY:
-					selected = i
+				_skip_busy_slot()
 	if _combo_label.visible and run_time > _combo_hide_at:
 		_combo_label.visible = false
 	_update_aim_end()
@@ -437,10 +443,8 @@ func _bot_turn() -> void:
 	var targets := monsters()
 	if targets.is_empty():
 		return
-	var slot := selected if selected >= 0 and slot_state[selected] == Slot.READY else _next_ready_slot(-1)
-	if slot < 0:
+	if slot_state[selected] != Slot.READY:
 		return
-	selected = slot
 	# Aim at the lowest monster (the most dangerous one) with some error.
 	targets.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.position.y > b.position.y)
 	var t := targets[mini(state.rng.randi_range(0, 2), targets.size() - 1)]
@@ -558,13 +562,26 @@ func _build_hud() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(panel)
 	for i in n:
-		var b := Button.new()
+		# Display only: the launch order is automatic.
+		var b := Panel.new()
 		b.position = panel.position + Vector2(4.0 + i * (SLOT.x + SLOT_GAP), 4.0)
 		b.size = SLOT
-		b.add_theme_font_size_override("font_size", 9)
-		b.pressed.connect(select_slot.bind(i))
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_hud.add_child(b)
+		var art := TextureRect.new()
+		art.texture = state.squad[i].icon()
+		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		art.size = SLOT
+		art.pivot_offset = Vector2(SLOT.x / 2.0, SLOT.y - 5.0)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(art)
+		var t := _label(Vector2.ZERO, 16, b)
+		t.size = SLOT
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_slot_buttons.append(b)
+		_slot_art.append(art)
+		_slot_text.append(t)
 	# HP and wave progress, bottom left.
 	var y := view.y - BOTTOM_UI + 12
 	var hp_bg := ColorRect.new()
@@ -634,14 +651,21 @@ func _refresh_slots() -> void:
 		var c := state.squad[i]
 		var ready := slot_state[i] == Slot.READY
 		var border := c.placeholder_color if i == selected and ready else C_UI_BORDER.darkened(0.3)
-		b.add_theme_stylebox_override("normal", _box_style(c.placeholder_color.darkened(0.55 if ready else 0.8),
+		b.add_theme_stylebox_override("panel", _box_style(c.placeholder_color.darkened(0.55 if ready else 0.8),
 				border, 3 if i == selected else 2))
-		var tex := c.icon()
-		b.icon = tex
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.text = "" if tex else (c.display_name.left(1) if ready else "...")
-		b.add_theme_font_size_override("font_size", 16 if ready else 12)
+		_slot_text[i].text = "" if c.icon() else (c.display_name.left(1) if ready else "...")
 		b.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.5)
+		# Alive: everyone breathes; the creature up next hops now and then.
+		var f := cfg.feel
+		var art := _slot_art[i]
+		var br := sin(run_time * f.breathe_speed + i * 2.1) * f.breathe if ready else 0.0
+		art.scale = Vector2(1.0 - br * 0.5, 1.0 + br)
+		var hop := 0.0
+		if i == selected and ready:
+			var k := fposmod(run_time, f.slot_hop_every) / 0.3
+			if k < 1.0:
+				hop = roundf(sin(k * PI) * f.slot_hop)
+		art.position.y = -hop
 
 
 func _show_combo(combo: int) -> void:
@@ -742,7 +766,11 @@ func _draw() -> void:
 		if tex:
 			# Ready-to-pounce pose: gentle bob, crouches lower while the player aims.
 			var f := cfg.feel
-			var sq := f.aim_squash if aiming else Vector2.ONE
+			var br := sin(run_time * f.breathe_speed) * f.breathe
+			var sq := Vector2(1.0 - br * 0.5, 1.0 + br)
+			if aiming:
+				var tr := sin(run_time * f.aim_tremble_speed) * f.aim_tremble
+				sq = f.aim_squash * Vector2(1.0 + tr, 1.0 - tr)
 			var bob := 0.0 if aiming else roundf(sin(run_time * f.ready_bob_speed) * f.ready_bob)
 			var feet := launcher + Vector2(0, tex.get_size().y / 2.0)
 			draw_set_transform(feet, 0.0, sq)

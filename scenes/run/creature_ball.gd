@@ -31,6 +31,11 @@ var _done := false
 var _spin := 0.0
 var _spin_speed := 0.0
 var _art_scale := 1.0
+var feel: FeelConfig
+var _life := 0.0
+## Launch stretch / hit squash, springs back to 1.
+var pop := Vector2.ONE
+var _pop_tw: Tween
 
 
 func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vector2) -> void:
@@ -40,6 +45,7 @@ func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vect
 	home = home_pos
 	timeout = cfg.shot_timeout
 	min_vertical = cfg.min_vertical
+	feel = cfg.feel
 	_spin_speed = TAU * cfg.feel.spin_turns_per_sec if cfg.feel else 0.0
 	_art_scale = r / cfg.creature_radius
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -54,10 +60,23 @@ func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vect
 
 func launch(direction: Vector2) -> void:
 	velocity = direction.normalized() * speed
+	if feel:
+		_pop_to(feel.launch_stretch)
+
+
+## Visual only: jump to a squash/stretch and spring back to 1.
+func _pop_to(start: Vector2) -> void:
+	if _pop_tw:
+		_pop_tw.kill()
+	pop = start
+	_pop_tw = create_tween()
+	_pop_tw.tween_property(self, "pop", Vector2.ONE, feel.pop_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func flash() -> void:
 	_flash = 0.1
+	if feel:
+		_pop_to(feel.hit_squash)
 	queue_redraw()
 
 
@@ -122,6 +141,7 @@ func _keep_angle() -> void:
 
 func _process(delta: float) -> void:
 	_spin = fmod(_spin + _spin_speed * delta, TAU)
+	_life += delta
 	if _flash > 0.0:
 		_flash -= delta
 	queue_redraw()
@@ -133,7 +153,8 @@ func _draw() -> void:
 	var tex := creature.ready_icon() if creature else null
 	if tex:
 		# Ready pose spinning clockwise, centred on the body; flashes bright on a hit.
-		draw_set_transform(Vector2.ZERO, _spin, Vector2.ONE * _art_scale)
+		var pulse := 1.0 + (feel.flight_pulse * sin(_life * feel.flight_pulse_speed) if feel else 0.0)
+		draw_set_transform(Vector2.ZERO, _spin, pop * pulse * _art_scale)
 		draw_texture(tex, (-tex.get_size() / 2.0).round(), Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 		return
