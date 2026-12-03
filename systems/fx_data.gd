@@ -10,10 +10,18 @@ extends Resource
 @export var fps: float = 30.0
 ## The effect's origin inside a frame (for death poofs: the monster's feet).
 @export var pivot := Vector2i.ZERO
+## Loops repeat (status effects such as burning); one-shots end after length().
+@export var loop := false
 
 
 func length() -> float:
 	return frames / fps
+
+
+## The frame shown t seconds in (wrapping for loops, holding the last for one-shots).
+func frame_at(t: float) -> int:
+	var i := int(maxf(t, 0.0) * fps)
+	return i % frames if loop else mini(i, frames - 1)
 
 
 func region(frame: int) -> Rect2:

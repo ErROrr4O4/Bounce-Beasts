@@ -158,6 +158,7 @@ func _spawn_monster(boss: bool) -> void:
 	m.min_x = arena.position.x
 	m.max_x = arena.end.x
 	m.anim = cfg.feel
+	m.burn_fx = cfg.burn_fx
 	m.art = w.boss_monster if boss else w.monster
 	m.died.connect(_on_monster_died)
 	m.reached_line.connect(_on_monster_reached)
@@ -359,6 +360,8 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 		if target:
 			state.stats.zaps += 1
 			Fx.line(_fx, ball.position, target.position, Color(1, 0.95, 0.45))
+			if cfg.zap_fx and not bot:
+				FxSprite.spawn(_fx, cfg.zap_fx, target.position)
 			sfx.play(&"zap")
 			_damage(target, cfg.zap_damage + int(state.mod(&"zap_damage_bonus")), 0)
 	_show_combo(ball.bounces)
@@ -371,7 +374,10 @@ func _on_burn_tick(m: Enemy) -> void:
 
 func _spread_fire(from: Enemy) -> void:
 	var r := cfg.burn_spread_radius * (1.0 + state.mod(&"burn_spread_bonus"))
-	Fx.ring(_fx, from.position, r, Color(1, 0.5, 0.15), 0.3)
+	if cfg.spread_fx and not bot:
+		FxSprite.spawn(_fx, cfg.spread_fx, from.position)
+	else:
+		Fx.ring(_fx, from.position, r, Color(1, 0.5, 0.15), 0.3)
 	juice.add_trauma(cfg.feel.spread_trauma)
 	sfx.play(&"fire")
 	for m in monsters():
@@ -388,7 +394,10 @@ func _split(ball: CreatureBall) -> void:
 	for i in n:
 		var angle := 0.5 * (1.0 if i % 2 == 0 else -1.0) * (1 + i / 2)
 		_spawn_ball(ball.creature, ball.position, ball.velocity.rotated(angle), cfg.split_scale, true)
-	Fx.ring(_fx, ball.position, 18.0, ball.creature.placeholder_color, 0.2)
+	if cfg.split_fx and not bot:
+		FxSprite.spawn(_fx, cfg.split_fx, ball.position)
+	else:
+		Fx.ring(_fx, ball.position, 18.0, ball.creature.placeholder_color, 0.2)
 
 
 func _damage(m: Enemy, dmg: int, combo: int, color := Color.WHITE) -> void:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FxData" format=3]
+
+[ext_resource type="Script" path="res://systems/fx_data.gd" id="1_fx"]
+[ext_resource type="Texture2D" path="res://assets/fx/bb-zap-spark.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_fx")
+sheet = ExtResource("2_sheet")
+frame_size = Vector2i(60, 56)
+columns = 4
+frames = 15
+fps = 30.0
+pivot = Vector2i(30, 28)
+loop = false

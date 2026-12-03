@@ -307,6 +307,8 @@ func test_launch_order_is_automatic() -> bool:
 	root.add_child(run)
 	for i in 30:
 		await physics_frame
+	# Headless runs (tests, bot balance) must see the phone's portrait arena, not a square one.
+	check(run.view.x == 360.0 and run.view.y >= 640.0, "the run sees the 360-wide phone screen (%s)" % run.view)
 	var order: Array[int] = []
 	for k in 3:
 		order.append(run.selected)
@@ -366,7 +368,10 @@ func test_pose_animations() -> bool:
 ## Effect sheets match their data (every frame inside the texture, the last frame not empty-
 ## sized), every monster has a death effect, and an FxSprite frees itself when it ends.
 func test_fx_sheets() -> bool:
-	for path in ["res://data/fx/gloom_poof.tres", "res://data/fx/gloom_poof_boss.tres"]:
+	for f in DirAccess.get_files_at("res://data/fx"):
+		if not f.ends_with(".tres"):
+			continue
+		var path := "res://data/fx/" + f
 		var fx: FxData = load(path)
 		check(fx != null and fx.sheet != null, "%s loads" % path)
 		var size := Vector2(fx.sheet.get_size())
@@ -377,6 +382,11 @@ func test_fx_sheets() -> bool:
 		if f.ends_with(".tres"):
 			var m: MonsterData = load("res://data/monsters/" + f)
 			check(m.death_fx != null, "%s has a death effect" % m.display_name)
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	for fx in [cfg.burn_fx, cfg.spread_fx, cfg.split_fx, cfg.zap_fx]:
+		check(fx != null, "every ability has an effect")
+	check(cfg.burn_fx.loop and cfg.burn_fx.frame_at(cfg.burn_fx.length() + 0.01) == 0, "burning loops back to its first frame")
+	check(cfg.zap_fx.frame_at(99.0) == cfg.zap_fx.frames - 1, "a one-shot holds its last frame")
 	var s := FxSprite.spawn(root, load("res://data/fx/gloom_poof.tres"), Vector2.ZERO)
 	s._process(s.fx.length() + 0.01)
 	check(s.is_queued_for_deletion(), "an effect frees itself when it ends")

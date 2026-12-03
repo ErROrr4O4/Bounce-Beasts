@@ -44,3 +44,10 @@ extends Resource
 ## Dewdrop (dew slime) splits on its first monster hit.
 @export var split_count: int = 1
 @export_range(0.1, 1.0) var split_scale: float = 0.75
+
+@export_group("Ability effects")
+## Baked pixelfx sheets (see tools/fx). Null falls back to the greybox rings and lines.
+@export var burn_fx: FxData
+@export var spread_fx: FxData
+@export var split_fx: FxData
+@export var zap_fx: FxData

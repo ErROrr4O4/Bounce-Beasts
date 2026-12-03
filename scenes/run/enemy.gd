@@ -32,6 +32,8 @@ var squash := Vector2.ONE
 var anim: FeelConfig
 ## Sprite and poses (idle loop, hit flinch); null draws the placeholder.
 var art: CreatureArt
+## Flames drawn on the body while burning (a looping FxData); null draws the greybox ring.
+var burn_fx: FxData
 var _since_hit := 99.0
 
 
@@ -155,7 +157,10 @@ func _draw() -> void:
 		_draw_art()
 	else:
 		_draw_placeholder(body, blink)
-	if is_burning():
+	if is_burning() and burn_fx:
+		var r := burn_fx.region(burn_fx.frame_at(_t + _phase))
+		draw_texture_rect_region(burn_fx.sheet, Rect2(Vector2(0, roundf(radius * 0.9)) - Vector2(burn_fx.pivot), r.size), r)
+	elif is_burning():
 		var f := 0.6 + 0.4 * sin(_t * 20.0)
 		draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 20, Color(1, 0.55, 0.15, f), 2.0)
 		draw_circle(Vector2(0, -radius - 2), 2.5 * f + 1.0, Color(1, 0.7, 0.2, f))

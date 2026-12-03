@@ -22,5 +22,5 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var r := fx.region(int(_t * fx.fps))
+	var r := fx.region(fx.frame_at(_t))
 	draw_texture_rect_region(fx.sheet, Rect2(-Vector2(fx.pivot), r.size), r)

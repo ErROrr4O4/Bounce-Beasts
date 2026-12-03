@@ -47,6 +47,9 @@ PDF "Gacha Market Research and Game Concept".
 - **Phase 1 Greybox (≈2 wks)** ✅ owner playtested 2026-12-03: keep, move on (`docs/phase1_brief.md`).
   Playtest link: https://errorr4o4.github.io/bounce-beasts/ (built by `.github/workflows/web.yml`
   on every push). Bot balance check: `godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 100`.
+  Target win rate 25-33% (32% on 2026-12-03). Before that date the bot played on a square
+  640×640 arena (headless window + `expand`), so older balance numbers are void; a test now checks
+  the run sees the 360-wide phone screen.
   Scope: bottom launch, walls + monsters only, real-time waves, squad slots, 3 placeholder
   creatures with abilities, 5 waves with a boss, pick-1-of-3 upgrades, web build.
   Gate: 5 friends ask for "one more run" unprompted.
@@ -54,8 +57,8 @@ PDF "Gacha Market Research and Game Concept".
   sparks, squash), code-made SFX (`tools/make_sfx.py`), Emberkit hero approved and style LOCKED, ready pose + flight spin,
   automatic launch order, idle "alive" animation (breathing, hops, hover, blinks), PixelLab pose
   animations (idle/ready/hit/cheer/ability, recipe in `STYLE.md`), Gloom monsters (3 + Gloom King
-  boss, `data/monsters/`), Gloom death poofs via pixelfx (`data/fx/`, `tools/fx/`). Still to do:
-  8 creatures, 1 biome, more pixelfx (ability effects). Gate: a 15-s clip looks good muted.
+  boss, `data/monsters/`), Gloom death poofs and ability effects via pixelfx (`data/fx/`, `tools/fx/`). Still to do:
+  8 creatures, 1 biome. Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
 - **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.
