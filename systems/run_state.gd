@@ -63,7 +63,7 @@ func art(slot: int) -> CreatureArt:
 
 func compute_damage(creature: CreatureData, combo: int, scale := 1.0) -> int:
 	var base := (creature.base_damage + creature.form_damage_bonus(form_of(creature)) + mod(&"damage_bonus")) * scale
-	var mult := 1.0 + combo * (config.combo_step + mod(&"combo_step_bonus"))
+	var mult := (1.0 + combo * (config.combo_step + mod(&"combo_step_bonus"))) * config.combo_tier_bonus(combo)
 	return maxi(1, roundi(base * mult))
 
 

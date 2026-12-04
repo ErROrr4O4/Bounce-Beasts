@@ -1073,7 +1073,7 @@ func _build_hud() -> void:
 	_hud.add_child(_wave_bar)
 	# Combo badge, top left of the arena; it gains effects as the combo climbs, never size.
 	_combo = ComboBadge.new()
-	_combo.setup(cfg.feel)
+	_combo.setup(cfg.feel, cfg)
 	_combo.position = arena.position + Vector2(6, 6)
 	_hud.add_child(_combo)
 	_debug_label = _label(Vector2(view.x - 60, 10), 11)

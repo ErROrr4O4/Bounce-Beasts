@@ -31,6 +31,25 @@ extends Resource
 @export_group("Damage")
 ## Damage multiplier added per bounce of the same launch: dmg = base * (1 + bounces * step).
 @export var combo_step: float = 0.2
+## Bounce counts where a launch's damage takes a bigger step (the combo badge turns gold, fire,
+## rainbow at the same counts), and the extra multiplier each one gives on top of combo_step.
+@export var combo_tiers: PackedInt32Array = PackedInt32Array([8, 14, 20])
+@export var combo_tier_mult: PackedFloat32Array = PackedFloat32Array([1.2, 1.4, 1.7])
+
+
+## Combo tier for a bounce count: 0 below the first threshold, then 1, 2, 3.
+func combo_tier(bounces: int) -> int:
+	var k := 0
+	for th in combo_tiers:
+		if bounces >= th:
+			k += 1
+	return k
+
+
+## Extra damage multiplier at that bounce count (1.0 below the first tier).
+func combo_tier_bonus(bounces: int) -> float:
+	var k := combo_tier(bounces)
+	return combo_tier_mult[k - 1] if k > 0 else 1.0
 
 @export_group("Monster entrance")
 ## Monsters rush in from the top to a random depth in this range (share of the arena height),

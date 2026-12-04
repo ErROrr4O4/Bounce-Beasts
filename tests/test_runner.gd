@@ -1028,16 +1028,34 @@ func test_combo_badge() -> bool:
 	var run: Node = await _ability_run([&"ember_fox", &"jelly_slime", &"bolt_beetle"] as Array[StringName])
 	var badge: ComboBadge = run._combo
 	var f: FeelConfig = run.cfg.feel
+	var rc: RunConfig = run.cfg
 	check(badge.position.x < run.arena.position.x + 20 and badge.position.y < run.arena.position.y + 20, "combo badge is top left")
 	check(badge.tier_of(f.combo_show_at - 1) == -1 and badge.tier_of(f.combo_show_at) == 0, "badge shows from combo_show_at")
-	check(badge.tier_of(f.combo_tiers[0]) == 1 and badge.tier_of(f.combo_tiers[2] + 10) == 3, "higher combos unlock higher tiers")
-	run._show_combo(f.combo_tiers[2] + 5)
+	check(badge.tier_of(rc.combo_tiers[0]) == 1 and badge.tier_of(rc.combo_tiers[2] + 10) == 3, "higher combos unlock higher tiers")
+	run._show_combo(rc.combo_tiers[2] + 5)
 	check(badge.visible and badge.tier == 3, "a big combo shows the top tier")
 	for i in 30:
 		badge.step(1.0 / 60.0, run.run_time)
 	check(badge.size == Vector2(ComboBadge.W, ComboBadge.H) and badge.scale.is_equal_approx(Vector2.ONE), "the badge pops back, it never grows")
 	badge.step(0.016, run.run_time + f.combo_hold + 0.1)
 	check(not badge.visible, "the badge hides after combo_hold")
+	# Each badge tier is a damage step: bigger multiplier, same thresholds as the looks.
+	check(rc.combo_tier_mult.size() == rc.combo_tiers.size(), "one damage multiplier per combo tier")
+	check(rc.combo_tier_bonus(rc.combo_tiers[0] - 1) == 1.0, "no tier bonus below the first tier")
+	var last := 1.0
+	for i in rc.combo_tiers.size():
+		var b := rc.combo_tier_bonus(rc.combo_tiers[i])
+		check(b > last and badge.tier_of(rc.combo_tiers[i]) == i + 1, "tier %d raises damage (x%.2f) and the badge look" % [i + 1, b])
+		last = b
+	var st: RunState = run.state
+	var c: CreatureData = st.squad[0]
+	var n := rc.combo_tiers[0]
+	var flat := (c.base_damage + c.form_damage_bonus(st.form_of(c))) * 100.0
+	var below := st.compute_damage(c, n - 1, 100.0) / flat
+	var at := st.compute_damage(c, n, 100.0) / flat
+	var step := rc.combo_step + st.mod(&"combo_step_bonus")
+	var expect := (1.0 + n * step) / (1.0 + (n - 1) * step) * rc.combo_tier_bonus(n)
+	check(absf(at / below - expect) < 0.02, "reaching a tier multiplies damage (x%.2f, expected x%.2f)" % [at / below, expect])
 	run.free()
 	return true
 

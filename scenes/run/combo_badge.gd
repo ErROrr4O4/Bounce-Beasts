@@ -1,5 +1,6 @@
 ## The "xN BOUNCE" combo badge, top left of the arena. It never grows: as the combo climbs it
-## unlocks effect tiers instead (thresholds in data/run/feel.tres, combo_tiers):
+## unlocks effect tiers instead. The tiers are the run's combo damage steps (RunConfig
+## combo_tiers / combo_tier_mult), so each new look also means more damage, shown under it as "x1.5 DAMAGE":
 ##   tier 0  cream text on a wood plate
 ##   tier 1  gold text, gold rim, twinkles around the plate
 ##   tier 2  fire text that flickers, a pulsing warm glow behind, sparks rising off the plate
@@ -13,6 +14,7 @@ const H := 30.0
 const FIRE := [Color("ffd84a"), Color("ff9c3a"), Color("ff6a3a")]
 
 var feel: FeelConfig
+var run_cfg: RunConfig
 var combo := 0
 var tier := -1
 var hide_at := 0.0
@@ -21,23 +23,18 @@ var _pop := 0.0
 var _sparks: Array = []   # [pos, vel, life, color, star]
 
 
-func setup(f: FeelConfig) -> void:
+func setup(f: FeelConfig, rc: RunConfig) -> void:
 	feel = f
+	run_cfg = rc
 	size = Vector2(W, H)
 	pivot_offset = Vector2(0, H / 2.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
 
-## Tier for a combo count: -1 hidden, 0..3 by feel.combo_tiers.
+## Tier for a combo count: -1 hidden, 0..3 by the run's combo damage tiers.
 func tier_of(n: int) -> int:
-	if n < feel.combo_show_at:
-		return -1
-	var k := 0
-	for th in feel.combo_tiers:
-		if n >= th:
-			k += 1
-	return k
+	return -1 if n < feel.combo_show_at else run_cfg.combo_tier(n)
 
 
 func show_combo(n: int, now: float) -> void:
@@ -132,6 +129,12 @@ func _draw() -> void:
 			_star(sp[0], 3.0, c)
 		else:
 			draw_rect(Rect2((sp[0] as Vector2).round(), Vector2(2, 2)), c)
+	# Damage line under the plate from tier 1 until the badge hides: the bonus this combo deals.
+	if tier >= 1:
+		var tag := "x%s DAMAGE" % String.num(run_cfg.combo_tier_bonus(combo), 2)
+		var tp := Vector2(4, H + 16)
+		draw_string_outline(font, tp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, UiKit.OUTLINE)
+		draw_string(font, tp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, _text_color())
 
 
 ## A little 4-point pixel star.
