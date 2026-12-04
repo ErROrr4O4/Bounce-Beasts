@@ -12,6 +12,7 @@ wallet = {
 "tickets": 10
 }
 testing_tools = true
+events_always_on = true
 unlock_wallet = {
 "coins": 99999,
 "gems_free": 9999,

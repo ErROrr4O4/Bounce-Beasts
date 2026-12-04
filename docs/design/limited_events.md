@@ -63,3 +63,10 @@ share 0.8, up to 8 links: **27% win rate** (target 25-33%).
   art), its ability, upgrade card, tests and bot balance.
 - Phase 3 (with save): event screen with timer and odds, Snowflakes wallet and shop, ticket and
   upgrade purchases, end-of-event conversion, the shared limited pity counter.
+
+## Visibility (owner, 2026-12-04)
+- The **Event tab is always in the tab bar**. With no event running it says "Stay tuned for upcoming
+  events".
+- **Until launch every event shows every day** (`data/economy/new_player.tres` `events_always_on`):
+  its title screen, UI trim, banner on top of the Summon tab, Event tab and home button. Turn it
+  off before the Phase 5 soft launch so events follow their dates.

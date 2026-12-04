@@ -13,5 +13,8 @@ extends Resource
 @export_group("Testing")
 ## Show UNLOCK ALL / RESET ALL in Settings outside debug builds (the web playtest).
 @export var testing_tools := true
+## Every limited event's content shows as if it were running today (title, UI trim, banner, Event
+## tab), so nothing is hidden while testing (owner, 2026-12-04). Turn off before launch.
+@export var events_always_on := true
 ## Wallet after UNLOCK ALL.
 @export var unlock_wallet: Dictionary = {"coins": 99999, "tickets": 999, "gems_free": 9999, "sunseeds": 999, "wild_shards": 999}

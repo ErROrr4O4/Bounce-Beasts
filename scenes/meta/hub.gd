@@ -1,6 +1,6 @@
 ## Home hub (mobile-meta-ui), in the wood-and-cream look of the owner's concepts
 ## (docs/concept/concept_02_hub.jpg): currency bar (Coins, Gems, Energy), then five tabs:
-## Play (the default), Summon, Beasts (owned creatures), Shop and Event (only while an event runs). A stack holds
+## Play (the default), Summon, Beasts (owned creatures), Shop and Event (always there; "stay tuned" when no event runs). A stack holds
 ## pushed screens and popups. Back: closes the top of the stack; on another tab goes to Play;
 ## on Play asks to quit.
 extends Control
@@ -45,8 +45,7 @@ func _ready() -> void:
 	pages[&"summon"] = _summon_page()
 	pages[&"beasts"] = _beasts_page()
 	pages[&"shop"] = _soon_page("tab_shop", "SHOP", "Summon tickets, cosmetics and the event shop. One price for everyone, and nothing you pay for ever expires.")
-	if event:
-		pages[&"event"] = _event_page()
+	pages[&"event"] = _event_page() if event else _no_event_page()
 	for id in pages:
 		var p: Control = pages[id]
 		p.size = page_area.size
@@ -1095,6 +1094,16 @@ func _soon_page(icon: String, title_text: String, text: String) -> Control:
 	l.custom_minimum_size = Vector2(W - 80, 0)
 	box.add_child(l)
 	page.add_child(panel)
+	return page
+
+
+## Event tab with no event running: it stays in the tab bar and says more events are coming.
+func _no_event_page() -> Control:
+	var page := _soon_page("tab_event", "EVENTS", "No event is running right now. Limited events bring their own beast, banner and rewards - check back soon!")
+	page.name = "Event"
+	var soon: Label = page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text == "COMING IN THE NEXT UPDATE")[0]
+	soon.text = "STAY TUNED FOR UPCOMING EVENTS"
+	soon.name = "StayTuned"
 	return page
 
 

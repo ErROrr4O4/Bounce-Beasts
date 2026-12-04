@@ -335,8 +335,9 @@ const FONT_SIZES := [11, 16, 22, 33, 44]
 
 func _ready() -> void:
 	load_game()
-	# Playtest: "-- event" on the command line or "?event" in the web URL shows the event now.
-	if "event" in OS.get_cmdline_user_args():
+	# Playtest: "-- event" on the command line or "?event" in the web URL shows the event now;
+	# new_player.events_always_on shows it always until launch.
+	if new_player.events_always_on or "event" in OS.get_cmdline_user_args():
 		event_preview = true
 	show_fps = "fps" in OS.get_cmdline_user_args()
 	if OS.has_feature("web"):

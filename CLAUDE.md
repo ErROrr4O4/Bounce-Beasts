@@ -76,8 +76,8 @@ PDF "Gacha Market Research and Game Concept".
   iconed by the creature/element they boost; (3) ✅ meadow background art; (4) ✅ UI skin from `STYLE.md`
   (pixel font, navy panels) for HUD, buttons and cards; (5) ✅ a real title screen; (6) ✅ Lilita One font and the menu shell: title → home hub (Squad, Pulls, Battle, Beasts, Shop tabs) → stage path → pre-battle → run → results with Retry. Pulls, Beasts and Shop say "coming" until save (Phase 3); stages 2-5 locked. (7) ✅ 8 new creatures, Form 1 art + abilities, bot-balanced, squad picking on the Squad tab
   (`docs/design/creatures_batch2.md`; forms 2-3 art in Phase 3). (8) ✅ 2026-12-04 restyle to the owner's concepts (`docs/concept/concept_02`-`07`, now the approach for all art and UI):
-  wood/cream UI (`STYLE.md`), event skins on a base look (`data/skins/`, preview with `-- event` or `?event`), hub tabs
-  Play/Summon/Roster/Shop/Event with a world map behind PLAY, energy shown (`data/economy/energy.tres`; spent with save in
+  wood/cream UI (`STYLE.md`), event skins on a base look (`data/skins/`, preview with `-- event` or `?event`; **until launch every event shows always**: `new_player.tres` `events_always_on`, owner 2026-12-04, turn off before Phase 5), hub tabs
+  Play/Summon/Roster/Shop/Event (Event always in the bar; "stay tuned" when none runs) with a world map behind PLAY, energy shown (`data/economy/energy.tres`; spent with save in
   Phase 3), all Form 1 creatures and Gloom monsters redrawn with poses. Emberkit Forms 2-3 (Blazetail, Solflare), hub and upgrade icons and the holly trim redrawn too (2026-12-04); other creatures' Forms 2-3 come in Phase 3. (9) ✅ more concepts (`concept_08`-`12`); Roster became **Beasts** (owned creatures only, level up/evolve
   come with save); the team is picked on pre-battle from owned beasts (`GameData.owned`); World 1 arena, stage map and home
   backdrop redrawn (`WorldData.map_art`/`hub_art`). (10) ✅ battle screen and results from concept_11: wood frame,

@@ -409,11 +409,12 @@ func test_launch_order_is_automatic() -> bool:
 
 
 ## Hub: Play is the default tab; back closes the top popup or screen first, then returns to
-## Play from another tab, then asks before quitting. The Event tab is there only while an
-## event runs, and then the event's skin trims the UI.
+## Play from another tab, then asks before quitting. The Event tab is always there (stay tuned
+## when no event runs); a running event's skin trims the UI.
 func test_hub_tabs_and_back() -> bool:
 	var gd := root.get_node("GameData")
 	gd.hub_tab = &"play"
+	check(not gd.new_player.events_always_on or gd.active_event() != null, "events_always_on (until launch): the event shows every day")
 	gd.event_preview = false
 	var ev: EventData = gd.events.values()[0]
 	check(ev.is_running(ev.start_date) and ev.is_running(ev.end_date) and not ev.is_running("2026-12-14")
@@ -423,7 +424,7 @@ func test_hub_tabs_and_back() -> bool:
 		var plain: Node = load("res://scenes/meta/hub.tscn").instantiate()
 		root.add_child(plain)
 		await process_frame
-		check(plain.tab_buttons.size() == 4 and not plain.pages.has(&"event"), "no event running: four tabs")
+		check(plain.tab_buttons.size() == 5 and plain.pages[&"event"].find_child("StayTuned", true, false) != null, "no event running: the Event tab stays and says stay tuned")
 		check(UiKit.skin.corners == "none", "no event running: the plain wood look")
 		plain.free()
 	gd.event_preview = true
