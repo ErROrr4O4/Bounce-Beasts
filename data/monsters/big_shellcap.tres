@@ -1,7 +1,27 @@
 [gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
+[ext_resource type="Script" path="res://systems/pose_anim.gd" id="2_pa"]
+[ext_resource type="Texture2D" path="res://assets/sprites/monsters/big_shellcap.png" id="spr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/monsters/big_shellcap_anim_idle.png" id="anim_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/monsters/big_shellcap_anim_hit.png" id="anim_hit"]
 [ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("2_pa")
+name = &"idle"
+sheet = ExtResource("anim_idle")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_hit"]
+script = ExtResource("2_pa")
+name = &"hit"
+sheet = ExtResource("anim_hit")
+frames = 5
+fps = 16.0
+loop = false
 
 [resource]
 script = ExtResource("1_md")
@@ -9,6 +29,8 @@ id = &"big_shellcap"
 display_name = "Big Shellcap"
 description = "A Shellcap the size of a stump. Its cap is iron-hard below."
 tip = "The Big Shellcap blocks hits from below: bank off the walls to hit its sides."
+sprite = ExtResource("spr")
+anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(0.38, 0.42, 0.56, 1)
 shield_mult = 0.25

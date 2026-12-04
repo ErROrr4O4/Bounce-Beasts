@@ -431,6 +431,13 @@ func test_hub_tabs_and_back() -> bool:
 	w2_tab.pressed.emit()
 	check(gd.world == gd.worlds[1] and hub.stack.size() == 1, "World 2's tab shows its map in place")
 	check(hub.stack[0].find_child("Stage3", true, false) != null, "with its stages")
+	var bd: TextureRect = hub.find_child("Backdrop", true, false)
+	check(bd != null and bd.texture == gd.worlds[1].hub_art, "the home backdrop follows the world")
+	var found_name := false
+	for l in hub.pages[&"play"].find_children("*", "Label", true, false):
+		if (l as Label).text.contains("MUSHROOM FOREST"):
+			found_name = (l as Label).get_parent().size.x >= 216.0 and (l as Label).get_parent().size.x <= 360.0
+	check(found_name, "the Play page names World 2 on a ribbon that fits it")
 	(hub.stack[0].find_child("World1", true, false) as Button).pressed.emit()
 	check(gd.world == gd.worlds[0], "and back to World 1")
 	map = hub.stack[0]
@@ -727,22 +734,36 @@ func test_fx_sheets() -> bool:
 	return true
 
 
-## Every wave names an animated Gloom monster (idle loop, hit flinch), the boss wave a boss, and
-## each body is about as wide as its collision circle so hits look right (wings may stick out).
+## Every monster of every stage (wave groups, split pieces, summons and bosses) is animated
+## (idle loop, hit flinch), and each body is about as wide as its collision circle so hits look
+## right (wings may stick out).
 func test_monster_art() -> bool:
-	var cfg: RunConfig = load("res://data/run/run_config.tres")
-	for w in cfg.waves:
-		var list: Array[MonsterData] = [w.monster]
-		if w.boss:
-			list.append(w.boss_monster)
-		for m in list:
-			check(m != null and m.sprite != null, "%s has monster art" % w.display_name)
-			if m == null:
-				continue
-			check(m.has_anim(&"idle") and m.has_anim(&"hit"), "%s has idle and hit poses" % m.display_name)
-			var r := w.boss_radius if m == w.boss_monster else w.monster_radius
-			var width := m.anim_frame(&"idle", 0.0).get_size().x
-			check(width >= r * 1.5 and width <= r * 4.0, "%s (%d px) fits radius %d" % [m.display_name, width, r])
+	var seen := {}
+	for world: WorldData in data.worlds:
+		for st in world.stages:
+			for w in st.config.waves:
+				var list: Array = []  # [MonsterData, radius]
+				for g in w.groups():
+					list.append([g.monster, g.radius])
+				if w.boss:
+					list.append([w.boss_monster, w.boss_radius])
+				var i := 0
+				while i < list.size():
+					var m: MonsterData = list[i][0]
+					for g: WaveGroup in ([m.split, m.summon] if m else []):
+						if g:
+							list.append([g.monster, g.radius])
+					i += 1
+				for e in list:
+					var m: MonsterData = e[0]
+					check(m != null and m.sprite != null, "%s %s has monster art" % [st.id, w.display_name])
+					if m == null or seen.has([m, e[1]]):
+						continue
+					seen[[m, e[1]]] = true
+					check(m.has_anim(&"idle") and m.has_anim(&"hit"), "%s has idle and hit poses" % m.display_name)
+					var width := m.anim_frame(&"idle", 0.0).get_size().x
+					check(width >= e[1] * 1.5 and width <= e[1] * 4.0, "%s (%d px) fits radius %d" % [m.display_name, width, e[1]])
+	check(seen.size() >= 11, "every World 1 and 2 monster is checked (%d)" % seen.size())
 	return true
 
 

@@ -7,16 +7,16 @@
 [resource]
 script = ExtResource("1_wd")
 display_name = "Boss Wave"
-monster_count = 8
+monster_count = 11
 spawn_interval = 1.0
-monster_hp = 30
+monster_hp = 32
 monster_attack = 4
 monster_speed = 16.0
 monster_radius = 14.0
 wobble = 6.0
 monster = ExtResource("m_puffcap")
 boss = true
-boss_hp = 650
+boss_hp = 850
 boss_attack = 20
 boss_speed = 7.0
 boss_monster = ExtResource("m_big_puffcap")

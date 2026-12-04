@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="BiomeData" format=3]
 
 [ext_resource type="Script" path="res://systems/biome_data.gd" id="1_bd"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/mushroom.png" id="2_bg"]
 
 [resource]
 script = ExtResource("1_bd")
@@ -13,3 +14,4 @@ grid = Color(0, 0, 0, 0)
 tile_size = 32.0
 edge = Color(0.24, 0.17, 0.12, 1)
 haze = Color(0.62, 0.45, 0.85, 0.3)
+background = ExtResource("2_bg")

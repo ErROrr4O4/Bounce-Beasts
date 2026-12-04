@@ -9,7 +9,7 @@
 script = ExtResource("g")
 monster = ExtResource("m_shellcap")
 count = 8
-hp = 32
+hp = 34
 attack = 5
 speed = 15.0
 radius = 14.0

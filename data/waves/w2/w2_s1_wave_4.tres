@@ -9,7 +9,7 @@
 script = ExtResource("g")
 monster = ExtResource("m_murkbat")
 count = 8
-hp = 30
+hp = 33
 attack = 5
 speed = 17.5
 radius = 13.0

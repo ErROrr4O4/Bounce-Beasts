@@ -143,9 +143,15 @@ func _build_backdrop() -> void:
 	var world: WorldData = GameData.world
 	# Warm sunset sky above the meadow (concept_02); the world's painted backdrop over it,
 	# bottom-aligned so the clearing stays above the tab bar on tall phones.
+	var layer := Control.new()
+	layer.name = "BackdropLayer"
+	layer.size = Vector2(W, H)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer)
+	move_child(layer, 0)
 	var sky := _Sky.new()
 	sky.size = Vector2(W, H)
-	add_child(sky)
+	layer.add_child(sky)
 	if world.hub_art:
 		var art := TextureRect.new()
 		art.name = "Backdrop"
@@ -156,9 +162,9 @@ func _build_backdrop() -> void:
 		art.size = Vector2(W, ah)
 		art.position = Vector2(0, H - BAR_H + 10.0 - ah)
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(art)
+		layer.add_child(art)
 	else:
-		UiKit.floor(self, world.biome, Rect2(0, TOP_H + 150, W, H - TOP_H - 150 - BAR_H))
+		UiKit.floor(layer, world.biome, Rect2(0, TOP_H + 150, W, H - TOP_H - 150 - BAR_H))
 
 
 ## Currencies: Coins, Gems, Energy. Static counters; tapping one says where it comes from.
@@ -265,7 +271,7 @@ func _play_page() -> Control:
 	# World name on a ribbon.
 	var world: WorldData = GameData.world
 	var rib := UiKit.ribbon("WORLD %d: %s" % [world.number, world.display_name.to_upper()], 216)
-	rib.position = Vector2((W - 216) / 2.0, 166)
+	rib.position = Vector2((W - rib.size.x) / 2.0, 166)
 	page.add_child(rib)
 	# The squad leader, big, sitting in the meadow with a shadow.
 	if leader:
@@ -374,6 +380,19 @@ func show_world(wd: WorldData) -> void:
 	if wd == GameData.world:
 		return
 	GameData.world = wd
+	# The home screen behind the map follows: its backdrop and the Play page's world ribbon.
+	get_node("BackdropLayer").free()
+	_build_backdrop()
+	var old: Control = pages[&"play"]
+	var area := old.get_parent()
+	var page := _play_page()
+	page.size = old.size
+	page.visible = old.visible
+	page.process_mode = old.process_mode
+	area.add_child(page)
+	area.move_child(page, old.get_index())
+	old.free()
+	pages[&"play"] = page
 	pop()
 	open_world_map()
 

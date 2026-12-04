@@ -185,14 +185,16 @@ static func chip(icon_name: String, text: String, w := 108.0) -> Control:
 	return p
 
 
-## Title on a ribbon (event or skin colour), e.g. a page or banner name.
+## Title on a ribbon (event or skin colour), e.g. a page or banner name; w wide, or wider when
+## the text needs it.
 static func ribbon(text: String, w := 220.0) -> Control:
+	var l := label(text, 22, TEXT, 6)
+	w = maxf(w, ceilf(l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) + 28.0)
 	var p := Panel.new()
 	p.size = Vector2(w, 34)
 	p.custom_minimum_size = p.size
 	var col := skin.ribbon if skin else RED
 	p.add_theme_stylebox_override("panel", box(col, col.darkened(0.35), 3, 4))
-	var l := label(text, 22, TEXT, 6)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(w, 32)
 	l.position.y = 1
