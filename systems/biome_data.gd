@@ -19,3 +19,5 @@ extends Resource
 ## Painted arena floor, drawn 1:1 at the arena's top-left (cropped to the arena). Empty: the
 ## greybox floor from the colours above.
 @export var background: Texture2D
+## Barricade drawn along the defence line (tiles across the arena); empty: a dashed line.
+@export var danger_art: Texture2D

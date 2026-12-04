@@ -349,8 +349,9 @@ func open_favorite_picker() -> void:
 			var c: CreatureData = sel.c
 			fb.disabled = c == null or not c.has_form_art(i + 1)
 			fb.text = c.form_name(i + 1) if c and not fb.disabled else "Form %d" % (i + 1)
-			for st in ["normal", "hover", "pressed", "focus"]:
-				fb.add_theme_stylebox_override(st, UiKit.box(UiKit.GREEN if sel.form == i + 1 and not fb.disabled else UiKit.WOOD, UiKit.OUTLINE, 2, 6))
+			var on: Color = UiKit.GREEN if sel.form == i + 1 and not fb.disabled else UiKit.WOOD
+			for st in [&"normal", &"hover", &"pressed", &"disabled"]:
+				fb.add_theme_stylebox_override(st, UiKit.plate(on, st))
 	for c in owned_beasts():
 		var b := Button.new()
 		b.name = String(c.id)
@@ -841,40 +842,40 @@ func _form(cfg: RunConfig) -> int:
 	return GameData.preview_form if GameData.preview_form > 0 else cfg.squad_forms[0]
 
 
-## A beast in the collection grid: cream card, rarity stars, level, name.
+## A beast in the collection grid: a cream card framed in its rarity colour, the rarity name on
+## a glowing badge in its own strip at the top, the beast in the middle (nothing drawn over it),
+## then its name and level.
 func _beast_tile(c: CreatureData, form: int) -> Control:
 	var b := Button.new()
 	b.name = String(c.id)
-	b.custom_minimum_size = Vector2(78, 92)
+	b.custom_minimum_size = Vector2(78, 104)
 	var rc: Color = UiKit.RARITY_COLORS[c.rarity]
-	var box := UiKit.box(UiKit.CREAM, UiKit.CREAM_DARK, 3, 4)
+	var box := UiKit.box(UiKit.CREAM.lerp(rc, 0.12), rc.darkened(0.25), 3, 4)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(st, box)
 	b.pressed.connect(func() -> void: open_beast(c))
+	var badge := RarityBadge.make(c.rarity, 70)
+	badge.position = Vector2(4, 4)
+	b.add_child(badge)
 	var art := c.art(form)
 	var pic := UiKit.pic(art.icon(), 1)
-	pic.size = Vector2(78, 60)
-	pic.position = Vector2(0, 6)
+	pic.name = "Pic"
+	pic.custom_minimum_size = Vector2.ZERO
+	pic.size = Vector2(78, 48)
+	pic.position = Vector2(0, 24)
 	b.add_child(pic)
-	# Rarity stars as icons tinted by rarity (the UI font has no ★ glyph).
-	var stars := HBoxContainer.new()
-	stars.name = "Stars"
-	stars.add_theme_constant_override("separation", -3)  # 4 stars still fit a 78 px card
-	stars.position = Vector2(4, 2)
-	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in c.rarity + 1:
-		var st := UiKit.icon_pic("star", 16)
-		st.modulate = rc.lightened(0.15)
-		stars.add_child(st)
-	b.add_child(stars)
-	var lv := UiKit.label("Lv 1", 11)
-	lv.position = Vector2(6, 52)
-	b.add_child(lv)
 	var n := UiKit.label(c.form_name(form), 11, UiKit.INK, 0)
+	n.name = "BeastName"
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.position = Vector2(0, 70)
+	n.position = Vector2(0, 72)
 	n.size = Vector2(78, 16)
 	b.add_child(n)
+	var lv := UiKit.label("Lv 1", 11, Color(UiKit.INK, 0.7), 0)
+	lv.name = "Level"
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lv.position = Vector2(0, 86)
+	lv.size = Vector2(78, 14)
+	b.add_child(lv)
 	return b
 
 
@@ -885,8 +886,10 @@ func open_beast(c: CreatureData) -> void:
 	var form := _form(cfg)
 	var box := popup(c.form_name(form).to_upper())
 	var rc: Color = UiKit.RARITY_COLORS[c.rarity]
-	var tags := UiKit.label("%s  ·  %s  ·  %s" % [UiKit.RARITY_NAMES[c.rarity], String(c.element).capitalize(),
-			String(c.role).capitalize()], 16, rc)
+	var badge_row := CenterContainer.new()
+	badge_row.add_child(RarityBadge.make(c.rarity, 110, 16))
+	box.add_child(badge_row)
+	var tags := UiKit.label("%s  ·  %s" % [String(c.element).capitalize(), String(c.role).capitalize()], 16, rc)
 	tags.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tags)
 	var art := c.art(form)

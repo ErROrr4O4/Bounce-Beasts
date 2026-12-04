@@ -57,6 +57,17 @@ extends Resource
 @export var blink_every: float = 3.0
 @export var blink_time: float = 0.12
 
+@export_group("Danger zone")
+## The barricade on the defence line and a red glow above it. The glow starts to rise when the
+## lowest monster is danger_warn px above the line and is full when it reaches it.
+@export var danger_warn: float = 140.0
+@export var danger_glow_height: float = 72.0
+@export var danger_alpha_idle: float = 0.2
+@export var danger_alpha_max: float = 0.75
+@export var danger_pulse_speed: float = 6.0
+## A monster breaking through flashes the barricade red for this long.
+@export var danger_flash_time: float = 0.45
+
 @export_group("Combo badge")
 ## The "xN BOUNCE" badge shows from the first combo tier (RunConfig) for this long after the last.
 @export var combo_hold: float = 1.0

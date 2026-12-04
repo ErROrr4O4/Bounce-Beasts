@@ -28,6 +28,8 @@ const C_UI_BORDER := Color("b07444")
 const C_UI_TEXT := Color("fff4e0")
 const C_UI_GOLD := Color("c9a04a")
 const C_DANGER := Color("d9534a")
+## The barricade art reaches this far below the defence line (its posts stand on it).
+const DANGER_ART_BELOW := 8.0
 
 ## Bot mode plays by itself (used by tests and balance checks).
 @export var bot := false
@@ -48,6 +50,10 @@ var phase := Phase.PLAYING
 var view := Vector2(360, 640)
 var launcher := Vector2.ZERO
 var defend_y := 0.0
+## 0..1: how close the lowest monster is to the defence line (drives the red glow).
+var danger := 0.0
+## Seconds left of the red flash after a monster broke through.
+var danger_flash := 0.0
 var arena := Rect2()
 var aiming := false
 var aim_dir := Vector2.UP
@@ -277,6 +283,7 @@ func _on_monster_reached(m: Enemy) -> void:
 	resolved += 1
 	state.stats.leaks += 1
 	state.damage_player(m.attack)
+	danger_flash = cfg.feel.danger_flash_time
 	juice.add_trauma(cfg.feel.leak_trauma)
 	sfx.play(&"leak")
 	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 22)
@@ -696,6 +703,7 @@ func _update_aim_end() -> void:
 
 func _process(delta: float) -> void:
 	anim_t += delta
+	_update_danger(delta)
 	if _slot_art.size() > 0:
 		_refresh_slots()
 	if _debug_label:
@@ -705,6 +713,16 @@ func _process(delta: float) -> void:
 		if _bot_wait > 0.3:
 			_bot_wait = 0.0
 			_bot_turn()
+
+
+func _update_danger(delta: float) -> void:
+	danger_flash = maxf(danger_flash - delta, 0.0)
+	var lowest := -INF
+	for m in monsters():
+		lowest = maxf(lowest, m.position.y + m.radius)
+	var gap := defend_y - lowest
+	danger = clampf(1.0 - gap / cfg.feel.danger_warn, 0.0, 1.0) if lowest > -INF else 0.0
+	queue_redraw()
 
 
 func _bot_turn() -> void:
@@ -1259,6 +1277,37 @@ func _draw() -> void:
 	_draw_play()
 
 
+## The defence line (monsters that reach it hurt you): a red glow above it that rises as the
+## lowest monster gets close and pulses, and the world's barricade along it, which flashes red
+## when a monster breaks through. Tuning: data/run/feel.tres "Danger zone".
+func _draw_danger_zone() -> void:
+	var f := cfg.feel
+	var flash := clampf(danger_flash / f.danger_flash_time, 0.0, 1.0) if f.danger_flash_time > 0.0 else 0.0
+	var pulse := 0.5 + 0.5 * sin(anim_t * f.danger_pulse_speed)
+	var a := lerpf(f.danger_alpha_idle, f.danger_alpha_max, danger * (0.6 + 0.4 * pulse))
+	a = maxf(a, f.danger_alpha_max * flash)
+	var red := Color(0.95, 0.2, 0.15)
+	var top := defend_y - f.danger_glow_height
+	draw_polygon(PackedVector2Array([Vector2(arena.position.x, top), Vector2(arena.end.x, top),
+			Vector2(arena.end.x, defend_y), Vector2(arena.position.x, defend_y)]),
+			PackedColorArray([Color(red, 0.0), Color(red, 0.0), Color(red, a), Color(red, a)]))
+	var art := biome.danger_art
+	if art == null:
+		var dash := arena.position.x
+		while dash < arena.end.x:
+			draw_line(Vector2(dash, defend_y), Vector2(dash + 6, defend_y), Color(red, 0.5 + a), 1.0)
+			dash += 12.0
+		return
+	var tint := Color.WHITE.lerp(Color(1.0, 0.45, 0.4), flash)
+	var w := float(art.get_width())
+	var y := defend_y - art.get_height() + DANGER_ART_BELOW
+	var x := arena.position.x
+	while x < arena.end.x:
+		var part := minf(w, arena.end.x - x)
+		draw_texture_rect_region(art, Rect2(x, y, part, art.get_height()), Rect2(0, 0, part, art.get_height()), tint)
+		x += w
+
+
 func _draw_greybox_floor() -> void:
 	draw_rect(arena, biome.floor)
 	var tile := biome.tile_size
@@ -1286,11 +1335,7 @@ func _draw_greybox_floor() -> void:
 
 
 func _draw_play() -> void:
-	# Defence line.
-	var dash := arena.position.x
-	while dash < arena.end.x:
-		draw_line(Vector2(dash, defend_y), Vector2(dash + 6, defend_y), Color(0.9, 0.35, 0.35, 0.35), 1.0)
-		dash += 12.0
+	_draw_danger_zone()
 	# Active creature waiting at the launcher.
 	if phase == Phase.PLAYING and selected >= 0 and slot_state[selected] == Slot.READY:
 		var c := state.squad[selected]

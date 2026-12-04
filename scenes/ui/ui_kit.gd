@@ -20,6 +20,7 @@ const DANGER := RED
 ## The active trim: wood all year, an event's skin (holly, snow) while it runs.
 static var skin: UiSkin
 const ICON_DIR := "res://assets/ui/icons/"
+const BUTTON_DIR := "res://assets/ui/buttons/"
 ## CreatureData.Rarity order: Common, Rare, Epic, Legendary.
 const RARITY_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const RARITY_COLORS := [Color("a9bfae"), Color("5fa8f0"), Color("b07cf0"), Color("ffc93c")]
@@ -82,11 +83,15 @@ static func title(text: String, size := 33) -> Label:
 
 
 ## Button in a fill colour: "primary" (gold, the one main action), "danger", or a custom colour.
+## Wood, gold, green and red buttons use the painted plates (plate()); other colours a flat box.
 static func button(text: String, height := 48.0, fill := WOOD, size := 22) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, height)
 	b.add_theme_font_size_override("font_size", size)
+	if plate(fill) != null:
+		_style_plate(b, fill)
+		return b
 	var border := fill.lightened(0.35) if fill != WOOD else EDGE
 	b.add_theme_stylebox_override("normal", box(fill, border, 3, 6))
 	b.add_theme_stylebox_override("hover", box(fill.lightened(0.1), border.lightened(0.2), 3, 6))
@@ -106,12 +111,50 @@ static func primary(text: String, height := 60.0) -> Button:
 ## Gold "main action" look for an existing button (e.g. one placed in a .tscn).
 static func style_primary(b: Button) -> void:
 	b.add_theme_font_size_override("font_size", 33)
-	b.add_theme_stylebox_override("normal", box(Color("e0a92e"), GOLD, 3, 8))
-	b.add_theme_stylebox_override("hover", box(Color("efbb3c"), Color("fff3a6"), 3, 8))
-	var pressed := box(Color("b8861f"), GOLD, 3, 8)
-	pressed.content_margin_top = 7
-	b.add_theme_stylebox_override("pressed", pressed)
-	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, Color("fff3a6"), 3, 8))
+	_style_plate(b, GOLD)
+
+
+## The painted button plate for a UI colour (assets/ui/buttons/, PixelLab), drawn as a 9-slice
+## so any size keeps its rim, corners and bottom bevel; null for colours without a plate.
+## state: normal, hover, pressed or disabled.
+static func plate(fill: Color, state := &"normal") -> StyleBoxTexture:
+	var kind := ""
+	if fill == WOOD or fill == WOOD_DARK:
+		kind = "wood"
+	elif fill == GOLD or fill == GOLD_DARK:
+		kind = "gold"
+	elif fill == GREEN:
+		kind = "green"
+	elif fill == RED:
+		kind = "red"
+	if kind == "":
+		return null
+	var sb := StyleBoxTexture.new()
+	sb.texture = load(BUTTON_DIR + kind + ".png")
+	sb.texture_margin_left = 8
+	sb.texture_margin_right = 8
+	sb.texture_margin_top = 8
+	sb.texture_margin_bottom = 11
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 8
+	match state:
+		&"hover":
+			sb.modulate_color = Color(1.06, 1.06, 1.06)
+		&"pressed":
+			sb.modulate_color = Color(0.82, 0.82, 0.82)
+			sb.content_margin_top = 6
+			sb.content_margin_bottom = 5
+		&"disabled":
+			sb.modulate_color = Color(0.6, 0.6, 0.6, 0.85)
+	return sb
+
+
+static func _style_plate(b: Button, fill: Color) -> void:
+	for st in [&"normal", &"hover", &"pressed", &"disabled"]:
+		b.add_theme_stylebox_override(st, plate(fill, st))
+	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, Color("fff3a6"), 2, 8))
 
 
 ## A texture shown at a whole-number scale (pixel art stays crisp).

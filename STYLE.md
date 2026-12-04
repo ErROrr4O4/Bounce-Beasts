@@ -15,7 +15,9 @@ copy the concept's placeholder name ("Forest Clash"); the game is Bounce Beasts.
 ## UI (built: `scenes/ui/ui_kit.gd`, `assets/ui/theme.tres`)
 | Piece | Look | Colours |
 |---|---|---|
-| Panels, buttons, tab bar | Brown wood, light wood rim, thicker bottom edge (bevel), rounded 6 px corners, dark outer edge | wood `#7a4128`, dark wood `#4e2418`, rim `#b07444`, outline `#2a0e06` |
+| Buttons | Painted plates (`assets/ui/buttons/`: wood, gold, green, red; PixelLab) drawn as 9-slices by `UiKit.plate()`, so every size keeps its rim, corners and bottom bevel; pressed = darker and the text drops 3 px, disabled = greyed. Gold is the one main action. Custom-coloured buttons (upgrade cards) stay flat boxes in their creature's colour | |
+| Danger zone (battle) | The world's barricade on the defence line (`BiomeData.danger_art`, default `ui/danger_fence.png`: slanted stakes, rails, red-and-white ribbons, tiled across the arena) with a red glow above it that rises and pulses as the lowest monster closes in, and a red flash when one breaks through (`feel.tres` "Danger zone") | |
+| Panels, tab bar | Brown wood, light wood rim, thicker bottom edge (bevel), rounded 6 px corners, dark outer edge | wood `#7a4128`, dark wood `#4e2418`, rim `#b07444`, outline `#2a0e06` |
 | Cards, lists, odds, quests | Cream parchment inside the wood, tan rim, dark-brown text | cream `#f3dfb5`, rim `#d9a877`, ink `#5a2c1c` |
 | Text | Lilita One, cream-white with a dark-brown outline (labels 3 px, buttons 6 px); titles gold `#ffd84a`. Lilita One has letters, digits and basic punctuation only (· ~ … are fine): symbols such as ★ ✔ ♥ → are drawn as icons (`assets/ui/icons/`), never typed into text; `test_text_fits_font` fails the build otherwise | text `#fff4e0` |
 | Action colours | Green = confirm / level up `#4f8a3c`; red = summon / danger and ribbons `#b03a2e`; gold = the one main action (PLAY) | |
@@ -32,7 +34,7 @@ brings a `UiSkin` (`data/skins/*.tres`, set on its `EventData`) that adds trim w
 runs: Christmas = holly sprigs with berries on panel corners, snow caps on frames, red ribbons.
 `GameData.ui_skin()` picks it from today's date (`-- event` / `?event` previews it).
 
-## Rarity look (owner decision 2026-12-04, to build later)
+## Rarity look (owner decision 2026-12-04; cards and badge built, battle effects later)
 Rarity must read at a glance everywhere a beast appears: its card (Beasts tab, team pick,
 summon reveal, 10-pull grid) and the beast itself in battle. Card colours come from
 `UiKit.RARITY_COLORS`; tiers only add effects, never stats.
@@ -44,6 +46,8 @@ summon reveal, 10-pull grid) and the beast itself in battle. Card colours come f
 | Epic | Purple frame and tint, soft sheen | Purple glow, a few sparkles while flying |
 | Legendary | Bright gold card that glows, slow shine sweep, sparkles | Golden aura, sparkle trail in flight, stronger hit flash |
 | Limited (event beasts, `event_id` set) | Its own card made for the event (Christmas: red-and-green holly frame, snow, lights), on top of its rarity | Its own glow and effects in the event's colours (Twinkledeer: twinkling fairy-light trail) |
+
+**Built:** no stars anywhere: the rarity NAME on a `RarityBadge` (`scenes/ui/rarity_badge.gd`): Common plain grey, Rare blue with a pulsing glow, Epic purple with a glow and a light sheen sweeping across, Legendary gold with a stronger glow, a faster sheen and twinkles. Beast cards are framed and tinted in the rarity colour, the badge sits in its own strip above the beast and nothing on a card covers the beast (tested). Still to build: the in-battle glows and the summon reveal.
 
 Effects must stay readable and calm: glows under the outline, never hiding the sprite, and
 off in the reduce-flashing setting. Build with shaders or pixelfx, not baked into sprites.

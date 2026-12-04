@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_danger_zone",
 	"test_hub_tabs_and_back",
 	"test_prebattle_and_world",
 	"test_meter_fills",
@@ -640,12 +641,48 @@ func test_ui_skin() -> bool:
 	check(ThemeDB.fallback_font.resource_path == ProjectSettings.get_setting("gui/theme/custom_font"), "draw_string text uses the pixel font too")
 	check(theme.default_font.resource_path.ends_with("LilitaOne-Regular.ttf"), "the UI font is Lilita One")
 	check(theme.get_constant("outline_size", "Label") > 0, "labels get the dark outline of the casual mobile look")
+	# Buttons wear the painted plates (owner 2026-12-04), not flat boxes.
+	for fill: Color in [UiKit.WOOD, UiKit.GOLD_DARK, UiKit.GREEN, UiKit.RED]:
+		var b := UiKit.button("x", 48, fill)
+		check(b.get_theme_stylebox("normal") is StyleBoxTexture and b.get_theme_stylebox("pressed") is StyleBoxTexture, "%s button uses its painted plate" % fill.to_html(false))
+		b.free()
+	var gold := UiKit.primary("PLAY")
+	check((gold.get_theme_stylebox("normal") as StyleBoxTexture).texture.resource_path.ends_with("gold.png"), "the main action is the gold plate")
+	gold.free()
 	var run: Node = load("res://scenes/run/run.tscn").instantiate()
 	run.bot = true
 	run.showcase = true
 	root.add_child(run)
 	await physics_frame
 	check(not run._debug_label.visible, "no fps counter in showcase clips")
+	run.free()
+	return true
+
+
+## The danger zone (owner 2026-12-04): every world draws its barricade art on the defence line,
+## the red glow rises as monsters close in, and a monster breaking through flashes it.
+func test_danger_zone() -> bool:
+	for path in ["res://data/biomes/meadow.tres", "res://data/biomes/mushroom.tres"]:
+		check((load(path) as BiomeData).danger_art != null, "%s has barricade art" % path.get_file())
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 3
+	root.add_child(run)
+	await physics_frame
+	for m in run.monsters():
+		m.free()
+	run._process(0.016)
+	check(run.danger == 0.0, "no glow with no monsters (%.2f)" % run.danger)
+	var m: Enemy = run._spawn_monster(false, null, Vector2(180, run.defend_y - run.cfg.feel.danger_warn - 80))
+	await process_frame
+	run._process(0.016)
+	check(run.danger == 0.0, "a far monster leaves the line calm (%.2f)" % run.danger)
+	m.position.y = run.defend_y - m.radius - 10.0
+	run._process(0.016)
+	check(run.danger > 0.85, "a monster at the line makes it glow (%.2f)" % run.danger)
+	run._on_monster_reached(m)
+	check(run.danger_flash > 0.0, "a monster breaking through flashes the barricade")
+	run._process(run.cfg.feel.danger_flash_time + 0.1)
+	check(run.danger_flash == 0.0, "the flash fades")
 	run.free()
 	return true
 
@@ -1111,6 +1148,28 @@ func test_chosen_squad() -> bool:
 	hub.show_tab(&"beasts")
 	var grid: GridContainer = hub.pages[&"beasts"].find_child("Grid", true, false)
 	check(grid.get_child_count() == gd.owned.size(), "the Beasts tab lists every owned beast (%d)" % grid.get_child_count())
+	# Cards (owner 2026-12-04): no stars, the rarity name on a badge with its tier's effects, and
+	# nothing on the card covers the beast.
+	await process_frame
+	for card: Control in grid.get_children():
+		var c: CreatureData = gd.creatures[StringName(card.name)]
+		check(card.find_child("Stars", true, false) == null, "%s: no rarity stars" % card.name)
+		var badge: RarityBadge = card.find_child("Rarity", true, false)
+		check(badge != null and badge.rarity == c.rarity, "%s: shows its rarity badge" % card.name)
+		var pic: TextureRect = card.find_child("Pic", true, false)
+		var tex := pic.texture.get_size()
+		var drawn := Rect2(pic.global_position + (pic.size - tex) / 2.0, tex)  # the sprite as drawn, centred
+		for id in ["Rarity", "BeastName", "Level"]:
+			var other: Control = card.find_child(id, true, false)
+			check(not other.get_global_rect().intersects(drawn), "%s: %s does not cover the beast (%s vs %s)" % [card.name, id, other.get_global_rect(), drawn])
+			check(card.get_global_rect().encloses(other.get_global_rect()), "%s: %s fits on the card" % [card.name, id])
+	var tiers: Array = range(4).map(func(r: int) -> RarityBadge: return RarityBadge.make(r))
+	check(not tiers[0].has_glow() and tiers[1].has_glow() and not tiers[1].has_sheen(), "Common is plain, Rare glows")
+	check(tiers[2].has_sheen() and not tiers[2].has_twinkles() and tiers[3].has_twinkles(), "Epic adds a sheen, Legendary twinkles too")
+	for tb: RarityBadge in tiers:
+		var l: Label = tb.find_child("Name", true, false)
+		check(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x <= tb.size.x - 4, "%s fits its badge" % l.text)
+		tb.free()
 	hub.open_beast(gd.creatures[&"zipwing"])
 	check(hub.stack[0].find_child("LevelUp", true, false) != null and hub.stack[0].find_child("Evolve", true, false) != null,
 			"a beast's page has level up and evolve")

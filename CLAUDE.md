@@ -89,9 +89,9 @@ PDF "Gacha Market Research and Game Concept".
   shards and evolution costs in `docs/design/progression.md`; evolution UI and Sunseeds come with save in
   Phase 3. Warn the owner about the art budget (≈45 generations per 3-form line). PixelLab sound/music need Tier 2; sound is code-made
   for now (owner's choice), revisit before Phase 4 clips.
-- **To do later (owner, 2026-12-04):** rarity look per `STYLE.md` "Rarity look": grey Common, blue Rare,
-  purple Epic, glowing gold Legendary cards with glows and effects in battle; limited (event) beasts get their own
-  card and effects. Remind the owner when the summon reveal or the Beasts cards are next worked on.
+- **To do later (owner, 2026-12-04):** rarity look per `STYLE.md` "Rarity look". Done: no stars, rarity name badge with tier
+  glow/sheen/twinkles, rarity-framed beast cards, painted button plates, battle danger-zone barricade. Still to do: rarity glows
+  in battle, the summon reveal, limited (event) beasts' own card and effects. Remind the owner when the summon reveal is next worked on.
 - **Later (owner, 2026-12-04):** loading screens, and a "downloading data" screen if the game grows too big for the store install (Android asset packs / Play Asset Delivery). Raise it in Phase 5. `concept_14` (critter details, skill tree, item bag, squad synergy meter) is ideas for Phase 3's beast page, skills and synergy.
 - **Whenever a task lacks a good skill, tell the owner** and suggest one to add (they asked
   for this). Known gaps: monetization/economy written sources (dev.to, Medium, Scott Fine,
