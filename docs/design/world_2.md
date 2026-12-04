@@ -25,7 +25,7 @@ Background: one painted 360×640 forest-floor image like the meadow (PixelLab, s
 | **Puffcap** | Splitter | On death bursts into 2 small Spore Puffs (low HP, quick) | Area and splits: Budhop, Thornhog, Dewdrop, Emberkit's spread | Cap cracks and swells at low HP |
 | **Shellcap** | Shield | Its hard cap faces down: hits from below deal 25% damage; hits from the sides or above deal full damage | Bank shots off walls, pierce: Zipwing, Shadepip, Hootlet | Cap drawn thick on the bottom; a "clink" spark and grey number on a blocked hit |
 | **Hopspore** | Disruptor | Every few seconds hops 48 px forward | Priority target; control cancels the hop: Pebblepup, Cometail, Hootlet, Sparkbug | 0.8 s crouch and a ground marker where it will land |
-| **Old Rotcap** (boss) | Boss | Every 12 s plants 3 Puffcaps around itself; cap shield (hits from below deal 50%) | The world's lessons together | 1 s spore ring glows before planting; HP shown in numbers |
+| **Old Rotcap** (boss) | Boss | Every 12 s plants 2 Puffcaps around itself; cap shield (hits from below deal 50%) | The world's lessons together | 1 s spore ring glows before planting; HP shown in numbers |
 
 Control rule: Hopspore's hop is cancelled by a stun or knockback, through the control meter
 (`Enemy.can_control()`), so the control limit still applies.

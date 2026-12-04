@@ -28,7 +28,7 @@ loop = false
 [sub_resource type="Resource" id="Group_summon"]
 script = ExtResource("g")
 monster = ExtResource("m_puffcap")
-count = 3
+count = 2
 hp = 26
 attack = 4
 speed = 15.0

@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="Mix_0"]
 script = ExtResource("g")
 monster = ExtResource("m_hopspore")
-count = 4
+count = 3
 hp = 32
 attack = 5
 speed = 13.0
@@ -19,7 +19,7 @@ wobble = 4.0
 [resource]
 script = ExtResource("1_wd")
 display_name = "Boss Wave"
-monster_count = 6
+monster_count = 4
 spawn_interval = 1.0
 monster_hp = 34
 monster_attack = 4
