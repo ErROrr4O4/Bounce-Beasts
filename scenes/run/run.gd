@@ -1022,7 +1022,7 @@ func _show_results(won: bool, s: Dictionary) -> void:
 func _stat_card(caption: String, value: String, icon_name: String) -> Control:
 	var p := Panel.new()
 	p.custom_minimum_size = Vector2(76, 84)
-	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 3, 4))
+	p.add_theme_stylebox_override("panel", UiKit.card())
 	var ic := UiKit.icon_pic(icon_name, 32)
 	ic.position = Vector2(22, 4)
 	p.add_child(ic)
@@ -1085,7 +1085,7 @@ func _build_hud() -> void:
 	_hud.add_child(_pause_button)
 	# Wave banner, top centre.
 	var banner := Panel.new()
-	banner.add_theme_stylebox_override("panel", UiKit.box(UiKit.skin.ribbon if UiKit.skin else UiKit.RED, UiKit.OUTLINE, 3, 4))
+	banner.add_theme_stylebox_override("panel", UiKit.ribbon_box())
 	banner.position = Vector2(arena.get_center().x - 70, 3)
 	banner.size = Vector2(140, 32)
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1099,7 +1099,7 @@ func _build_hud() -> void:
 	# Squad row, bottom right.
 	var n := state.squad.size()
 	var panel := Panel.new()
-	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD_DARK, UiKit.OUTLINE, 2, 6))
+	panel.add_theme_stylebox_override("panel", UiKit.panel(&"well"))
 	panel.size = Vector2(n * SLOT.x + (n - 1) * SLOT_GAP + 8.0, SLOT.y + 8.0)
 	panel.position = Vector2(view.x - SIDE - panel.size.x, view.y - BOTTOM_UI + (BOTTOM_UI - panel.size.y) / 2.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1142,7 +1142,7 @@ func _build_hud() -> void:
 	_hud.add_child(_combo)
 	_debug_label = _label(Vector2(view.x - 60, 10), 11)
 	# Frame counter only in editor/debug runs, never in release builds or recorded clips.
-	_debug_label.visible = OS.is_debug_build() and not showcase
+	_debug_label.visible = GameData.show_fps and not showcase
 	_debug_label.modulate = Color(1, 1, 1, 0.4)
 	_refresh_slots()
 
@@ -1231,7 +1231,7 @@ func _open_overlay(title: String) -> VBoxContainer:
 	dim.size = view
 	_overlay.add_child(dim)
 	var panel := PanelContainer.new()
-	var sb := UiKit.box(UiKit.WOOD, UiKit.EDGE, 3, 10)
+	var sb := UiKit.panel(&"wood")
 	sb.set_content_margin_all(12)
 	panel.add_theme_stylebox_override("panel", sb)
 	panel.position = Vector2(18, view.y * 0.2)

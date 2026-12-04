@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## Painted banner scene shown behind the title on the Summon tab (316x186); none: a plain colour.
+@export var art: Texture2D
 ## Base odds per rarity, indexed by CreatureData.Rarity. Must sum to 1.0.
 @export var base_rates: PackedFloat32Array = PackedFloat32Array([0.58, 0.30, 0.10, 0.02])
 ## From this pull number on, the top-rarity chance rises by soft_pity_step each pull.

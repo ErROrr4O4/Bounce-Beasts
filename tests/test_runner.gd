@@ -641,6 +641,13 @@ func test_ui_skin() -> bool:
 	check(ThemeDB.fallback_font.resource_path == ProjectSettings.get_setting("gui/theme/custom_font"), "draw_string text uses the pixel font too")
 	check(theme.default_font.resource_path.ends_with("LilitaOne-Regular.ttf"), "the UI font is Lilita One")
 	check(theme.get_constant("outline_size", "Label") > 0, "labels get the dark outline of the casual mobile look")
+	# Panels, cards, ribbons and counters wear painted 9-slices too.
+	for k: StringName in [&"wood", &"cream", &"ribbon", &"well"]:
+		var pb := UiKit.panel(k)
+		check(pb.texture != null and pb.texture_margin_left * 2 < pb.texture.get_width(), "the %s panel art loads and its 9-slice margins fit" % k)
+	check(UiKit.card() is StyleBoxTexture, "cream cards use the parchment art")
+	var std: BannerData = load("res://data/banners/standard.tres")
+	check(std.art != null and std.art.get_size() == Vector2(316, 186), "the standard banner has its painted scene at the summon frame's size")
 	# Buttons wear the painted plates (owner 2026-12-04), not flat boxes.
 	for fill: Color in [UiKit.WOOD, UiKit.GOLD_DARK, UiKit.GREEN, UiKit.RED]:
 		var b := UiKit.button("x", 48, fill)

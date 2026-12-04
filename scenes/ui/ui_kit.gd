@@ -22,6 +22,7 @@ const DANGER := RED
 static var skin: UiSkin
 const ICON_DIR := "res://assets/ui/icons/"
 const BUTTON_DIR := "res://assets/ui/buttons/"
+const PANEL_DIR := "res://assets/ui/panels/"
 ## CreatureData.Rarity order: Common, Rare, Epic, Legendary.
 const RARITY_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const RARITY_COLORS := [Color("a9bfae"), Color("5fa8f0"), Color("b07cf0"), Color("ffc93c")]
@@ -45,9 +46,26 @@ static func box(fill: Color, border: Color, width := 3, radius := 6) -> StyleBox
 	return sb
 
 
-## Cream card inside wood (roster cards, shop items, quest lists).
-static func card() -> StyleBoxFlat:
-	return box(CREAM, CREAM_DARK, 3, 4)
+## Cream card inside wood (roster cards, shop items, quest lists): the painted parchment card.
+static func card() -> StyleBox:
+	return panel(&"cream")
+
+
+## Painted panel art (assets/ui/panels/, PixelLab) as a 9-slice: wood (window board, its planks
+## tiled), cream (parchment card), ribbon (red title plate), well (dark inset for counters and
+## the battle HUD). Content margins match the old flat boxes so layouts don't move.
+static func panel(kind: StringName) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load(PANEL_DIR + String(kind) + ".png")
+	var m: int = {&"wood": 7, &"cream": 6, &"ribbon": 4, &"well": 7}.get(kind, 6)
+	sb.texture_margin_left = m
+	sb.texture_margin_right = m
+	sb.texture_margin_top = m
+	sb.texture_margin_bottom = m
+	if kind == &"wood":
+		sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	sb.set_content_margin_all(6)
+	return sb
 
 
 static func icon(name: String) -> Texture2D:
@@ -197,7 +215,7 @@ static func floor(parent: Control, biome: BiomeData, rect: Rect2, tint := Color.
 ## A short message that fades out (e.g. "Coming soon" on a locked stage).
 static func toast(parent: Control, text: String) -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(Color(WOOD_DARK, 0.95), EDGE, 3, 6))
+	p.add_theme_stylebox_override("panel", panel(&"well"))
 	var l := label(text, 16)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -218,7 +236,7 @@ static func chip(icon_name: String, text: String, w := 108.0) -> Control:
 	var p := Panel.new()
 	p.custom_minimum_size = Vector2(w, 28)
 	p.size = Vector2(w, 28)
-	p.add_theme_stylebox_override("panel", box(WOOD_DARK, OUTLINE, 2, 8))
+	p.add_theme_stylebox_override("panel", panel(&"well"))
 	var ic := icon_pic(icon_name, 32)
 	ic.position = Vector2(-6, -2)
 	p.add_child(ic)
@@ -239,13 +257,19 @@ static func ribbon(text: String, w := 220.0) -> Control:
 	var p := Panel.new()
 	p.size = Vector2(w, 34)
 	p.custom_minimum_size = p.size
-	var col := skin.ribbon if skin else RED
-	p.add_theme_stylebox_override("panel", box(col, col.darkened(0.35), 3, 4))
+	p.add_theme_stylebox_override("panel", ribbon_box())
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(w, 32)
 	l.position.y = 1
 	p.add_child(l)
 	return p
+
+
+## The ribbon plate: the painted red one, or a flat box in an event skin's own ribbon colour.
+static func ribbon_box() -> StyleBox:
+	if skin and skin.ribbon != RED:
+		return box(skin.ribbon, skin.ribbon.darkened(0.35), 3, 4)
+	return panel(&"ribbon")
 
 
 ## Adds the active skin's trim (holly corners, snow cap) on top of a framed control.

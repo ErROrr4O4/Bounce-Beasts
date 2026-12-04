@@ -84,7 +84,7 @@ func show_tab(id: StringName) -> void:
 
 func _build_tab_bar() -> void:
 	var bar := Panel.new()
-	bar.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD_DARK, UiKit.OUTLINE, 0))
+	bar.add_theme_stylebox_override("panel", UiKit.panel(&"wood"))
 	bar.position = Vector2(0, H - BAR_H)
 	bar.size = Vector2(W, BAR_H)
 	add_child(bar)
@@ -534,7 +534,7 @@ static func map_points(n: int, area: Rect2) -> Array[Vector2]:
 ## Wood header strip with a back button and a title; returns it.
 func _header(screen: Control, text: String) -> Control:
 	var head := Panel.new()
-	head.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD, UiKit.EDGE, 3, 0))
+	head.add_theme_stylebox_override("panel", UiKit.panel(&"wood"))
 	head.size = Vector2(W, 46)
 	screen.add_child(head)
 	var back := UiKit.button("", 36)
@@ -678,14 +678,21 @@ func _summon_page() -> Control:
 	page.name = "Summon"
 	var banner: BannerData = event.banner if event else GameData.banners[&"standard"]
 	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD, UiKit.EDGE, 4, 6))
+	frame.add_theme_stylebox_override("panel", UiKit.panel(&"wood"))
 	frame.position = Vector2(12, 16)
 	frame.size = Vector2(W - 24, 250)
 	page.add_child(frame)
-	var sky := ColorRect.new()
-	sky.color = Color("3d5f9a") if event else Color("6f9a4a")
+	var sky_size := frame.size - Vector2(20, 64)
+	var sky: Control
+	if banner.art:
+		sky = UiKit.pic(banner.art, 1)
+		sky.name = "BannerArt"
+	else:
+		sky = ColorRect.new()
+		(sky as ColorRect).color = Color("3d5f9a") if event else Color("6f9a4a")
 	sky.position = Vector2(10, 10)
-	sky.size = frame.size - Vector2(20, 64)
+	sky.size = sky_size
+	sky.clip_contents = true
 	frame.add_child(sky)
 	var title := UiKit.title(banner.display_name.to_upper(), 33)
 	title.position = Vector2(10, 18)
@@ -997,7 +1004,9 @@ func popup(title_text: String) -> VBoxContainer:
 			pop())
 	layer.add_child(dim)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD, UiKit.EDGE, 3, 10))
+	var sb := UiKit.panel(&"wood")
+	sb.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", sb)
 	panel.position = Vector2(30, 200)
 	panel.size = Vector2(W - 60, 0)
 	layer.add_child(panel)

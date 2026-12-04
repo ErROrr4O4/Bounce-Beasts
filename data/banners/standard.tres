@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="BannerData" format=3]
+[gd_resource type="Resource" script_class="BannerData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://systems/banner_data.gd" id="1_bd"]
+[ext_resource type="Texture2D" path="res://assets/banners/cometail_den.png" id="2_art"]
 
 [resource]
 script = ExtResource("1_bd")
 id = &"standard"
 display_name = "Standard Den"
+art = ExtResource("2_art")
 base_rates = PackedFloat32Array(0.58, 0.3, 0.1, 0.02)
 soft_pity_start = 50
 soft_pity_step = 0.06

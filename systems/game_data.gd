@@ -35,6 +35,8 @@ func squad_for(cfg: RunConfig) -> Array[StringName]:
 var hub_tab := &"play"
 ## Playtest switch (settings): show the event as running whatever today's date is.
 var event_preview := false
+## Playtest switch: show the fps counter in runs ("-- fps" or "?fps"); players never see it.
+var show_fps := false
 
 
 ## Today as "YYYY-MM-DD" (local time).
@@ -128,10 +130,13 @@ func _ready() -> void:
 	# Playtest: "-- event" on the command line or "?event" in the web URL shows the event now.
 	if "event" in OS.get_cmdline_user_args():
 		event_preview = true
+	show_fps = "fps" in OS.get_cmdline_user_args()
 	if OS.has_feature("web"):
 		var q: Variant = JavaScriptBridge.eval("location.search", true)
 		if q is String and (q as String).contains("event"):
 			event_preview = true
+		if q is String and (q as String).contains("fps"):
+			show_fps = true
 	# Text drawn in code (draw_string) uses the fallback font; make it the project's UI font.
 	var font_path: String = ProjectSettings.get_setting("gui/theme/custom_font", "")
 	if font_path != "":
