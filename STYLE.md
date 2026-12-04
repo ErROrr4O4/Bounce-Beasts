@@ -29,6 +29,22 @@ brings a `UiSkin` (`data/skins/*.tres`, set on its `EventData`) that adds trim w
 runs: Christmas = holly sprigs with berries on panel corners, snow caps on frames, red ribbons.
 `GameData.ui_skin()` picks it from today's date (`-- event` / `?event` previews it).
 
+## Rarity look (owner decision 2026-12-04, to build later)
+Rarity must read at a glance everywhere a beast appears: its card (Beasts tab, team pick,
+summon reveal, 10-pull grid) and the beast itself in battle. Card colours come from
+`UiKit.RARITY_COLORS`; tiers only add effects, never stats.
+
+| Tier | Card background | In battle |
+|---|---|---|
+| Common | Grey frame, plain cream | Nothing extra |
+| Rare | Blue frame and tint | Faint blue outline glow |
+| Epic | Purple frame and tint, soft sheen | Purple glow, a few sparkles while flying |
+| Legendary | Bright gold card that glows, slow shine sweep, sparkles | Golden aura, sparkle trail in flight, stronger hit flash |
+| Limited (event beasts, `event_id` set) | Its own card made for the event (Christmas: red-and-green holly frame, snow, lights), on top of its rarity | Its own glow and effects in the event's colours (Twinkledeer: twinkling fairy-light trail) |
+
+Effects must stay readable and calm: glows under the outline, never hiding the sprite, and
+off in the reduce-flashing setting. Build with shaders or pixelfx, not baked into sprites.
+
 ## What to take from the concept art
 - **Camera:** high top-down (3/4) view of a flat arena floor. Creatures and monsters stand on
   the floor with a soft oval shadow under them.
