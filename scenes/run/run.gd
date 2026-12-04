@@ -433,6 +433,8 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 func _on_ball_returned(b: CreatureBall) -> void:
 	if b.is_bubble:
 		_bubble_pop(b)
+	if not b.is_split_child:
+		_festive_join(b)
 	if not b.strung.is_empty():
 		_string_flash(b)
 	if b.is_split_child or not b.has_meta("slot"):
@@ -570,27 +572,83 @@ func _fire_quills(pos: Vector2, c: CreatureData, scale_factor: float) -> void:
 
 
 ## Twinkledeer comes home: the light string flashes and zaps every monster still on it.
-## Form 2 (tier 2): the flash also dazzles them (a stun through the control limit; not bosses).
-## Form 3 (tier 3): the next creature launched carries a new string for it (relay link).
+## What its evolved forms add depends on the playtest set (CreatureForm.alt_twist):
+## set A: dazzle (Form 2: the flash stuns, through the control limit, never a boss) and relay
+## (Form 3: the next beast launched carries a new string for it);
+## set B: chain_reaction (Form 2: if the flash finishes a monster, the rest flash again for
+## chain_share, up to chain_max times) and festive_spirit (Form 3: every other beast that comes
+## home while the string is lit adds its element to the flash).
 func _string_flash(ball: CreatureBall) -> void:
 	var c := ball.string_from if ball.string_from else ball.creature
 	var dmg := maxi(1, roundi(state.compute_damage(c, 0, ball.damage_scale) * state.ability(c, "share")))
-	var tier := state.tier_of(c)
+	var tw := c.twists(state.form_of(c))
 	state.stats.strings += 1
 	sfx.play(&"chime", 0.1)
-	for m in ball.strung:
-		if is_instance_valid(m) and not m.dead:
-			Fx.ring(_fx, m.position, m.radius + 6.0, Color(1, 0.9, 0.45), 0.25)
-			_damage(m, dmg, 0, Color(1, 0.9, 0.45))
-			if tier >= 2 and not m.dead and not m.is_boss and m.can_control():
-				state.stats.dazzles += 1
-				var d := state.ability(c, "dazzle_time")
-				m.stun(d)
-				m.add_control(d)
+	var live := ball.strung.filter(func(m: Enemy) -> bool: return is_instance_valid(m) and not m.dead)
+	var rounds := 1 + (int(state.ability(c, "chain_max")) if &"chain_reaction" in tw else 0)
+	for r in rounds:
+		var hit := dmg if r == 0 else maxi(1, roundi(dmg * pow(state.ability(c, "chain_share"), r)))
+		var killed := 0
+		for m: Enemy in live:
+			Fx.ring(_fx, m.position, m.radius + 6.0 + r * 4.0, Color(1, 0.9, 0.45), 0.25)
+			_damage(m, hit, 0, Color(1, 0.9, 0.45))
+			killed += int(m.dead)
+		live = live.filter(func(m: Enemy) -> bool: return not m.dead)
+		if r > 0:
+			state.stats.chains += 1
+		if killed == 0 or live.is_empty():
+			break
+	for m: Enemy in live:
+		if &"dazzle" in tw and not m.is_boss and m.can_control():
+			state.stats.dazzles += 1
+			var d := state.ability(c, "dazzle_time")
+			m.stun(d)
+			m.add_control(d)
+		for el in ball.festive:
+			_festive_effect(c, el, m)
+	if not ball.festive.is_empty():
+		state.stats.festive += 1
 	ball.strung.clear()
-	if tier >= 3 and ball.string_from == null:
+	ball.festive.clear()
+	if &"relay" in tw and ball.string_from == null:
 		state.stats.relays += 1
 		relay_string = c
+
+
+## Festive Spirit: what one squad mate's element adds to the flash on one monster.
+func _festive_effect(c: CreatureData, element: StringName, m: Enemy) -> void:
+	if m.dead:
+		return
+	match element:
+		&"fire":
+			m.ignite(cfg.burn_time, cfg.burn_tick)
+		&"lightning":
+			_damage(m, int(state.ability(c, "festive_zap")), 0, Color(1, 0.95, 0.45))
+		&"water", &"shadow":
+			m.weaken(state.ability(c, "festive_weak_time"), state.ability(c, "festive_weak_mult"))
+		&"earth", &"air":
+			if m.can_control() and not m.is_boss:
+				m.push(Vector2(0, -state.ability(c, "festive_push") * m.control_strength()))
+				m.add_control(cfg.knockback_control)
+		&"light":
+			if m.can_control() and not m.is_boss:
+				var d := state.ability(c, "festive_stun")
+				m.stun(d)
+				m.add_control(d)
+
+
+## Festive Spirit: a squad mate coming home while a Twinkledeer string is lit adds its element.
+func _festive_join(b: CreatureBall) -> void:
+	for other in _balls.get_children():
+		var deer := other as CreatureBall
+		if deer == null or deer == b or deer.strung.is_empty() or deer.string_from != null:
+			continue
+		var c := deer.creature
+		if c == b.creature or not &"festive_spirit" in c.twists(state.form_of(c)):
+			continue
+		if not deer.festive.has(b.creature.element):
+			deer.festive.append(b.creature.element)
+			Fx.line(_fx, b.position, deer.position, Color(1, 0.85, 0.4))
 
 
 func _lamp_flash(ball: CreatureBall) -> void:

@@ -17,8 +17,12 @@ const PARAM_NAMES := {
 	"bubble_life": "Bubble life (seconds)", "bubble_damage": "Bubble damage (share)",
 	"pop_radius": "Pop radius", "pop_damage": "Pop damage", "pull_speed": "Pull speed",
 	"duration": "Duration (seconds)", "squad_speed_aura": "Squad launch speed aura",
+	"chain_share": "Chain flash damage (share)", "chain_max": "Extra chain flashes",
+	"festive_zap": "Festive lightning damage", "festive_weak_time": "Festive weaken (seconds)",
+	"festive_weak_mult": "Festive weaken", "festive_stun": "Festive dazzle (seconds)",
+	"festive_push": "Festive knockback",
 }
-const SHARES := ["share", "damage_scale", "bubble_damage", "per_hit", "squad_speed_aura"]
+const SHARES := ["share", "damage_scale", "bubble_damage", "per_hit", "squad_speed_aura", "chain_share"]
 
 var creature: CreatureData
 var form := 1
@@ -124,7 +128,7 @@ func _ready() -> void:
 	# Every form and what it adds.
 	var fm := _card(col, rc)
 	fm.name = "Forms"
-	fm.add_child(_head("FORMS"))
+	fm.add_child(_head("FORMS" + ((" (playtest set %s)" % ("B" if CreatureForm.use_alt else "A")) if creature.has_alt_twists() else "")))
 	var rules: EvolutionRules = load("res://data/economy/evolution.tres")
 	for f in range(1, 4):
 		fm.add_child(_form_row(f, rules, w))
@@ -175,7 +179,7 @@ func _form_row(f: int, rules: EvolutionRules, w: float) -> Control:
 	var fd := creature.form_data(f)
 	var dmg := creature.base_damage + creature.form_damage_bonus(f)
 	box.add_child(_line("%s   ·   Damage %d   ·   Size x%.1f" % [need, dmg, creature.form_radius_scale(f)], 11, Color(UiKit.INK, 0.8)))
-	var what := creature.description if f == 1 else (fd.description if fd else "")
+	var what := creature.description if f == 1 else (fd.active_description() if fd else "")
 	if f > 1:
 		box.add_child(_line(what, 11, UiKit.INK))
 		var live := fd != null and fd.twist_in_battle
@@ -190,7 +194,7 @@ func _form_row(f: int, rules: EvolutionRules, w: float) -> Control:
 func _fmt(key: String, v: float) -> String:
 	if key in SHARES:
 		return "%d%%" % roundi(v * 100.0)
-	if key == "weak_mult":
+	if key in ["weak_mult", "festive_weak_mult"]:
 		return "+%d%%" % roundi((v - 1.0) * 100.0)
 	return str(int(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v
 

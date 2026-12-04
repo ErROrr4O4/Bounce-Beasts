@@ -35,6 +35,8 @@ var strung: Array[Enemy] = []
 ## string_cap monsters; it flashes with that creature's damage when the ball comes home.
 var string_from: CreatureData = null
 var string_cap := 0
+## Festive Spirit (Twinkledeer Form 3, set B): elements squad mates brought home while lit.
+var festive: Array[StringName] = []
 ## Bubbles (Budhop): drawn as a bubble, pop when max_life runs out (0 = no limit).
 var is_bubble := false
 var max_life := 0.0

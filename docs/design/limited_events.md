@@ -39,6 +39,14 @@ its antlers, red scarf); draw its Form 3 sprite to match that picture.
   carries a new string for it (up to `relay_links`, 4 monsters) and flashes it with
   Twinkledeer's damage and dazzle when that beast comes home. A relay flash arms no new relay.
   Forms come with save (level and evolve); the bot plays Form 1, so the 27% below is unchanged.
+- **Playtest set B** (owner, 2026-12-04, to compare with the set above; Settings → "Evolved
+  abilities: SET A/B", saved, switches battle, showcase and info screen; `CreatureForm.alt_twist`):
+  Form 2 **Chain Reaction**: if the flash finishes a monster, the rest of the string flashes
+  again for `chain_share` (50%), up to `chain_max` (2) more times. Form 3 **Festive Spirit**:
+  every other beast that comes home while the string is lit adds its element to the flash
+  (fire burns, lightning +`festive_zap`, water/shadow weaken, earth/air knock back, light
+  dazzles; control through the control limit, never a boss). When the owner picks, delete the
+  losing set's twist, its showcase beat and the switch.
 - Upgrade card: **Brighter Bulbs**, the flash deals more damage.
 
 | Number | Value | Why |

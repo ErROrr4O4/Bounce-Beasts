@@ -1266,6 +1266,20 @@ func open_settings() -> void:
 		GameData.reduce_flashing = not GameData.reduce_flashing
 		flash_label.call())
 	box.add_child(flash)
+	var twist := UiKit.button("", 48)
+	twist.name = "AltTwists"
+	var twist_label := func() -> void:
+		twist.text = "Evolved abilities: SET %s" % ("B" if GameData.alt_twists else "A")
+	twist_label.call()
+	twist.pressed.connect(func() -> void:
+		GameData.alt_twists = not GameData.alt_twists
+		twist_label.call())
+	box.add_child(twist)
+	var tl := UiKit.label("Playtest: A = Dazzle + Relay, B = Chain Reaction + Festive Spirit (Twinkledeer)", 11)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(W - 84, 0)
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(tl)
 	if GameData.testing_tools_shown():
 		var t := UiKit.label("Testing (until launch)", 11)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

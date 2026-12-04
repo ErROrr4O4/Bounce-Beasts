@@ -22,6 +22,7 @@ var uncovered: Callable = func() -> bool: return true
 ## Times (loop clock) at which a white flash or tint started, for the flash-rate test.
 var flashes: Array[float] = []
 var _focused := true
+var _built_alt := false
 var _stop := 0.0
 var _redraw := 0.0
 var _pips: Array[Control] = []
@@ -38,15 +39,25 @@ static func make(d: ShowcaseData, c: CreatureData, area: Vector2) -> BannerShowc
 	s.clip_contents = true
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.mouse_filter = Control.MOUSE_FILTER_PASS
-	for b in d.beats:
-		if not s.shows(b):
-			continue
-		s.starts.append(s.loop_len)
-		s.beats.append(b)
-		s.loop_len += b.duration
-	s.loop_len += d.fade_time
+	s._build_beats()
 	s._build_overlay()
 	return s
+
+
+## The beats this beast plays now (rebuilt when the playtest set A/B changes).
+func _build_beats() -> void:
+	beats.clear()
+	starts = PackedFloat32Array()
+	loop_len = 0.0
+	_built_alt = CreatureForm.use_alt
+	for b in data.beats:
+		if not shows(b):
+			continue
+		starts.append(loop_len)
+		beats.append(b)
+		loop_len += b.duration
+	loop_len += data.fade_time
+	t = 0.0
 
 
 ## Whether a beat is played: its form has art, and an evolved ability (twist) is one the beast
@@ -54,12 +65,12 @@ static func make(d: ShowcaseData, c: CreatureData, area: Vector2) -> BannerShowc
 func shows(b: ShowcaseBeat) -> bool:
 	if not creature.has_form_art(b.form):
 		return false
-	match b.twist:
-		"dazzle":
-			return creature.ability_tier(b.form) >= 2
-		"relay":
-			return creature.ability_tier(b.form) >= 3 and data.relay_ally != null
-	return true
+	if b.twist == "":
+		return true
+	var fd := creature.form_data(b.form)
+	if fd == null or fd.active_twist() != StringName(b.twist):
+		return false
+	return data.relay_ally != null or not b.twist in ["relay", "festive_spirit"]
 
 
 ## Flights of an ability beat as [start, end] shares of its duration: the beast's, and in a
@@ -138,6 +149,8 @@ func active() -> bool:
 func _process(delta: float) -> void:
 	if not active():
 		return
+	if _built_alt != CreatureForm.use_alt:
+		_build_beats()
 	step(delta)
 	_redraw += delta
 	if _redraw >= 1.0 / maxf(data.max_fps, 1.0):
@@ -325,17 +338,20 @@ func _monster_pos(m: int) -> Vector2:
 	return data.monster_spots[m] * size if m < data.monster_spots.size() else Vector2(size.x * (m + 1) / 4.0, size.y * 0.3)
 
 
-func _draw_monsters(alpha: float, hit: bool) -> void:
+func _draw_monsters(alpha: float, hit: bool, per := PackedFloat32Array()) -> void:
 	if alpha <= 0.0:
 		return
 	for m in data.monsters.size():
+		var a := alpha * (per[m] if m < per.size() else 1.0)
+		if a <= 0.0:
+			continue
 		var art := data.monsters[m]
 		var tex := art.anim_frame(&"hit" if hit else &"idle", t + m * 0.3)
 		if tex == null:
 			continue
 		var sz := tex.get_size() * float(data.monster_scale)
 		var p := _monster_pos(m)
-		draw_texture_rect(tex, Rect2(p - Vector2(sz.x / 2.0, sz.y), sz), false, Color(1, 1, 1, alpha))
+		draw_texture_rect(tex, Rect2(p - Vector2(sz.x / 2.0, sz.y), sz), false, Color(1, 1, 1, a))
 
 
 ## Flies home -> each monster -> home, stringing them; then the string flashes and zaps them.
@@ -358,6 +374,8 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		_draw_beast(form, &"cheer", data.home * size, 0.0)
 	elif b.twist == "relay":
 		_draw_ally(data.ally_home * size, 0.0)  # waits for its turn
+	elif b.twist == "festive_spirit":
+		_draw_festive_ally(k, fly.y)
 	if k < fly.y:
 		var pts: Array[Vector2] = [home]
 		for m in n:
@@ -379,6 +397,9 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		return
 	var end := ps[pi + 1].x if not last else 1.0
 	var z := (k - fly.y) / maxf(end - fly.y, 0.001)
+	if b.twist == "chain_reaction":
+		_draw_chain(z, home, form)
+		return
 	var finish := last and b.twist != "dazzle"
 	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0) if finish else 1.0, z < 0.45)
 	if dizzy and not finish:
@@ -388,12 +409,70 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		var r := 10.0 + 30.0 * _ease(clampf(z * 1.6, 0.0, 1.0))
 		draw_arc(p, r, 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(z * 1.3, 0.0, 1.0)), 3.0)
 		_draw_sparks(p, z, ZAP, 26.0)
+	if b.twist == "festive_spirit":
+		_draw_flames(clampf((z - 0.15) / 0.2, 0.0, 1.0) * (1.0 - clampf((z - 0.5) / 0.3, 0.0, 1.0)))
 	if z < 0.25:
 		_draw_string(home, n)
 	if relay:
 		_draw_ally(home, 0.0)
 	else:
 		_draw_beast(form, &"cheer", home, 0.0)
+
+
+## Chain Reaction: the flash finishes one monster, so the rest flash again (smaller rings),
+## and again: one wave per monster left, each finishing the next.
+func _draw_chain(z: float, home: Vector2, form: int) -> void:
+	var n := data.monsters.size()
+	var wave_len := 1.0 / float(n + 1)
+	var alphas := PackedFloat32Array()
+	for m in n:
+		alphas.append(1.0 - clampf((z - wave_len * (m + 0.6)) / (wave_len * 0.5), 0.0, 1.0))
+	_draw_monsters(1.0, false, alphas)
+	for w in n:
+		var wz := (z - wave_len * w) / wave_len
+		if wz < 0.0 or wz > 1.0:
+			continue
+		for m in range(w, n):
+			var p := _monster_pos(m) - Vector2(0, 10)
+			var r := (10.0 + 30.0 * _ease(clampf(wz * 1.6, 0.0, 1.0))) * (1.0 - 0.25 * w)
+			draw_arc(p, r, 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(wz * 1.3, 0.0, 1.0)), 3.0 - w)
+			_draw_sparks(p, wz, ZAP, 26.0 - w * 6.0)
+	if z < 0.2:
+		_draw_string(home, n)
+	_draw_beast(form, &"cheer", home, 0.0)
+
+
+## Festive Spirit: while the beast is out, the squad mate comes home (dropping in from above),
+## and a gold spark runs from it to the string; it waits there and cheers at the flash.
+func _draw_festive_ally(k: float, fly_end: float) -> void:
+	var land := fly_end * 0.6
+	var home := data.ally_home * size
+	var p := home
+	var spin := 0.0
+	if k < land:
+		var a := clampf(k / land, 0.0, 1.0)
+		p = Vector2(home.x + 40.0 * (1.0 - a), lerpf(-30.0, home.y, _ease(a)))
+		spin = t * 14.0
+	_draw_ally(p, spin)
+	var g := (k - land) / maxf(fly_end - land, 0.001)
+	if g > 0.0 and g < 1.0:
+		var to := data.home * size - Vector2(0, 30)
+		var s := home - Vector2(0, 30)
+		draw_line(s, s.lerp(to, g), Color(1, 0.6, 0.2, 1.0 - g * 0.5), 2.0)
+		_draw_sparks(s.lerp(to, g), 0.5, Color(1, 0.6, 0.2), 6.0)
+
+
+## Flames flickering on every monster (the fire the squad mate brought).
+func _draw_flames(alpha: float) -> void:
+	if alpha <= 0.0:
+		return
+	for m in data.monsters.size():
+		var base := _monster_pos(m) - Vector2(0, 4)
+		for i in 4:
+			var x := -9.0 + i * 6.0
+			var h := 6.0 + 4.0 * absf(sin(t * 9.0 + i * 1.7 + m))
+			draw_rect(Rect2((base + Vector2(x, -h)).floor(), Vector2(3, h)), Color(1, 0.45, 0.1, alpha))
+			draw_rect(Rect2((base + Vector2(x + 1, -h * 0.6)).floor(), Vector2(1, h * 0.6)), Color(1, 0.9, 0.3, alpha))
 
 
 ## The relay's squad mate (Form 1, its ready pose while flying), feet on p.

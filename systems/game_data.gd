@@ -83,6 +83,15 @@ var reduce_flashing := false:
 		save_now()
 
 
+## Playtest: which idea each evolved form plays (false = set A, true = set B; see
+## CreatureForm.alt_twist). Saved; switches battle, the showcase and the info screen together.
+var alt_twists := false:
+	set(v):
+		alt_twists = v
+		CreatureForm.use_alt = v
+		save_now()
+
+
 ## The save (docs/design/save.md): one JSON file in user://, written after every change.
 var save_path := "user://save.json"
 ## Old playtest prefs (stage clears, home beast), imported once into the first save (owner, Q2).
@@ -150,7 +159,7 @@ func capture() -> Dictionary:
 		"energy": energy,
 		"stages": {"cleared": done},
 		"home": {"favorite": String(favorite), "favorite_form": favorite_form, "hub_tab": String(hub_tab)},
-		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing},
+		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing, "alt_twists": alt_twists},
 		"stats": stats,
 	}
 
@@ -188,6 +197,7 @@ func apply(d: Dictionary) -> void:
 	favorite_form = clampi(int(home.get("favorite_form", 1)), 1, 3)
 	sound_on = bool((d.get("settings", {}) as Dictionary).get("sound", true))
 	reduce_flashing = bool((d.get("settings", {}) as Dictionary).get("reduce_flashing", false))
+	alt_twists = bool((d.get("settings", {}) as Dictionary).get("alt_twists", false))
 	_refresh_owned()
 	var sq: Array[StringName] = []
 	for id: String in d.get("squad", []):
