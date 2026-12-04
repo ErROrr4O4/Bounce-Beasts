@@ -1376,6 +1376,14 @@ func test_home_pet() -> bool:
 	pet.pat()
 	check(pet.mood == &"happy", "and enjoys a pat again after a rest")
 	pet.free()
+	# Every word the bubble says can be drawn in the UI font (a missing glyph shows as boxes).
+	var font: Font = load(ProjectSettings.get_setting("gui/theme/custom_font"))
+	for word: String in PetBeast.HAPPY_WORDS + [PetBeast.GRUMPY_WORD, PetBeast.CALM_WORD]:
+		var ok := true
+		for ch in word:
+			if ch != " " and not font.has_char(ch.unicode_at(0)):
+				ok = false
+		check(ok, "the bubble word \"%s\" is drawable in the UI font" % word)
 	# The picker: only forms with art; the choice is saved.
 	var was_path: String = gd.prefs_path
 	gd.prefs_path = "user://test_prefs.cfg"

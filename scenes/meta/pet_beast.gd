@@ -11,7 +11,10 @@ signal mood_changed(mood: StringName)
 const HEART := "res://assets/ui/icons/heart.png"
 const PET_CONFIG := "res://data/home/pet.tres"
 const FEEL := "res://data/run/feel.tres"
-const HAPPY_WORDS := ["♥", "Hehe!", "More!", "♥ ♥"]
+## Words only: the UI font (Lilita One) has no heart or other symbol glyphs; hearts are icons.
+const HAPPY_WORDS := ["Hehe!", "More!", "Yay!", "Purr~"]
+const GRUMPY_WORD := "Hmph!"
+const CALM_WORD := "..."
 
 var cfg: PetConfig
 var art: CreatureArt
@@ -81,7 +84,7 @@ func _process(delta: float) -> void:
 		_mark.scale = Vector2.ONE * 2.0 * (1.0 + 0.15 * sin(t * 12.0))
 		if _sulk <= 0.0:
 			_mark.visible = false
-			_say("...")
+			_say(CALM_WORD)
 			_set_mood(&"calm")
 			_set_pose(&"idle")
 	elif pose != &"idle" and _pose_t >= maxf(art.anim_length(pose), 0.6):
@@ -115,7 +118,7 @@ func pat() -> void:
 	pats = pats.filter(func(x: float) -> bool: return x > t - cfg.annoy_window)
 	if mood == &"annoyed":
 		_sulk = minf(_sulk + cfg.sulk_extra, cfg.sulk_max)
-		_say("Hmph!")
+		_say(GRUMPY_WORD)
 		_shake()
 		return
 	if pats.size() > cfg.annoy_pats:
@@ -151,7 +154,7 @@ func _annoy() -> void:
 	_set_mood(&"annoyed")
 	_set_pose(&"hit")
 	_mark.visible = true
-	_say("Hmph!")
+	_say(GRUMPY_WORD)
 	_sfx.play(&"hit")
 	_shake()
 
