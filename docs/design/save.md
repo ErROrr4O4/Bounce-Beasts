@@ -141,8 +141,8 @@ Analytics uses `player_id`, never the Google or Apple id (`game-analytics-setup`
 - **Paid purchases** need a receipt check and a server; out of scope until the shop is built.
 
 ## Found while writing
-`BannerData.duplicate_shards` is 5/10/25/60, `progression.md` says 5/10/20/40. One of them is
-stale; fixed with the shards step (the pacing simulation used the doc's numbers).
+`BannerData.duplicate_shards` was 5/10/25/60 while `progression.md` and the pacing simulation
+use 5/10/20/40; settled at 5/10/20/40 with the summon step (2026-12-04).
 
 ## Owner decisions (2026-12-04)
 - **Q1 Cloud save:** local only now; Google Play Games Saved Games in Phase 5. No server yet.

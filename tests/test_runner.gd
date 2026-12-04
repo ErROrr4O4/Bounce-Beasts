@@ -4,7 +4,7 @@
 extends SceneTree
 
 const TESTS := [
-	"test_save_system", "test_flight_look",
+	"test_save_system", "test_summon", "test_flight_look",
 	"test_danger_zone",
 	"test_hub_tabs_and_back",
 	"test_prebattle_and_world",
@@ -1788,6 +1788,61 @@ func test_save_system() -> bool:
 	SaveGame.erase(gd.prefs_path)
 	gd.save_path = keep_path
 	gd.prefs_path = keep_prefs
+	gd.apply(keep)
+	gd.save_now()
+	return true
+
+
+## Summons (gacha-economy): tickets spent, pity saved and shared by banners of one group,
+## duplicates give shards, the screen shows the real overall rate, the reveal can be skipped.
+func test_summon() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var std: BannerData = gd.banners[&"standard"]
+	var eff := Gacha.effective_top_rate(std)
+	check(eff > std.base_rates[3] and absf(eff - 0.0302) < 0.002, "the overall Legendary rate with pity is shown (%.2f%%, simulation 3.02%%)" % (eff * 100.0))
+	var keep := (gd.capture() as Dictionary).duplicate(true)
+	gd.wallet["tickets"] = 5
+	check(gd.summon(std, 10).is_empty() and gd.tickets() == 5, "too few tickets: nothing is spent or rolled")
+	gd.wallet["tickets"] = 20
+	gd.pity.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var res: Array[Dictionary] = gd.summon(std, 10, rng)
+	check(res.size() == 10 and gd.tickets() == 10, "a 10x summon costs 10 tickets and gives 10 beasts")
+	check(int(gd.pity.standard.pulls_since_top) <= 10, "the pity count is kept per group")
+	var dup := res.filter(func(r: Dictionary) -> bool: return not r.new)
+	check(not dup.is_empty() and dup.all(func(r: Dictionary) -> bool: return int(r.shards) == std.duplicate_shards[int(r.rarity)]), "beasts already owned give shards by rarity")
+	gd.load_game()
+	check(gd.tickets() == 10 and gd.pity.has("standard"), "the pull is saved before any reveal")
+	# Pity carries between banners of the same group, never to another group.
+	var lim: BannerData = gd.banners[&"christmas_2026"]
+	var other := lim.duplicate() as BannerData
+	other.id = &"next_limited"
+	gd.pity["limited"] = {"pulls_since_top": 40, "featured_guaranteed": true}
+	check(gd.pity_for(other).pulls_since_top == 40 and gd.pity_for(other).featured_guaranteed, "the next limited banner keeps the pity count and the featured guarantee")
+	check(gd.pity_for(std).pulls_since_top != 40, "and the standard banner's count is separate")
+	# The tab and the reveal.
+	gd.wallet["tickets"] = 11
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	var page: Control = hub.pages[&"summon"]
+	check((page.find_child("Tickets", true, false) as Label).text.contains("11"), "the Summon tab shows the tickets")
+	check((page.find_child("Pity", true, false) as Label).text.contains("Legendary certain within"), "and the pity counter")
+	(page.find_child("Summon10", true, false) as Button).pressed.emit()
+	var rev: SummonReveal = hub.stack[0] if not hub.stack.is_empty() else null
+	check(rev != null and gd.tickets() == 1, "10x SUMMON spends the tickets and opens the reveal")
+	check(rev != null and rev.shown == 0, "the reveal starts with the orb, cards hidden")
+	if rev:
+		rev.skip()
+		check(rev.shown == 10, "a tap shows every card at once")
+		await process_frame
+		check((rev.find_child("Ok", true, false) as Button).visible, "then OK closes it")
+		(rev.find_child("Ok", true, false) as Button).pressed.emit()
+	check(hub.stack.is_empty(), "OK goes back to the Summon tab")
+	(page.find_child("Summon10", true, false) as Button).pressed.emit()
+	check(hub.stack.is_empty() and gd.tickets() == 1, "too few tickets: no reveal, nothing spent")
+	hub.free()
 	gd.apply(keep)
 	gd.save_now()
 	return true

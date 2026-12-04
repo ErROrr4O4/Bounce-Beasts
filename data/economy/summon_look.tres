@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SummonLook" format=3]
+
+[ext_resource type="Script" path="res://systems/summon_look.gd" id="1_sl"]
+
+[resource]
+script = ExtResource("1_sl")
+orb_time = 1.1
+orb_color_at = 0.55
+orb_radius = 46.0
+flash_time = 0.35
+card_interval = 0.14
+card_pop = 0.3
+legendary_hold = 0.5

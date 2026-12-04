@@ -209,6 +209,48 @@ func grant_beast(id: StringName) -> void:
 		_refresh_owned()
 
 
+## Pity state of a banner's group (saved).
+func pity_for(banner: BannerData) -> Gacha.PityState:
+	return Gacha.PityState.from_dict(pity.get(String(banner.pity_group), {}))
+
+
+func tickets() -> int:
+	return int(wallet.get("tickets", 0))
+
+
+## Summons `count` times on a banner: spends the tickets, rolls with the saved pity, gives new
+## beasts or shards for ones already owned, and saves once, before any animation plays
+## (save.md "one action, one write"). Returns one {id, rarity, new, shards} per pull, or [] when
+## there are not enough tickets.
+func summon(banner: BannerData, count: int, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var cost := banner.ticket_cost * count
+	if count <= 0 or tickets() < cost:
+		return out
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	wallet["tickets"] = tickets() - cost
+	var state := pity_for(banner)
+	var pool := pool_by_rarity(banner)
+	for i in count:
+		var c: CreatureData = Gacha.pull(banner, pool, state, rng)
+		if c == null:
+			continue
+		var is_new := not beasts.has(c.id)
+		var shards := 0
+		if is_new:
+			grant_beast(c.id)
+		else:
+			shards = banner.duplicate_shards[clampi(c.rarity, 0, banner.duplicate_shards.size() - 1)]
+			beasts[c.id]["shards"] = int(beasts[c.id]["shards"]) + shards
+		out.append({"id": c.id, "rarity": c.rarity, "new": is_new, "shards": shards})
+	pity[String(banner.pity_group)] = state.to_dict()
+	stats["pulls"] = int(stats.get("pulls", 0)) + count
+	save_now()
+	return out
+
+
 ## Writes the save now (after every change). Failing keeps the game running and says why.
 func save_now() -> void:
 	if _loading or not saving_enabled:

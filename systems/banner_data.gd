@@ -17,4 +17,10 @@ extends Resource
 @export_range(0.0, 1.0) var featured_chance: float = 0.5
 @export var featured: Array[StringName] = []
 ## Shards given when a pulled creature is already owned, indexed by rarity.
-@export var duplicate_shards: PackedInt32Array = PackedInt32Array([5, 10, 25, 60])
+@export var duplicate_shards: PackedInt32Array = PackedInt32Array([5, 10, 20, 40])
+## Pity is shared by every banner of the same group ("standard", "limited"): the pull count and
+## the featured guarantee carry over from one banner to the next (economy draft).
+@export var pity_group: StringName = &"standard"
+## Pull Tickets one summon costs; a multi-summon costs this times its count.
+@export var ticket_cost: int = 1
+@export var multi_count: int = 10

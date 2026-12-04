@@ -31,6 +31,22 @@ static func top_rate_for_pull(banner: BannerData, pull_number: int) -> float:
 	return base
 
 
+## The real top-rarity rate including pity (what the odds screen must disclose, not only the
+## base rate): 1 / the expected pulls to a top result, worked out exactly from the schedule.
+static func effective_top_rate(banner: BannerData) -> float:
+	var expected := 0.0
+	var reach := 1.0   # chance of still being without a top result before pull n
+	for n in range(1, banner.hard_pity + 1):
+		expected += reach
+		reach *= 1.0 - top_rate_for_pull(banner, n)
+	return 1.0 / expected
+
+
+## Pulls left until a top result is certain, given the pulls already made since the last one.
+static func pulls_to_hard_pity(banner: BannerData, pulls_since_top: int) -> int:
+	return maxi(1, banner.hard_pity - pulls_since_top)
+
+
 ## Rolls one pull. `pool` maps rarity -> Array[CreatureData]. Mutates `state`.
 static func pull(banner: BannerData, pool: Dictionary, state: PityState, rng: RandomNumberGenerator) -> CreatureData:
 	state.pulls_since_top += 1

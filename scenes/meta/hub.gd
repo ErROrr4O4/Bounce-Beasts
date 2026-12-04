@@ -172,13 +172,14 @@ func _build_backdrop() -> void:
 
 
 ## Currencies: Coins, Gems, Energy. Static counters; tapping one says where it comes from.
-## shortcut: values are the starting wallet until save (Phase 3) keeps real ones.
+## Read from the save.
 func _build_top_bar() -> void:
 	var energy: EnergyRules = load("res://data/economy/energy.tres")
+	var w: Dictionary = GameData.wallet
 	var chips := [
-		["coin", "0", "Coins: from every run and daily quests. Spent on level-ups."],
-		["gem", "0", "Gems: free from quests and events, or bought. Buy summon tickets and cosmetics."],
-		["energy", "%d/%d" % [energy.max_energy, energy.max_energy],
+		["coin", str(int(w.get("coins", 0))), "Coins: from every run and daily quests. Spent on level-ups."],
+		["gem", str(int(w.get("gems_free", 0)) + int(w.get("gems_paid", 0))), "Gems: free from quests and events, or bought. Buy summon tickets and cosmetics."],
+		["energy", "%d/%d" % [int(GameData.energy.get("value", energy.max_energy)), energy.max_energy],
 			"Energy: 1 per run, given back if you lose. Refills 1 every %d min." % int(energy.regen_minutes)],
 	]
 	for i in chips.size():
@@ -707,8 +708,11 @@ static func stage_boss(stage: StageData) -> MonsterData:
 	return null
 
 
-## Summon tab: the featured banner (the event's while one runs), odds always shown. Pulling
-## comes with save (Phase 3).
+var _summon_refresh: Callable
+
+
+## Summon tab: the featured banner (the event's while one runs), tickets, the pity counter and
+## the odds, all read from the banner file the roll uses (gacha-economy rules 2 and 3).
 func _summon_page() -> Control:
 	var page := Control.new()
 	page.name = "Summon"
@@ -745,10 +749,12 @@ func _summon_page() -> Control:
 			frame.add_child(pic)
 			_anim.append([pic, art, 0.5])
 	for i in 2:
-		var b := UiKit.button(["1x SUMMON", "10x SUMMON"][i], 44, [UiKit.RED, UiKit.GOLD_DARK][i], 16)
+		var n := 1 if i == 0 else banner.multi_count
+		var b := UiKit.button("%dx SUMMON" % n, 44, [UiKit.RED, UiKit.GOLD_DARK][i], 16)
+		b.name = "Summon%d" % n
 		b.position = Vector2(14 + i * 158, 196)
 		b.size = Vector2(150, 44)
-		b.pressed.connect(_coming("Summons"))
+		b.pressed.connect(summon.bind(banner, n))
 		frame.add_child(b)
 	UiKit.trim(frame)
 	# Odds and pity, read from the banner file (gacha-economy rule 3).
@@ -761,16 +767,48 @@ func _summon_page() -> Control:
 	var odds := ""
 	for r in range(banner.base_rates.size() - 1, -1, -1):
 		odds += "%s %.1f%%   " % [UiKit.RARITY_NAMES[r], banner.base_rates[r] * 100.0]
+	var tix := UiKit.label("", 22, UiKit.INK, 0)
+	tix.name = "Tickets"
+	tix.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(tix)
+	var pity_l := UiKit.label("", 16, UiKit.INK, 0)
+	pity_l.name = "Pity"
+	pity_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pity_l.custom_minimum_size = Vector2(W - 64, 0)
+	pity_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(pity_l)
 	for line in [odds.strip_edges(),
-			"Pity: chance rises from pull %d; a Legendary is certain by pull %d." % [banner.soft_pity_start, banner.hard_pity],
-			"Featured: %d%% of Legendaries." % roundi(banner.featured_chance * 100.0)]:
+			"With pity, Legendaries come at %.2f%% overall. Chance rises from pull %d; certain by pull %d. Pity carries over to the next %s banner." % [
+				Gacha.effective_top_rate(banner) * 100.0, banner.soft_pity_start, banner.hard_pity, banner.pity_group],
+			"Featured: %d%% of Legendaries; miss once and the next is featured." % roundi(banner.featured_chance * 100.0) if not banner.featured.is_empty() else "Every beast you already have gives shards for its stars."]:
 		var l := UiKit.label(line, 11, UiKit.INK, 0)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(W - 64, 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(l)
 	page.add_child(card)
+	_summon_refresh = func() -> void:
+		var st := GameData.pity_for(banner)
+		tix.text = "Pull Tickets: %d" % GameData.tickets()
+		pity_l.text = "Legendary certain within %d pulls" % Gacha.pulls_to_hard_pity(banner, st.pulls_since_top)
+		if st.featured_guaranteed and not banner.featured.is_empty():
+			pity_l.text += " - and it will be the featured one"
+	_summon_refresh.call()
 	return page
+
+
+## Summons on a banner. The pull is granted and saved first, then the reveal plays (a tap
+## skips it). Too few tickets: says where free tickets come from, never pushes the shop.
+func summon(banner: BannerData, count: int) -> void:
+	var res := GameData.summon(banner, count)
+	if res.is_empty():
+		UiKit.toast(self, "Not enough Pull Tickets (%d needed). Get them free from runs, daily quests and events." % (banner.ticket_cost * count))
+		return
+	if _summon_refresh.is_valid():
+		_summon_refresh.call()
+	if _beasts_refresh.is_valid():
+		_beasts_refresh.call()
+	push(SummonReveal.make(res, GameData.creatures, pop))
 
 
 ## Event tab: the running event, its dates, currency rules and quests (quests and shop come
