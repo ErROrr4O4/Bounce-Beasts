@@ -1,4 +1,4 @@
-# World 2: Mushroom Forest (draft, 2026-12-03)
+# World 2: Mushroom Forest (draft 2026-12-03, built 2026-12-04)
 
 Owner picked the theme. World 1 teaches the basics with monsters that only differ in stats and
 movement. World 2 is where monsters start doing things: each of its three stages teaches one new
@@ -25,7 +25,7 @@ Background: one painted 360×640 forest-floor image like the meadow (PixelLab, s
 | **Puffcap** | Splitter | On death bursts into 2 small Spore Puffs (low HP, quick) | Area and splits: Budhop, Thornhog, Dewdrop, Emberkit's spread | Cap cracks and swells at low HP |
 | **Shellcap** | Shield | Its hard cap faces down: hits from below deal 25% damage; hits from the sides or above deal full damage | Bank shots off walls, pierce: Zipwing, Shadepip, Hootlet | Cap drawn thick on the bottom; a "clink" spark and grey number on a blocked hit |
 | **Hopspore** | Disruptor | Every few seconds hops 48 px forward | Priority target; control cancels the hop: Pebblepup, Cometail, Hootlet, Sparkbug | 0.8 s crouch and a ground marker where it will land |
-| **Old Rotcap** (boss) | Boss | Every 10 s plants 3 Puffcaps around itself; cap shield like Shellcap | The world's lessons together | 1 s spore ring glows before planting; HP shown in numbers |
+| **Old Rotcap** (boss) | Boss | Every 12 s plants 3 Puffcaps around itself; cap shield (hits from below deal 50%) | The world's lessons together | 1 s spore ring glows before planting; HP shown in numbers |
 
 Control rule: Hopspore's hop is cancelled by a stun or knockback, through the control meter
 (`Enemy.can_control()`), so the control limit still applies.
@@ -75,3 +75,19 @@ band with each starter squad, so no stage needs one particular creature.
 
 Order: code and greybox first (monsters as coloured shapes, playable and bot-tuned), then art
 candidates for the owner to pick, as with batch 2.
+
+## As built (2026-12-04)
+
+- Code: `WaveGroup` (`systems/wave_group.gd`) is one monster kind with its stats; `WaveData.mix`
+  adds groups to a wave and `lead` groups walk in first. `MonsterData` behaviour fields:
+  `split` (a WaveGroup), `shield_mult`, `hop_every`/`hop_distance`/`hop_warning`/`hop_time`,
+  `summon` + `summon_every`/`summon_warning`/`summon_spread`. Split pieces and summons count
+  toward clearing the wave. Shields apply to direct creature hits (not burns, zaps or area).
+  Tests: `test_wave_mix`, `test_monster_behaviours`, `test_prebattle_and_world`, `test_monster_art`.
+- Data: `data/stages/world_2.tres`, `w2_s1..3.tres` with their own run configs, waves in
+  `data/waves/w2/`, monsters in `data/monsters/`. The stage map has a tab per world
+  (`GameData.worlds`); World 2 is open for playtests until save.
+- Balance: `godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 100 stage=w2_s1`
+  (and `w2_s2`, `w2_s3`). First batches showed the boss's HP barely matters: runs are lost to
+  leaks while the crowd marches, so the levers are crowd size, spawn spacing and summons.
+- Art: PixelLab, about 115 generations (backdrops 75, monsters and bosses 40, poses about 20).
