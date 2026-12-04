@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8lyjmgnxe8gt"
-path="res://.godot/imported/cometail_den.png-fca81a4a4eca5cdd541b18e84aae16e4.ctex"
+uid="uid://c23gn1t3uqwgm"
+path="res://.godot/imported/plate_1x.png-ee0b48c50e4fd173f60935405ceb2585.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/banners/cometail_den.png"
-dest_files=["res://.godot/imported/cometail_den.png-fca81a4a4eca5cdd541b18e84aae16e4.ctex"]
+source_file="res://assets/ui/summon/plate_1x.png"
+dest_files=["res://.godot/imported/plate_1x.png-ee0b48c50e4fd173f60935405ceb2585.ctex"]
 
 [params]
 

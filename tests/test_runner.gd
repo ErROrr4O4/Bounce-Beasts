@@ -1829,6 +1829,13 @@ func test_summon() -> bool:
 	var page: Control = hub.pages[&"summon"]
 	check((page.find_child("Tickets", true, false) as Label).text.contains("11"), "the Summon tab shows the tickets")
 	check((page.find_child("Pity", true, false) as Label).text.contains("Legendary certain within"), "and the pity counter")
+	check(page.find_child("SummonScroll", true, false) is ScrollContainer, "the Summon tab scrolls, so more banners fit")
+	var den: Control = page.find_child("Banner_standard", true, false)
+	check(den != null and den.find_child("BannerName", true, false) != null and den.find_child("Border", true, false) != null, "the Standard Den shows its painted name inside its frame")
+	check(den != null and (den.find_child("Summon1", true, false) as Button).icon != null, "its summon buttons have their own plates and the ticket icon")
+	if hub.event:
+		var blocks := page.find_child("Banners", true, false).get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Banner_"))
+		check(blocks.size() == 2 and blocks[0].name == "Banner_%s" % hub.event.banner.id, "a running event's banner sits above the standard one")
 	(page.find_child("Summon10", true, false) as Button).pressed.emit()
 	var rev: SummonReveal = hub.stack[0] if not hub.stack.is_empty() else null
 	check(rev != null and gd.tickets() == 1, "10x SUMMON spends the tickets and opens the reveal")

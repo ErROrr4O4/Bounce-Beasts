@@ -153,8 +153,13 @@ static func plate(fill: Color, state := &"normal") -> StyleBoxTexture:
 		kind = "red"
 	if kind == "":
 		return null
+	return plate_tex(load(BUTTON_DIR + kind + ".png"), state)
+
+
+## A painted plate (any 9-sliceable button art, 8 px rim, 11 px bottom bevel) in a button state.
+static func plate_tex(tex: Texture2D, state := &"normal") -> StyleBoxTexture:
 	var sb := StyleBoxTexture.new()
-	sb.texture = load(BUTTON_DIR + kind + ".png")
+	sb.texture = tex
 	sb.texture_margin_left = 8
 	sb.texture_margin_right = 8
 	sb.texture_margin_top = 8
@@ -179,6 +184,21 @@ static func _style_plate(b: Button, fill: Color) -> void:
 	for st in [&"normal", &"hover", &"pressed", &"disabled"]:
 		b.add_theme_stylebox_override(st, plate(fill, st))
 	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, Color("fff3a6"), 2, 8))
+
+
+## A button on its own painted plate (the summon buttons), with an optional icon left of the text.
+static func art_button(text: String, tex: Texture2D, height := 48.0, size := 22, ico: Texture2D = null) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, height)
+	b.add_theme_font_size_override("font_size", size)
+	b.icon = ico
+	b.expand_icon = false
+	for st in [&"normal", &"hover", &"pressed", &"disabled"]:
+		b.add_theme_stylebox_override(st, plate_tex(tex, st))
+	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, Color("fff3a6"), 2, 8))
+	b.add_theme_constant_override("h_separation", 6)
+	return b
 
 
 ## A texture shown at a whole-number scale (pixel art stays crisp).

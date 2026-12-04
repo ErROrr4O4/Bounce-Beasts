@@ -1,13 +1,18 @@
-[gd_resource type="Resource" script_class="BannerData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="BannerData" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://systems/banner_data.gd" id="1_bd"]
-[ext_resource type="Texture2D" path="res://assets/banners/cometail_den.png" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/banners/standard_den.png" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/banners/standard_den_name.png" id="3_name"]
+[ext_resource type="Texture2D" path="res://assets/ui/summon/plate_1x.png" id="4_p1"]
+[ext_resource type="Texture2D" path="res://assets/ui/summon/plate_10x.png" id="5_p10"]
 
 [resource]
 script = ExtResource("1_bd")
 id = &"standard"
 display_name = "Standard Den"
 art = ExtResource("2_art")
+name_art = ExtResource("3_name")
+button_art = Array[Texture2D]([ExtResource("4_p1"), ExtResource("5_p10")])
 base_rates = PackedFloat32Array(0.58, 0.3, 0.1, 0.02)
 soft_pity_start = 50
 soft_pity_step = 0.06

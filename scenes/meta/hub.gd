@@ -708,73 +708,136 @@ static func stage_boss(stage: StageData) -> MonsterData:
 	return null
 
 
+const FRAME_ART := preload("res://assets/ui/summon/frame.png")
+const TICKET_ICON := preload("res://assets/ui/icons/ticket.png")
 var _summon_refresh: Callable
 
 
-## Summon tab: the featured banner (the event's while one runs), tickets, the pity counter and
-## the odds, all read from the banner file the roll uses (gacha-economy rules 2 and 3).
+## Summon tab: a scrolling list of banners (the running event's on top, the standard one under
+## it), each with its own art, buttons, pity counter and odds, all read from the banner file the
+## roll uses (gacha-economy rules 2 and 3). Pull Tickets are shared, so they show once on top.
 func _summon_page() -> Control:
 	var page := Control.new()
 	page.name = "Summon"
-	var banner: BannerData = event.banner if event else GameData.banners[&"standard"]
-	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", UiKit.panel(&"wood"))
-	frame.position = Vector2(12, 16)
-	frame.size = Vector2(W - 24, 250)
-	page.add_child(frame)
-	var sky_size := frame.size - Vector2(20, 64)
+	var scroll := ScrollContainer.new()
+	scroll.name = "SummonScroll"
+	scroll.size = Vector2(W, H - TOP_H - BAR_H)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	page.add_child(scroll)
+	var pad := MarginContainer.new()
+	pad.custom_minimum_size = Vector2(W, 0)
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 12)
+	pad.add_theme_constant_override("margin_top", 10)
+	pad.add_theme_constant_override("margin_bottom", 16)
+	scroll.add_child(pad)
+	var list := VBoxContainer.new()
+	list.name = "Banners"
+	list.add_theme_constant_override("separation", 12)
+	pad.add_child(list)
+	var tix := UiKit.label("", 22, UiKit.TEXT, 3)
+	tix.name = "Tickets"
+	tix.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	list.add_child(tix)
+	var banners: Array[BannerData] = []
+	if event and event.banner:
+		banners.append(event.banner)
+	banners.append(GameData.banners[&"standard"])
+	var refreshers: Array[Callable] = []
+	for banner in banners:
+		refreshers.append(_banner_block(list, banner, banner.pity_group == &"limited"))
+	_summon_refresh = func() -> void:
+		tix.text = "Pull Tickets: %d" % GameData.tickets()
+		for f in refreshers:
+			f.call()
+	_summon_refresh.call()
+	return page
+
+
+## One banner on the Summon tab: framed art with its buttons, then a card with its pity counter
+## and odds. Returns the function that refreshes its pity line.
+func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Callable:
+	var w := W - 24
+	# The picture inside a painted 9-slice frame, the summon buttons on their plates below it.
+	var block := Control.new()
+	block.name = "Banner_%s" % banner.id
+	block.custom_minimum_size = Vector2(w, 252)
+	list.add_child(block)
+	var frame := Control.new()
+	frame.name = "Frame"
+	frame.size = Vector2(w, 196)
+	frame.clip_contents = true
+	block.add_child(frame)
 	var sky: Control
 	if banner.art:
 		sky = UiKit.pic(banner.art, 1)
 		sky.name = "BannerArt"
+		(sky as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	else:
 		sky = ColorRect.new()
-		(sky as ColorRect).color = Color("3d5f9a") if event else Color("6f9a4a")
-	sky.position = Vector2(10, 10)
-	sky.size = sky_size
+		(sky as ColorRect).color = Color("3d5f9a") if limited else Color("6f9a4a")
+	sky.position = Vector2(8, 8)
+	sky.size = frame.size - Vector2(16, 16)
+	sky.custom_minimum_size = Vector2.ZERO
 	sky.clip_contents = true
 	frame.add_child(sky)
-	var title := UiKit.title(banner.display_name.to_upper(), 33)
-	title.position = Vector2(10, 18)
-	title.size = Vector2(170, 80)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	frame.add_child(title)
+	if banner.name_art:
+		var sign := UiKit.pic(banner.name_art, 1)
+		sign.name = "BannerName"
+		sign.position = Vector2(14, 12)
+		sign.size = banner.name_art.get_size()
+		frame.add_child(sign)
+	else:
+		var title := UiKit.title(banner.display_name.to_upper(), 33)
+		title.position = Vector2(14, 18)
+		title.size = Vector2(170, 80)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		frame.add_child(title)
 	if not banner.featured.is_empty():
 		var c: CreatureData = GameData.creatures.get(banner.featured[0])
 		if c:
 			var art := c.art(1)
 			var pic := UiKit.pic(art.icon(), 3)
 			pic.size = Vector2(144, 144)
-			pic.position = Vector2(frame.size.x - 160, 30)
+			pic.position = Vector2(w - 160, 30)
 			frame.add_child(pic)
 			_anim.append([pic, art, 0.5])
+	var border := NinePatchRect.new()
+	border.name = "Border"
+	border.texture = FRAME_ART
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		border.set_patch_margin(side, 14)
+	border.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	border.size = frame.size
+	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(border)
+	UiKit.trim(frame)
 	for i in 2:
 		var n := 1 if i == 0 else banner.multi_count
-		var b := UiKit.button("%dx SUMMON" % n, 44, [UiKit.RED, UiKit.GOLD_DARK][i], 16)
+		var plate: Texture2D = banner.button_art[i] if banner.button_art.size() > i else null
+		var b: Button
+		if plate:
+			b = UiKit.art_button("%dx SUMMON" % n, plate, 50, 16, TICKET_ICON)
+		else:
+			b = UiKit.button("%dx SUMMON" % n, 50, [UiKit.RED, UiKit.GOLD_DARK][i], 16)
 		b.name = "Summon%d" % n
-		b.position = Vector2(14 + i * 158, 196)
-		b.size = Vector2(150, 44)
+		b.position = Vector2(2 + i * (w / 2.0 + 2), 200)
+		b.size = Vector2(w / 2.0 - 4, 50)
 		b.pressed.connect(summon.bind(banner, n))
-		frame.add_child(b)
-	UiKit.trim(frame)
-	# Odds and pity, read from the banner file (gacha-economy rule 3).
+		block.add_child(b)
+	# Pity and odds, read from the banner file (gacha-economy rule 3).
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiKit.card())
-	card.position = Vector2(24, 284)
-	card.size = Vector2(W - 48, 0)
 	var box := VBoxContainer.new()
 	card.add_child(box)
 	var odds := ""
 	for r in range(banner.base_rates.size() - 1, -1, -1):
 		odds += "%s %.1f%%   " % [UiKit.RARITY_NAMES[r], banner.base_rates[r] * 100.0]
-	var tix := UiKit.label("", 22, UiKit.INK, 0)
-	tix.name = "Tickets"
-	tix.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(tix)
 	var pity_l := UiKit.label("", 16, UiKit.INK, 0)
 	pity_l.name = "Pity"
 	pity_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pity_l.custom_minimum_size = Vector2(W - 64, 0)
+	pity_l.custom_minimum_size = Vector2(w - 40, 0)
 	pity_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(pity_l)
 	for line in [odds.strip_edges(),
@@ -783,18 +846,15 @@ func _summon_page() -> Control:
 			"Featured: %d%% of Legendaries; miss once and the next is featured." % roundi(banner.featured_chance * 100.0) if not banner.featured.is_empty() else "Every beast you already have gives shards for its stars."]:
 		var l := UiKit.label(line, 11, UiKit.INK, 0)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(W - 64, 0)
+		l.custom_minimum_size = Vector2(w - 40, 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(l)
-	page.add_child(card)
-	_summon_refresh = func() -> void:
+	list.add_child(card)
+	return func() -> void:
 		var st := GameData.pity_for(banner)
-		tix.text = "Pull Tickets: %d" % GameData.tickets()
 		pity_l.text = "Legendary certain within %d pulls" % Gacha.pulls_to_hard_pity(banner, st.pulls_since_top)
 		if st.featured_guaranteed and not banner.featured.is_empty():
 			pity_l.text += " - and it will be the featured one"
-	_summon_refresh.call()
-	return page
 
 
 ## Summons on a banner. The pull is granted and saved first, then the reveal plays (a tap
