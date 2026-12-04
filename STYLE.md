@@ -80,6 +80,7 @@ off in the reduce-flashing setting. Build with shaders or pixelfx, not baked int
 | World | Mood | Floor | Notes |
 |---|---|---|---|
 | 1. Sunny Meadow (`meadow`) | Green, welcoming, bright | Grass `#6bad4a` with lighter patches `#78ba52` and dark tufts `#4c8533` | First world. Warm sun haze at the top. Monsters: meadow pests (bats, beetles, moles) in muted purples and browns. Floor art `assets/backgrounds/meadow.png` (344×526, the arena at 1:1; redrawn 2026-12-04 from concept_11: pines with red berries and round autumn trees along the top where monsters enter, berry bushes and dirt patches at the walls, calm olive-green centre `#919245`). Map `w1_map.png`, home `w1_hub.png`. |
+| 2. Mushroom Forest (`mushroom`) | Dim, cosy, cool | Moss green-teal `#33544c` with darker patches, glowing caps in pink, violet and soft cyan | Second world (2026-12-04). Giant glowing mushrooms along the top where monsters enter, roots, ferns and small mushrooms at the walls, a calm dark-moss centre. Floor `assets/backgrounds/mushroom.png` (344×526), map `w2_map.png`, home `w2_hub.png`, all made with the World 1 images as style. Monsters: Gloom mushrooms (Puffcap, Shellcap, Hopspore, Spore Puff; bosses Big Puffcap, Big Shellcap, Old Rotcap), same recipe as World 1's Gloom monsters (the Spore Puff is drawn on a 24 px canvas so it stays small at the same pixel scale). |
 | Later: Misty Dungeon (`dungeon`) | Dark, mysterious | Stone tiles `#1c272f` / `#212d35`, grid `#141d25` | Palette from the concept art. |
 
 ## Locked from the hero (Emberkit, restyled 2026-12-04)
