@@ -23,7 +23,7 @@ PDF "Gacha Market Research and Game Concept".
 | `data/stages/*.tres` | `WorldData` (world_1) and `StageData` per stage; each stage points at its run config. |
 | `data/waves/*.tres`, `data/run/run_config.tres`, `data/upgrades/`, `data/biomes/` | Run tuning: waves, abilities, upgrades, world colours. |
 | `data/economy/` | Currencies, rewards, prices (Phase 3). |
-| `systems/` | Pure logic (`gacha.gd`, later `save.gd`) and the `GameData` autoload. |
+| `systems/` | Pure logic (`gacha.gd`, `save_game.gd`) and the `GameData` autoload (holds the saved state). |
 | `scenes/boot/`, `scenes/run/`, `scenes/meta/` | Screens: title (boot), run + results, home hub (tabs, stage path) and pre-battle (meta). |
 | `scenes/ui/` | Shared UI code: `UiKit` (colours, panels, buttons, floor) and `Meter` (smooth-filling bar). |
 | `assets/` | Sprites, audio, fonts (record source and licence for each). |
@@ -82,7 +82,7 @@ PDF "Gacha Market Research and Game Concept".
   come with save); the team is picked on pre-battle from owned beasts (`GameData.owned`); World 1 arena, stage map and home
   backdrop redrawn (`WorldData.map_art`/`hub_art`). (10) ✅ battle screen and results from concept_11: wood frame,
   `HudBar` HP/wave bars, cream team slots and upgrade cards, VICTORY/DEFEAT plaques, results stat cards. (11) ✅ 2026-12-04 World 2 Mushroom Forest (`docs/design/world_2.md`): 3 stages, monster mixes (`WaveGroup`), splitters, shields, hoppers and a summoning boss as `MonsterData` behaviour fields, world tabs on the stage map, PixelLab art; bot per stage with `-- 100 stage=w2_s1` (see the doc). (12) ✅ 2026-12-04 10 stages per world (`docs/design/stages.md`): tall painted scrolling stage maps with the road painted in (`WorldData.map_stops`), mini boss on stage 5 (W1 Broodmother, W2 Big Puffcap), world boss on stage 10 (`StageData.boss_rank`), per-stage `RunConfig.hp_scale` tuned by the bot; stage clears and the home beast kept in `user://prefs.cfg` until the real save (Phase 3). Home beast: pick a favourite beast and form (HOME BEAST button or a beast's page); pat its head for hearts, over-pat it and it sulks (`scenes/meta/pet_beast.gd`, `data/home/pet.tres`). (13) ✅ 2026-12-04 title screen from `concept_13`: one painted battle scene (starters slingshotted into Gloom monsters) and a drawn logo, TAP TO START anywhere (`data/title/title.tres`); the Christmas event has its own snowy title with Twinkledeer's final form (`EventData.title`, preview with `-- event`). Gate: a 15-s clip looks good muted.
-- **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
+- **Phase 3 Vertical slice (≈4 wks)** 🔨 Owner said go 2026-12-04. (1) ✅ save (`docs/design/save.md`): `user://save.json`, guest account, starters on loan, UNLOCK ALL / RESET ALL in Settings for testing; accounts = guest now, Google sign-in + cloud save in Phase 5, iOS later. Scope: 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
 - **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.
 - **Phase 5 Android soft launch**, **Phase 6 global + live ops.**

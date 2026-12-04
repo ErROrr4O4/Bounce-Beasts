@@ -1064,9 +1064,45 @@ func open_settings() -> void:
 		GameData.sound_on = not GameData.sound_on
 		label_it.call())
 	box.add_child(sound)
+	if GameData.testing_tools_shown():
+		var t := UiKit.label("Testing (until launch)", 11)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(t)
+		var unlock := UiKit.button("UNLOCK ALL", 44, UiKit.GREEN, 16)
+		unlock.name = "UnlockAll"
+		unlock.pressed.connect(func() -> void:
+			GameData.unlock_all()
+			_reload_hub())
+		box.add_child(unlock)
+		var reset := UiKit.button("RESET ALL", 44, UiKit.DANGER, 16)
+		reset.name = "ResetAll"
+		reset.pressed.connect(confirm_reset)
+		box.add_child(reset)
 	var close := UiKit.button("Close", 44, UiKit.WOOD, 16)
 	close.pressed.connect(pop)
 	box.add_child(close)
+
+
+func confirm_reset() -> void:
+	var box := popup("RESET?")
+	var l := UiKit.label("Erase all progress and start as a new player?", 16)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	box.add_child(l)
+	var keep := UiKit.button("Keep progress", 48)
+	keep.pressed.connect(pop)
+	box.add_child(keep)
+	var erase := UiKit.button("Erase", 44, UiKit.DANGER, 16)
+	erase.name = "Erase"
+	erase.pressed.connect(func() -> void:
+		GameData.reset_all()
+		_reload_hub())
+	box.add_child(erase)
+
+
+## Rebuilds the hub so every tab shows the new progress (after UNLOCK ALL / RESET ALL).
+func _reload_hub() -> void:
+	get_tree().change_scene_to_file(scene_file_path)
 
 
 func confirm_quit() -> void:

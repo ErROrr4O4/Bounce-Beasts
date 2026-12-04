@@ -21,10 +21,13 @@ var world: WorldData
 ## The stage the next run plays; set by the pre-battle screen. Null: the default run config.
 var current_stage: StageData
 ## The player's squad in launch order (creature ids). Empty: the run config's squad.
-## Kept for the session until saves exist (Phase 3).
-var squad: Array[StringName] = []
+## Saved; empty when the player never picked one.
+var squad: Array[StringName] = []:
+	set(v):
+		squad = v
+		save_now()
 ## Creatures the player owns (the Beasts tab and the pre-battle team pick list only these).
-## shortcut: every creature is owned for playtests; save (Phase 3) fills it from starters and pulls.
+## Filled from the save: owned beasts plus the starters on loan (_refresh_owned).
 var owned: Array[StringName] = []
 ## The squad the next run uses: the player's pick, else the config's.
 func squad_for(cfg: RunConfig) -> Array[StringName]:
@@ -58,54 +61,215 @@ func active_event() -> EventData:
 func ui_skin() -> UiSkin:
 	var ev := active_event()
 	return ev.skin if ev and ev.skin else UiSkin.new()
-## Settings (kept for the session until saves exist in Phase 3).
+## Settings (saved).
 var sound_on := true:
 	set(v):
 		sound_on = v
 		AudioServer.set_bus_mute(0, not v)
+		save_now()
 
 
-## Small local prefs until the full save (Phase 3): the favourite beast on the home screen,
-## its form, and the stages cleared (the map's current stage is the first one not cleared).
+## The save (docs/design/save.md): one JSON file in user://, written after every change.
+var save_path := "user://save.json"
+## Old playtest prefs (stage clears, home beast), imported once into the first save (owner, Q2).
 var prefs_path := "user://prefs.cfg"
+var new_player: NewPlayer = preload("res://data/economy/new_player.tres")
+## False after loading a save from a newer game: nothing may overwrite it.
+var saving_enabled := true
+## Why the last load or save failed ("" = fine); the hub shows it.
+var save_error := ""
+var _loading := false
+var account: Dictionary = {}     # player_id, provider (guest/google/apple), linked_id
+var beasts: Dictionary = {}      # creature id -> {level, form, stars, shards, skill}
+var wallet: Dictionary = {}      # currency id -> amount
+var pity: Dictionary = {}        # pity group -> Gacha.PityState.to_dict()
+var energy: Dictionary = {}      # value, last_refill (UTC s), run_open (stage id)
+var stats: Dictionary = {}
+var created := 0
 var favorite: StringName = &""
 var favorite_form := 1
 var cleared: Dictionary = {}  # stage id -> true
 
 
-func load_prefs() -> void:
-	favorite = &""
-	favorite_form = 1
+## Loads the save; a new player when there is none (importing old playtest prefs).
+func load_game() -> void:
+	_loading = true
+	saving_enabled = true
+	save_error = ""
+	var r := SaveGame.read(save_path)
+	match r.status:
+		SaveGame.Status.OK:
+			apply(r.data)
+		SaveGame.Status.NEWER:
+			saving_enabled = false
+			save_error = "Update the game to continue: this save is from a newer version."
+			apply(_new_player_state(""))
+		_:
+			if r.status == SaveGame.Status.CORRUPT:
+				save_error = "The save could not be read; starting fresh. (%s)" % r.error
+			apply(_new_player_state(""))
+			_import_prefs()
+	# A run that was paid for and never finished (app killed) is refunded like a loss.
+	if String(energy.get("run_open", "")) != "":
+		energy["run_open"] = ""
+	_loading = false
+	save_now()
+
+
+## Everything that is saved, as plain data.
+func capture() -> Dictionary:
+	var sq: Array[String] = []
+	for id in squad:
+		sq.append(String(id))
+	var done: Array[String] = []
+	for id: StringName in cleared:
+		done.append(String(id))
+	return {
+		"version": SaveGame.VERSION,
+		"created": created,
+		"saved_at": SaveGame.now(),
+		"account": account,
+		"beasts": beasts,
+		"squad": sq,
+		"wallet": wallet,
+		"pity": pity,
+		"energy": energy,
+		"stages": {"cleared": done},
+		"home": {"favorite": String(favorite), "favorite_form": favorite_form, "hub_tab": String(hub_tab)},
+		"settings": {"sound": sound_on},
+		"stats": stats,
+	}
+
+
+## Rebuilds the state from saved data, checking every value (numbers load as floats).
+func apply(d: Dictionary) -> void:
+	var was := _loading
+	_loading = true
+	created = int(d.get("created", SaveGame.now()))
+	account = (d.get("account", {}) as Dictionary).duplicate()
+	if String(account.get("player_id", "")) == "":
+		account["player_id"] = SaveGame.new_player_id()
+	account["provider"] = String(account.get("provider", "guest"))
+	beasts.clear()
+	var saved_beasts: Dictionary = d.get("beasts", {})
+	for id: String in saved_beasts:
+		if not creatures.has(StringName(id)):
+			continue   # a creature no longer in the game (refunds come with the shards step)
+		var b: Dictionary = saved_beasts[id]
+		beasts[StringName(id)] = {"level": maxi(1, int(b.get("level", 1))), "form": clampi(int(b.get("form", 1)), 1, 3),
+				"stars": maxi(1, int(b.get("stars", 1))), "shards": maxi(0, int(b.get("shards", 0))), "skill": maxi(1, int(b.get("skill", 1)))}
+	wallet.clear()
+	var w: Dictionary = d.get("wallet", {})
+	for k: String in w:
+		wallet[k] = maxi(0, int(w[k]))
+	pity = (d.get("pity", {}) as Dictionary).duplicate(true)
+	var e: Dictionary = d.get("energy", {})
+	energy = {"value": int(e.get("value", 0)), "last_refill": int(e.get("last_refill", SaveGame.now())), "run_open": String(e.get("run_open", ""))}
+	stats = (d.get("stats", {}) as Dictionary).duplicate(true)
 	cleared.clear()
+	for id: String in (d.get("stages", {}) as Dictionary).get("cleared", []):
+		cleared[StringName(id)] = true
+	var home: Dictionary = d.get("home", {})
+	favorite = StringName(home.get("favorite", ""))
+	favorite_form = clampi(int(home.get("favorite_form", 1)), 1, 3)
+	sound_on = bool((d.get("settings", {}) as Dictionary).get("sound", true))
+	_refresh_owned()
+	var sq: Array[StringName] = []
+	for id: String in d.get("squad", []):
+		if owned.has(StringName(id)):
+			sq.append(StringName(id))
+	squad = sq
+	_loading = was
+
+
+func _new_player_state(player_id: String) -> Dictionary:
+	var e := preload("res://data/economy/energy.tres") as EnergyRules
+	return {"version": SaveGame.VERSION, "created": SaveGame.now(),
+		"account": {"player_id": player_id, "provider": "guest"},
+		"wallet": new_player.wallet.duplicate(),
+		"energy": {"value": e.max_energy, "last_refill": SaveGame.now(), "run_open": ""}}
+
+
+## Owned = beasts in the save, plus the starters on loan until their story stage is cleared.
+func _refresh_owned() -> void:
+	var o: Array[StringName] = []
+	for id: StringName in beasts:
+		o.append(id)
+	for id in new_player.starters:
+		if creatures.has(id) and not o.has(id):
+			o.append(id)
+	owned = o
+
+
+## Gives a creature for good (pull, story, UNLOCK ALL). Already owned: nothing yet (shards
+## come with the shards step).
+func grant_beast(id: StringName) -> void:
+	if creatures.has(id) and not beasts.has(id):
+		beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": 0, "skill": 1}
+		_refresh_owned()
+
+
+## Writes the save now (after every change). Failing keeps the game running and says why.
+func save_now() -> void:
+	if _loading or not saving_enabled:
+		return
+	var err := SaveGame.write_atomic(save_path, capture())
+	save_error = "" if err == OK else "Couldn't save (error %d). Free some space on the phone." % err
+
+
+func _import_prefs() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(prefs_path) != OK:
 		return
 	favorite = StringName(cf.get_value("home", "favorite", ""))
 	favorite_form = int(cf.get_value("home", "favorite_form", 1))
 	for id: String in cf.get_value("stages", "cleared", PackedStringArray()):
-		cleared[StringName(id)] = true
-
-
-func save_prefs() -> void:
-	var cf := ConfigFile.new()
-	cf.set_value("home", "favorite", String(favorite))
-	cf.set_value("home", "favorite_form", favorite_form)
-	var ids := PackedStringArray()
-	for id: StringName in cleared:
-		ids.append(String(id))
-	cf.set_value("stages", "cleared", ids)
-	cf.save(prefs_path)
+		mark_cleared(StringName(id))
 
 
 func mark_cleared(id: StringName) -> void:
 	cleared[id] = true
-	save_prefs()
+	var i := new_player.join_stages.find(id)
+	if i >= 0 and i < new_player.starters.size():
+		grant_beast(new_player.starters[i])   # the story starter joins for good
+	save_now()
 
 
 func set_favorite(id: StringName, form: int) -> void:
 	favorite = id
 	favorite_form = form
-	save_prefs()
+	save_now()
+
+
+## Testing (Settings, until launch): every creature, every stage, a full wallet.
+func unlock_all() -> void:
+	for id: StringName in creatures:
+		grant_beast(id)
+	for w: WorldData in worlds:
+		for st in w.stages:
+			cleared[st.id] = true
+	for k: String in new_player.unlock_wallet:
+		wallet[k] = int(new_player.unlock_wallet[k])
+	save_now()
+
+
+## Testing: erase all progress and start as a new player, keeping the account id.
+func reset_all() -> void:
+	var id := String(account.get("player_id", ""))
+	SaveGame.erase(save_path)
+	_loading = true
+	apply(_new_player_state(id))
+	_loading = false
+	save_now()
+
+
+func testing_tools_shown() -> bool:
+	return OS.is_debug_build() or new_player.testing_tools
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_now()
 
 
 ## The creature shown on the home screen: the favourite if still owned, else the squad leader.
@@ -128,7 +292,7 @@ const FONT_SIZES := [11, 16, 22, 33, 44]
 
 
 func _ready() -> void:
-	load_prefs()
+	load_game()
 	# Playtest: "-- event" on the command line or "?event" in the web URL shows the event now.
 	if "event" in OS.get_cmdline_user_args():
 		event_preview = true
@@ -157,7 +321,6 @@ func reload() -> void:
 	for res in _load_dir(CREATURE_DIR):
 		if res is CreatureData:
 			creatures[res.id] = res
-	owned.assign(creatures.keys())
 	for res in _load_dir(BANNER_DIR):
 		if res is BannerData:
 			banners[res.id] = res

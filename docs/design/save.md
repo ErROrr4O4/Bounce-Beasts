@@ -85,11 +85,11 @@ story stage (owner, Q3).
 
 **Test buttons (owner, 2026-12-04)**, in Settings under "Testing", until launch:
 - **UNLOCK ALL**: owns every creature (limited ones too), clears every stage, fills the wallet
-  to the amounts in `data/economy/test_unlock.tres`, and saves. Undone only by RESET.
+  to the amounts in `data/economy/new_player.tres`, and saves. Undone only by RESET.
 - **RESET ALL**: asks "Erase all progress?", then deletes `save.json` and `.bak` and starts as a
   new player (the account id is kept, see Accounts).
 Both are hidden in release builds (`OS.is_debug_build()` false) unless the build sets
-`testing_tools` in `data/economy/test_unlock.tres`; the web playtest keeps them on.
+`testing_tools` in `data/economy/new_player.tres`; the web playtest keeps them on.
 
 ## Time and energy
 **One clock: UTC** for everything saved (energy, daily quests, event start and end;
@@ -106,6 +106,12 @@ energy; we accept that for a single-player game (no leaderboard reads energy).
 - `GameData` keeps the state it already has and gains `wallet`, `beasts`, `pity`, `energy`; it
   calls `SaveGame.save_now()` at the save points. `prefs.cfg` code is removed after the import.
 - Every new section: defaults in data (`data/economy/new_player.tres`), not in code (rule 1).
+
+**Built 2026-12-04** (`systems/save_game.gd`, `GameData.load_game/save_now`, `test_save_system`):
+the file, atomic write with `.bak`, newer-save refusal, migration hook, guest account id, new
+player with starters on loan and story joins, prefs import, squad/clears/home/sound saved,
+`run_open` closed on load, UNLOCK ALL / RESET ALL. Next with their features: wallet spending,
+pity, energy spending and refill, event tokens, the web one-tab lock, removed-creature refunds.
 
 ## Tests
 Round trip (save, load, compare field by field); truncated primary falls back to `.bak`; newer

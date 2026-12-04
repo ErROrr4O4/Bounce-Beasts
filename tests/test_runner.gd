@@ -4,7 +4,7 @@
 extends SceneTree
 
 const TESTS := [
-	"test_flight_look",
+	"test_save_system", "test_flight_look",
 	"test_danger_zone",
 	"test_hub_tabs_and_back",
 	"test_prebattle_and_world",
@@ -69,14 +69,26 @@ var failed := 0
 var data: Node
 
 
+const TEST_SAVE := "user://test_save.json"
+
+
 func _initialize() -> void:
 	data = load("res://systems/game_data.gd").new()
+	# Tests play on their own save with everything unlocked, never the player's.
+	var gd: Node = root.get_node("GameData")
+	gd.save_path = TEST_SAVE
+	gd.prefs_path = "user://test_prefs.cfg"
+	SaveGame.erase(TEST_SAVE)
+	gd.load_game()
+	gd.unlock_all()
 	for t: String in TESTS:
 		var ok: Variant = await call(t)
 		if ok != true:
 			failed += 1
 			push_error("FAIL %s: did not finish (runtime error?)" % t)
 	data.free()
+	SaveGame.erase(TEST_SAVE)
+	SaveGame.erase("user://test_prefs.cfg")
 	print("Results: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -415,6 +427,8 @@ func test_hub_tabs_and_back() -> bool:
 		check(UiKit.skin.corners == "none", "no event running: the plain wood look")
 		plain.free()
 	gd.event_preview = true
+	var was_cleared: Dictionary = gd.cleared.duplicate()
+	gd.cleared.clear()   # tests run with everything unlocked; the map checks want a fresh path
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
@@ -441,15 +455,14 @@ func test_hub_tabs_and_back() -> bool:
 	var s1: Control = map.find_child("Stage1", true, false)
 	var s1_y := s1.position.y + 22.0 - sc.scroll_vertical
 	check(s1_y > 0.0 and s1_y < sc.size.y, "the map opens scrolled to the current stage")
-	gd.prefs_path = "user://test_prefs.cfg"
 	gd.cleared.clear()
 	check(hub.current_stage() == 0, "nothing cleared: stage 1 is current")
 	gd.mark_cleared(gd.world.stages[0].id)
 	check(hub.current_stage() == mini(1, gd.world.stages.size() - 1), "clearing stage 1 moves the current stage on")
-	gd.load_prefs()
-	check(gd.cleared.has(gd.world.stages[0].id), "cleared stages are kept in the prefs file")
-	gd.cleared.clear()
-	gd.save_prefs()
+	gd.load_game()
+	check(gd.cleared.has(gd.world.stages[0].id) and gd.cleared.size() == 1, "cleared stages are kept in the save")
+	gd.cleared = was_cleared
+	gd.save_now()
 	var w2_tab: Button = map.find_child("World2", true, false)
 	check(map.find_child("World1", true, false) != null and w2_tab != null, "the map has a tab per world")
 	w2_tab.pressed.emit()
@@ -1598,8 +1611,6 @@ func test_home_pet() -> bool:
 	check(pet.emote() in [&"love", &"purr"], "the bubble stays up well after a second pat (an old fade can't hide it)")
 	pet.free()
 	# The picker: only forms with art; the choice is saved.
-	var was_path: String = gd.prefs_path
-	gd.prefs_path = "user://test_prefs.cfg"
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
@@ -1621,12 +1632,9 @@ func test_home_pet() -> bool:
 	check(gd.favorite == &"ember_fox" and gd.favorite_form == 2 and hub.stack.is_empty(), "SET picks the home beast")
 	var home_pet: PetBeast = hub.pages[&"play"].find_child("Pet", true, false)
 	check(home_pet != null and home_pet.art == fox.art(2), "the home screen shows it in that form")
-	gd.load_prefs()
-	check(gd.favorite == &"ember_fox" and gd.favorite_form == 2, "the choice is kept in the prefs file")
-	gd.favorite = &""
-	gd.favorite_form = 1
-	gd.save_prefs()
-	gd.prefs_path = was_path
+	gd.load_game()
+	check(gd.favorite == &"ember_fox" and gd.favorite_form == 2, "the choice is kept in the save")
+	gd.set_favorite(&"", 1)
 	hub.free()
 	return true
 
@@ -1710,3 +1718,77 @@ func test_map_nothing_overlaps() -> bool:
 	gd.cleared = was_cleared
 	hub.free()
 	return true
+
+
+## The save (docs/design/save.md): atomic writes with a .bak, newer saves refused untouched,
+## new player with the starters on loan, story joins, old prefs imported, UNLOCK/RESET ALL.
+func test_save_system() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var path := "user://test_save_sys.json"
+	# Atomic write and fallback.
+	SaveGame.erase(path)
+	check(SaveGame.read(path).status == SaveGame.Status.NONE, "no file: a new player")
+	check(SaveGame.write_atomic(path, {"version": 1, "n": 7}) == OK, "a save is written")
+	SaveGame.write_atomic(path, {"version": 1, "n": 4})
+	var r := SaveGame.read(path)
+	check(r.status == SaveGame.Status.OK and int(r.data.n) == 4 and r.data.version is int, "it loads back, version as a whole number")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("{\"version\": 1, \"n")
+	f.close()
+	check(int(SaveGame.read(path).data.get("n", 0)) == 7, "a broken save falls back to the .bak")
+	SaveGame.write_atomic(path, {"version": SaveGame.VERSION + 1})
+	check(SaveGame.read(path).status == SaveGame.Status.NEWER, "a save from a newer game is refused")
+	# GameData on its own file.
+	var keep_path: String = gd.save_path
+	var keep_prefs: String = gd.prefs_path
+	var keep := (gd.capture() as Dictionary).duplicate(true)
+	gd.save_path = path
+	gd.load_game()
+	check(not gd.saving_enabled and gd.save_error != "", "a newer save turns saving off and says why")
+	var newer := FileAccess.get_file_as_string(path)
+	gd.set_favorite(&"ember_fox", 1)
+	check(FileAccess.get_file_as_string(path) == newer, "and is never overwritten")
+	SaveGame.erase(path)
+	gd.prefs_path = "user://test_prefs_import.cfg"
+	var cf := ConfigFile.new()
+	cf.set_value("home", "favorite", "jelly_slime")
+	cf.set_value("stages", "cleared", PackedStringArray(["w1_s1"]))
+	cf.save(gd.prefs_path)
+	gd.load_game()
+	check(gd.saving_enabled and FileAccess.file_exists(path), "a new player is saved at once")
+	var np: NewPlayer = gd.new_player
+	check(np.starters.all(func(id: StringName) -> bool: return gd.owned.has(id)) and gd.owned.size() == np.starters.size(), "a new player has the three starters (on loan) and nothing else")
+	check(gd.favorite == &"jelly_slime" and gd.cleared.has(&"w1_s1"), "old playtest prefs are imported")
+	check(gd.beasts.has(np.starters[0]) and not gd.beasts.has(np.starters[1]), "a starter joins for good at its story stage")
+	var pid := String(gd.account.player_id)
+	check(pid.length() == 32 and gd.account.provider == "guest", "every player gets a guest account id")
+	gd.squad = [np.starters[1], np.starters[0]] as Array[StringName]
+	gd.energy["run_open"] = "w1_s2"
+	gd.save_now()
+	gd.load_game()
+	check(gd.squad == ([np.starters[1], np.starters[0]] as Array[StringName]), "the squad is saved")
+	check(String(gd.energy.run_open) == "", "a run left open by a killed app is closed on load")
+	check(String(gd.account.player_id) == pid, "the account id never changes")
+	gd.unlock_all()
+	gd.load_game()
+	check(gd.owned.size() == gd.creatures.size() and gd.cleared.size() >= gd.world.stages.size() and int(gd.wallet.coins) == int(np.unlock_wallet.coins), "UNLOCK ALL owns every beast, clears every stage and fills the wallet, and is saved")
+	gd.reset_all()
+	gd.load_game()
+	check(gd.owned.size() == np.starters.size() and gd.cleared.is_empty() and String(gd.account.player_id) == pid, "RESET ALL starts a new player with the same account")
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	hub.open_settings()
+	check(hub.stack[0].find_child("UnlockAll", true, false) != null and hub.stack[0].find_child("ResetAll", true, false) != null, "Settings has UNLOCK ALL and RESET ALL while testing")
+	(hub.stack[0].find_child("ResetAll", true, false) as Button).pressed.emit()
+	check(hub.stack.size() == 2 and hub.stack[1].find_child("Erase", true, false) != null, "RESET ALL asks first")
+	hub.free()
+	# Back to the test save.
+	SaveGame.erase(path)
+	SaveGame.erase(gd.prefs_path)
+	gd.save_path = keep_path
+	gd.prefs_path = keep_prefs
+	gd.apply(keep)
+	gd.save_now()
+	return true
+
