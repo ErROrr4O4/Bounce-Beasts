@@ -600,10 +600,12 @@ func _stage_node(i: int, at: Vector2) -> Control:
 		tag.position = Vector2(48, 13) if right else Vector2(-4 - tw, 13)
 		tag.size = Vector2(tw, 18)
 		if done:
-			var tick := UiKit.label("✔", 11, UiKit.GOLD, 3)
-			tick.position = Vector2(30, -6)
-			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(tick)
+			# Icons, not symbol characters: the UI font has no ✔ or ★ glyphs.
+			var star := UiKit.icon_pic("star", 16)
+			star.name = "Cleared"
+			star.position = Vector2(30, -6)
+			star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(star)
 		if rank > 0:
 			_boss_badge(b, stage, rank, right)
 		b.pressed.connect(open_prebattle.bind(stage))
@@ -843,8 +845,16 @@ func _beast_tile(c: CreatureData, form: int) -> Control:
 	pic.size = Vector2(78, 60)
 	pic.position = Vector2(0, 6)
 	b.add_child(pic)
-	var stars := UiKit.label("★".repeat(c.rarity + 1), 11, rc.darkened(0.2), 2)
-	stars.position = Vector2(6, 2)
+	# Rarity stars as icons tinted by rarity (the UI font has no ★ glyph).
+	var stars := HBoxContainer.new()
+	stars.name = "Stars"
+	stars.add_theme_constant_override("separation", -3)  # 4 stars still fit a 78 px card
+	stars.position = Vector2(4, 2)
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in c.rarity + 1:
+		var st := UiKit.icon_pic("star", 16)
+		st.modulate = rc.lightened(0.15)
+		stars.add_child(st)
 	b.add_child(stars)
 	var lv := UiKit.label("Lv 1", 11)
 	lv.position = Vector2(6, 52)

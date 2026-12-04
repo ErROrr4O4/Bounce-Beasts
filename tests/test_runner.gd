@@ -44,6 +44,7 @@ const TESTS := [
 	"test_monster_behaviours",
 	"test_screens_fit",
 	"test_home_pet",
+	"test_text_fits_font",
 ]
 
 ## Every ability the run implements and the ability_params keys it reads.
@@ -1376,14 +1377,6 @@ func test_home_pet() -> bool:
 	pet.pat()
 	check(pet.mood == &"happy", "and enjoys a pat again after a rest")
 	pet.free()
-	# Every word the bubble says can be drawn in the UI font (a missing glyph shows as boxes).
-	var font: Font = load(ProjectSettings.get_setting("gui/theme/custom_font"))
-	for word: String in PetBeast.HAPPY_WORDS + [PetBeast.GRUMPY_WORD, PetBeast.CALM_WORD]:
-		var ok := true
-		for ch in word:
-			if ch != " " and not font.has_char(ch.unicode_at(0)):
-				ok = false
-		check(ok, "the bubble word \"%s\" is drawable in the UI font" % word)
 	# The picker: only forms with art; the choice is saved.
 	var was_path: String = gd.prefs_path
 	gd.prefs_path = "user://test_prefs.cfg"
@@ -1416,3 +1409,36 @@ func test_home_pet() -> bool:
 	gd.prefs_path = was_path
 	hub.free()
 	return true
+
+
+## Every text the game can show is drawable in the UI font: a missing glyph (★, ✔, ♥ ...) shows
+## as empty boxes. Scans the string literals in game code and data; use icons for symbols.
+func test_text_fits_font() -> bool:
+	var font: Font = load(ProjectSettings.get_setting("gui/theme/custom_font"))
+	var strings := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	var files: Array[String] = []
+	for dir in ["res://scenes", "res://systems", "res://data"]:
+		_collect_files(dir, files)
+	var missing := {}
+	for path in files:
+		var lines := FileAccess.get_file_as_string(path).split("\n")
+		for i in lines.size():
+			var line := lines[i]
+			if path.ends_with(".gd") and line.strip_edges().begins_with("#"):
+				continue
+			for m in strings.search_all(line):
+				for ch in m.get_string(1):
+					var code := ch.unicode_at(0)
+					if code > 126 and not font.has_char(code):
+						missing["%s (U+%04X) at %s:%d" % [ch, code, path, i + 1]] = true
+	check(files.size() > 50, "the scan reads the game's code and data (%d files)" % files.size())
+	check(missing.is_empty(), "all game text is drawable in the UI font: %s" % ", ".join(missing.keys()))
+	return true
+
+
+func _collect_files(dir: String, out: Array[String]) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd") or f.ends_with(".tres") or f.ends_with(".tscn"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		_collect_files(dir.path_join(d), out)
