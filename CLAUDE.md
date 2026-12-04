@@ -56,7 +56,7 @@ PDF "Gacha Market Research and Game Concept".
 - **Phase 1 Greybox (≈2 wks)** ✅ owner playtested 2026-12-03: keep, move on (`docs/phase1_brief.md`).
   Playtest link: https://errorr4o4.github.io/bounce-beasts/ (built by `.github/workflows/web.yml`
   on every push). Bot balance check: `godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 100`.
-  Target win rate 25-33% (28% on 2026-12-03, with the monster entrance rush). Before that date the bot played on a square
+  Target win rate 25-33% (28% on 2026-12-03, with the monster entrance rush; 28% on 2026-12-04 with combo damage milestones x1.2/x1.4/x1.7/x2 at 4/8/14/20 bounces and +12% per bounce). Before that date the bot played on a square
   640×640 arena (headless window + `expand`), so older balance numbers are void; a test now checks
   the run sees the 360-wide phone screen.
   Scope: bottom launch, walls + monsters only, real-time waves, squad slots, 3 placeholder
@@ -74,7 +74,7 @@ PDF "Gacha Market Research and Game Concept".
   (`docs/design/creatures_batch2.md`; forms 2-3 art in Phase 3). (8) ✅ 2026-12-04 restyle to the owner's concepts (`docs/concept/concept_02`-`07`, now the approach for all art and UI):
   wood/cream UI (`STYLE.md`), event skins on a base look (`data/skins/`, preview with `-- event` or `?event`), hub tabs
   Play/Summon/Roster/Shop/Event with a world map behind PLAY, energy shown (`data/economy/energy.tres`; spent with save in
-  Phase 3), all Form 1 creatures and Gloom monsters redrawn with poses. Still old style: Emberkit Forms 2-3. Hub and upgrade icons and the holly trim are PixelLab art (2026-12-04). (9) ✅ more concepts (`concept_08`-`12`); Roster became **Beasts** (owned creatures only, level up/evolve
+  Phase 3), all Form 1 creatures and Gloom monsters redrawn with poses. Emberkit Forms 2-3 (Blazetail, Solflare), hub and upgrade icons and the holly trim redrawn too (2026-12-04); other creatures' Forms 2-3 come in Phase 3. (9) ✅ more concepts (`concept_08`-`12`); Roster became **Beasts** (owned creatures only, level up/evolve
   come with save); the team is picked on pre-battle from owned beasts (`GameData.owned`); World 1 arena, stage map and home
   backdrop redrawn (`WorldData.map_art`/`hub_art`). (10) ✅ battle screen and results from concept_11: wood frame,
   `HudBar` HP/wave bars, cream team slots and upgrade cards, VICTORY/DEFEAT plaques, results stat cards. Then 1 more biome. Gate: a 15-s clip looks good muted.

@@ -643,7 +643,8 @@ func test_pose_animations() -> bool:
 		for form in [1, 2, 3]:
 			var look := c.art(form)
 			var s := look.anim_frame(&"idle", 0.0).get_size() if look.sprite else Vector2.ZERO
-			check(s.x <= 44.0 and s.y <= 48.0, "%s form %d idle fits a squad slot (%s)" % [c.id, form, s])
+			# A 44 px slot with 4 px gaps: art may spill into half the gap on each side, never a neighbour.
+			check(s.x <= 48.0 and s.y <= 48.0, "%s form %d idle fits a squad slot (%s)" % [c.id, form, s])
 			if look != c or form == 1:
 				for pose: StringName in [&"idle", &"ready", &"hit", &"cheer", &"ability"]:
 					check(look.has_anim(pose), "%s form %d has the %s pose" % [c.id, form, pose])
