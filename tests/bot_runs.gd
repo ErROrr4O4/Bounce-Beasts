@@ -3,6 +3,8 @@
 ##   godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 20
 ## Optional squad (creature ids in launch order) to check a creature's balance:
 ##   ... --script res://tests/bot_runs.gd -- 100 pebblepup,jelly_slime,bolt_beetle
+## Optional stage (any later argument "stage=<id>", from data/stages/<id>.tres), default World 1:
+##   ... --script res://tests/bot_runs.gd -- 100 stage=w2_s1
 extends SceneTree
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -18,6 +20,7 @@ const MAX_FRAMES_PER_RUN := 60 * 60 * 15  # 15 simulated minutes
 var results: Array[Dictionary] = []
 var failed_checks: Array[String] = []
 var squad: Array[StringName] = []
+var stage: StageData
 
 
 func _initialize() -> void:
@@ -25,10 +28,17 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		runs = int(args[0])
-	if args.size() > 1:
-		for id in args[1].split(","):
-			squad.append(StringName(id))
-		print("Squad: %s" % [squad])
+	for a in args.slice(1):
+		if a.begins_with("stage="):
+			stage = load("res://data/stages/%s.tres" % a.trim_prefix("stage="))
+			print("Stage: %s" % stage.display_name)
+		else:
+			for id in a.split(","):
+				squad.append(StringName(id))
+			print("Squad: %s" % [squad])
+	# Autoloads are only reachable once the tree runs.
+	await process_frame
+	root.get_node("GameData").current_stage = stage
 	var failed := 0
 	for i in runs:
 		var r: Variant = await _play(1000 + i)
@@ -71,7 +81,8 @@ func _report() -> void:
 	var floors := {}
 	var sum := {"shots": 0.0, "time_s": 0.0, "best_combo": 0.0, "damage": 0.0, "burns": 0.0,
 			"spreads": 0.0, "zaps": 0.0, "splits": 0.0, "leaks": 0.0, "knockbacks": 0.0, "glows": 0.0,
-			"quills": 0.0, "flashes": 0.0, "pierces": 0.0, "bubbles": 0.0, "whirls": 0.0, "strings": 0.0}
+			"quills": 0.0, "flashes": 0.0, "pierces": 0.0, "bubbles": 0.0, "whirls": 0.0, "strings": 0.0,
+			"monster_splits": 0.0, "summons": 0.0, "blocked": 0.0}
 	for r in results:
 		wins += 1 if r.won else 0
 		floors[r.wave] = floors.get(r.wave, 0) + 1
@@ -83,6 +94,7 @@ func _report() -> void:
 			sum.time_s / n, sum.best_combo / n, sum.damage / n])
 	print("BALANCE avg burns=%.1f spreads=%.1f zaps=%.1f splits=%.1f leaks=%.1f" % [sum.burns / n,
 			sum.spreads / n, sum.zaps / n, sum.splits / n, sum.leaks / n])
+	print("BALANCE avg monster_splits=%.1f summons=%.1f blocked=%.1f" % [sum.monster_splits / n, sum.summons / n, sum.blocked / n])
 	print("BALANCE avg knockbacks=%.1f glows=%.1f quills=%.1f flashes=%.1f pierces=%.1f bubbles=%.1f whirls=%.1f" % [
 			sum.knockbacks / n, sum.glows / n, sum.quills / n, sum.flashes / n, sum.pierces / n,
 			sum.bubbles / n, sum.whirls / n])

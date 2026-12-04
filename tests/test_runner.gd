@@ -426,6 +426,14 @@ func test_hub_tabs_and_back() -> bool:
 	check(hub.stack.size() == 1 and map.find_child("Stage1", true, false) != null, "PLAY opens the stage map")
 	check(map.find_child("Stage%d" % gd.world.planned_stages, true, false) != null, "the map shows every planned stage")
 	check(map.find_child("Leader", true, false) != null, "the team leader stands on the current stage")
+	var w2_tab: Button = map.find_child("World2", true, false)
+	check(map.find_child("World1", true, false) != null and w2_tab != null, "the map has a tab per world")
+	w2_tab.pressed.emit()
+	check(gd.world == gd.worlds[1] and hub.stack.size() == 1, "World 2's tab shows its map in place")
+	check(hub.stack[0].find_child("Stage3", true, false) != null, "with its stages")
+	(hub.stack[0].find_child("World1", true, false) as Button).pressed.emit()
+	check(gd.world == gd.worlds[0], "and back to World 1")
+	map = hub.stack[0]
 	var pts: Array[Vector2] = hub.map_points(5, Rect2(8, 120, 344, 450))
 	check(pts[0].y > pts[4].y and pts.all(func(p: Vector2) -> bool: return p.x >= 8 and p.x <= 352), "stage 1 is at the bottom and the path stays on the map")
 	hub.open_prebattle(gd.world.stages[0])
@@ -462,6 +470,21 @@ func test_prebattle_and_world() -> bool:
 	check(found.boss != null and found.boss.id == &"gloom_king", "and the Gloom King as boss")
 	for m: MonsterData in found.monsters + [found.boss]:
 		check(m.tip != "", "%s has a defeat tip" % m.display_name)
+	# World 2 (docs/design/world_2.md): 3 stages of 5 waves, each ending on its own boss, and
+	# each teaching its new monster (W2-1 splits, W2-2 shields, W2-3 hops and a summoning boss).
+	var w2: WorldData = load("res://data/stages/world_2.tres")
+	check(w2.stages.size() == 3 and w2.number == 2 and w2.biome != null, "World 2 has 3 stages and its biome")
+	var lessons := [&"puffcap", &"shellcap", &"hopspore"]
+	for i in w2.stages.size():
+		var cfg := w2.stages[i].config
+		check(cfg.waves.size() == 5 and cfg.waves[4].boss and cfg.biome == w2.biome, "%s: 5 waves, boss last, forest floor" % w2.stages[i].id)
+		var seen := PreBattle.monsters_of(cfg)
+		check(seen.boss != null and seen.boss.tip != "", "%s boss has a defeat tip" % w2.stages[i].id)
+		check(seen.monsters.any(func(m: MonsterData) -> bool: return m.id == lessons[i]), "%s teaches %s" % [w2.stages[i].id, lessons[i]])
+		for m: MonsterData in seen.monsters:
+			check(m.tip != "", "%s has a defeat tip" % m.id)
+	var rot: MonsterData = PreBattle.monsters_of(w2.stages[2].config).boss
+	check(rot.summon != null and rot.summon_every > 0.0 and rot.shield_mult < 1.0, "Old Rotcap summons and has a cap shield")
 	for id in ["ember_fox", "jelly_slime", "bolt_beetle"]:
 		var c: CreatureData = load("res://data/creatures/%s.tres" % id)
 		check(c.role in [&"striker", &"splitter", &"controller", &"support"], "%s has a role" % id)

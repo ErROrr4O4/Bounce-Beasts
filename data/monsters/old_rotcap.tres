@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
+[ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
+[ext_resource type="Script" path="res://systems/wave_group.gd" id="g"]
+[ext_resource type="Resource" path="res://data/monsters/puffcap.tres" id="m_puffcap"]
+
+[sub_resource type="Resource" id="Group_summon"]
+script = ExtResource("g")
+monster = ExtResource("m_puffcap")
+count = 3
+hp = 26
+attack = 4
+speed = 15.0
+radius = 14.0
+wobble = 8.0
+
+[resource]
+script = ExtResource("1_md")
+id = &"old_rotcap"
+display_name = "Old Rotcap"
+description = "The ancient heart of the Gloom in the Mushroom Forest. It plants Puffcaps around itself."
+tip = "Old Rotcap plants Puffcaps every few seconds: clear them fast and bank shots off the walls past its cap."
+death_fx = ExtResource("3_fx")
+placeholder_color = Color(0.5, 0.36, 0.5, 1)
+shield_mult = 0.25
+summon_every = 10.0
+summon_warning = 1.0
+summon_spread = 22.0
+summon = SubResource("Group_summon")

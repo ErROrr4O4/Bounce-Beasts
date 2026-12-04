@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
+[ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
+[ext_resource type="Script" path="res://systems/wave_group.gd" id="g"]
+[ext_resource type="Resource" path="res://data/monsters/spore_puff.tres" id="m_spore_puff"]
+
+[sub_resource type="Resource" id="Group_split"]
+script = ExtResource("g")
+monster = ExtResource("m_spore_puff")
+count = 2
+hp = 7
+attack = 2
+speed = 24.0
+radius = 8.0
+wobble = 6.0
+
+[resource]
+script = ExtResource("1_md")
+id = &"puffcap"
+display_name = "Puffcap"
+description = "A plump Gloom mushroom that bursts into spores when it pops."
+tip = "Puffcaps burst into spores: creatures with area hits clean them up."
+death_fx = ExtResource("3_fx")
+placeholder_color = Color(0.78, 0.42, 0.68, 1)
+split = SubResource("Group_split")

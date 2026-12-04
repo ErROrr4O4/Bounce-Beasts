@@ -12,8 +12,11 @@ var creatures: Dictionary = {}  # StringName -> CreatureData
 var preview_form := 0
 var banners: Dictionary = {}  # StringName -> BannerData
 var events: Dictionary = {}  # StringName -> EventData
-const WORLD_PATH := "res://data/stages/world_1.tres"
-## The world shown on the Battle tab (one world until World 2 is built).
+## Worlds in order (the stage map has a tab for each).
+const WORLD_PATHS := ["res://data/stages/world_1.tres", "res://data/stages/world_2.tres"]
+var worlds: Array[WorldData] = []
+## The world shown on the Play tab and its stage map.
+## shortcut: every world is open for playtests; save (Phase 3) unlocks World 2 after World 1.
 var world: WorldData
 ## The stage the next run plays; set by the pre-battle screen. Null: the default run config.
 var current_stage: StageData
@@ -60,7 +63,9 @@ var sound_on := true:
 
 func _init() -> void:
 	reload()
-	world = load(WORLD_PATH)
+	for p in WORLD_PATHS:
+		worlds.append(load(p))
+	world = worlds[0]
 
 
 ## UI text sizes (Lilita One): small print, body, headings, big numbers, titles.

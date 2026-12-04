@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Script" path="res://systems/world_data.gd" id="1_wd"]
+[ext_resource type="Resource" path="res://data/biomes/mushroom.tres" id="2_biome"]
+[ext_resource type="Script" path="res://systems/stage_data.gd" id="4_sd"]
+[ext_resource type="Resource" path="res://data/stages/w2_s1.tres" id="s_w2_s1"]
+[ext_resource type="Resource" path="res://data/stages/w2_s2.tres" id="s_w2_s2"]
+[ext_resource type="Resource" path="res://data/stages/w2_s3.tres" id="s_w2_s3"]
+
+[resource]
+script = ExtResource("1_wd")
+id = &"world_2"
+display_name = "Mushroom Forest"
+number = 2
+biome = ExtResource("2_biome")
+stages = Array[ExtResource("4_sd")]([ExtResource("s_w2_s1"), ExtResource("s_w2_s2"), ExtResource("s_w2_s3")])
+planned_stages = 3

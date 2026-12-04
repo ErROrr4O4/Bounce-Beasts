@@ -327,13 +327,16 @@ func open_world_map() -> void:
 	var rib := UiKit.ribbon("SELECT STAGE", 200)
 	rib.position = Vector2((W - 200) / 2.0, frame.position.y - 6)
 	screen.add_child(rib)
-	var pts := map_points(world.planned_stages, Rect2(frame.position + Vector2(0, 70), frame.size - Vector2(0, 130)))
+	# The world tabs take the bottom strip when there is more than one world.
+	var tabs_h := 56.0 if GameData.worlds.size() > 1 else 0.0
+	var pts := map_points(world.planned_stages, Rect2(frame.position + Vector2(0, 70), frame.size - Vector2(0, 130 + tabs_h)))
 	var path := _Dots.new()
 	path.points = pts
 	path.size = Vector2(W, H)
 	screen.add_child(path)
 	for i in pts.size():
 		screen.add_child(_stage_node(i, pts[i]))
+	_world_tabs(screen, frame)
 	var leader := _leader()
 	if leader:
 		var art := leader.art(_form(world.stages[0].config))
@@ -346,6 +349,33 @@ func open_world_map() -> void:
 		_anim.append([on, art, 0.0])
 	head.move_to_front()
 	push(screen)
+
+
+## One tab per world along the bottom of the map; the shown world is green.
+func _world_tabs(screen: Control, frame: Rect2) -> void:
+	var n := GameData.worlds.size()
+	if n < 2:
+		return
+	var w := 104.0
+	var x := (W - n * w - (n - 1) * 8.0) / 2.0
+	for i in n:
+		var wd: WorldData = GameData.worlds[i]
+		var b := UiKit.button("WORLD %d" % wd.number, 40, UiKit.GREEN if wd == GameData.world else UiKit.WOOD, 16)
+		b.name = "World%d" % wd.number
+		b.focus_mode = Control.FOCUS_NONE
+		b.position = Vector2(x + i * (w + 8.0), frame.end.y - 52)
+		b.size = Vector2(w, 40)
+		b.pressed.connect(show_world.bind(wd))
+		screen.add_child(b)
+
+
+## Switches the stage map (and the Play tab's world) to w.
+func show_world(wd: WorldData) -> void:
+	if wd == GameData.world:
+		return
+	GameData.world = wd
+	pop()
+	open_world_map()
 
 
 ## Index of the stage to play next: the last playable one until save tracks clears (Phase 3).
