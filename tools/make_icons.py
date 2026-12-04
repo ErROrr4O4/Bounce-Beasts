@@ -47,71 +47,6 @@ def canvas():
     return img, ImageDraw.Draw(img)
 
 
-def claws():
-    img, d = canvas()
-    c = (0xec, 0xe6, 0xda, 255)
-    for i in range(3):
-        x = 2 + i * 4
-        d.polygon([(x + 4, 1), (x + 6, 1), (x + 1, 14), (x - 1, 14)], fill=c)
-    return img
-
-
-def momentum():
-    img, d = canvas()
-    c = (0xff, 0xb0, 0x4a, 255)
-    for x in (1, 7):
-        d.polygon([(x, 2), (x + 3, 2), (x + 8, 7), (x + 8, 8), (x + 3, 13), (x, 13), (x + 5, 8), (x + 5, 7)], fill=c)
-    return img
-
-
-def launch():
-    img, d = canvas()
-    c = (0x9f, 0xd8, 0xff, 255)
-    d.polygon([(7, 1), (13, 7), (2, 7)], fill=c)
-    d.rectangle([5, 7, 9, 14], fill=c)
-    return img
-
-
-def berry():
-    img, d = canvas()
-    d.ellipse([2, 4, 13, 14], fill=(0xd9, 0x41, 0x3a, 255))
-    d.polygon([(8, 4), (13, 1), (13, 3), (10, 5)], fill=(0x6b, 0xad, 0x4a, 255))
-    return img
-
-
-def snail():
-    """Sticky Floor: monsters walk slower. A snail reads as "slow" at a glance."""
-    img, d = canvas()
-    body = (0xe6, 0xc8, 0x8a, 255)
-    shell = (0xc0, 0x6a, 0x3a, 255)
-    d.rectangle([0, 12, 14, 13], fill=body)          # foot
-    d.rectangle([11, 8, 14, 12], fill=body)          # head
-    d.line([(13, 3), (13, 8)], fill=body, width=1)   # eye stalk (one reads cleaner at 16 px)
-    d.ellipse([1, 3, 10, 12], fill=shell)            # shell
-    return img
-
-
-def snail_details(img):
-    """Spiral on the shell and eye dots, drawn after shading so they stay crisp."""
-    px = img.load()
-    dark = (0x7a, 0x3a, 0x22, 255)
-    for p in [(5, 5), (6, 5), (7, 6), (7, 7), (7, 8), (6, 9), (5, 9), (4, 8), (4, 7), (5, 7)]:
-        px[p] = dark
-    px[13, 3] = (0x25, 0x14, 0x17, 255)  # eye
-    return img
-
-
-def heart():
-    img, d = canvas()
-    c = (0xe0, 0x4a, 0x5a, 255)
-    d.ellipse([1, 2, 8, 9], fill=c)
-    d.ellipse([7, 2, 14, 9], fill=c)
-    d.polygon([(2, 7), (13, 7), (8, 14), (7, 14)], fill=c)
-    return img
-
-
-# ---- Hub icons (tab bar, top bar, stage nodes) ----
-
 def back():
     img, d = canvas()
     c = (0xf2, 0xf5, 0xfb, 255)
@@ -127,12 +62,6 @@ def star():
 
 
 ICONS = {
-    "claws": (claws, False),
-    "momentum": (momentum, False),
-    "launch": (launch, True),
-    "berry": (berry, True),
-    "snail": (snail, True),
-    "heart": (heart, True),
     "back": (back, False),
     "star": (star, True),
 }
@@ -143,8 +72,6 @@ def main():
     made = []
     for name, (fn, shaded) in ICONS.items():
         img = finish(fn(), shaded)
-        if name == "snail":
-            img = snail_details(img)
         img.save(os.path.join(OUT, name + ".png"))
         made.append(img)
     if "--preview" in sys.argv:

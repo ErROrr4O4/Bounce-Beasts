@@ -822,7 +822,7 @@ func _upgrade_card(u: UpgradeData) -> Button:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	# Creature art is 48 px (shown 1:1); 16 px icons are doubled.
+	# Creature art is 48 px, upgrade icons 32 px; both shown 1:1.
 	var side := 48.0 if slot >= 0 else 32.0
 	pic.size = Vector2(side, side)
 	pic.position = (frame.size - pic.size) / 2.0
@@ -958,19 +958,18 @@ func _stat_card(caption: String, value: String, icon_name: String) -> Control:
 	var p := Panel.new()
 	p.custom_minimum_size = Vector2(76, 84)
 	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 3, 4))
-	var ic := UiKit.pic(UiKit.icon(icon_name), 1)
-	ic.size = Vector2(76, 20)
-	ic.position = Vector2(0, 6)
+	var ic := UiKit.icon_pic(icon_name, 32)
+	ic.position = Vector2(22, 4)
 	p.add_child(ic)
 	var v := UiKit.label(value, 22, UiKit.INK, 0)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.size = Vector2(76, 28)
-	v.position = Vector2(0, 28)
+	v.position = Vector2(0, 34)
 	p.add_child(v)
 	var c := UiKit.label(caption, 11, UiKit.INK.lightened(0.2), 0)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c.size = Vector2(76, 16)
-	c.position = Vector2(0, 60)
+	c.position = Vector2(0, 64)
 	p.add_child(c)
 	return p
 

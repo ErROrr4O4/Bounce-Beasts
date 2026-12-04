@@ -21,7 +21,7 @@ copy the concept's placeholder name ("Forest Clash"); the game is Bounce Beasts.
 | Action colours | Green = confirm / level up `#4f8a3c`; red = summon / danger and ribbons `#b03a2e`; gold = the one main action (PLAY) | |
 | Selected tab | Lighter cream-wood, raised 8 px, bigger label | `#c99a62` |
 | Currency bar | Dark wood chips: icon left, number right (Coins, Gems, Energy) | |
-| Icons | PixelLab 32 px objects shown at 1x (`assets/ui/icons/`): thick dark-brown outline, soft 2-tone shading, warm colours, front view. Batch them in one `create_1_direction_object` (64 candidates for 10 generations) with concept crops as style images; the run screen's older 16 px icons still show at 2x | |
+| Icons | PixelLab 32 px objects shown at 1x (`assets/ui/icons/`): thick dark-brown outline, soft 2-tone shading, warm colours, front view. Batch them in one `create_1_direction_object` (64 candidates for 10 generations) with concept crops as style images; only the back arrow and small star are still 16 px code-drawn | |
 | Hub backdrop | The world's painted clearing (`WorldData.hub_art`, W1 `backgrounds/w1_hub.png`) over peach-to-gold sky bands for tall phones | `#f5c08a` to `#fde4b6` |
 | Stage map | Parchment map (`WorldData.map_art`) in a wood frame under a "SELECT STAGE" ribbon; wood discs with cream numbers on a dark dotted path, current stage green with the team leader on it, locked ones dimmed with a lock | |
 
