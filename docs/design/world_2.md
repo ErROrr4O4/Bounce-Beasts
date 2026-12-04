@@ -1,5 +1,9 @@
 # World 2: Mushroom Forest (draft 2026-12-03, built 2026-12-04)
 
+> **Update 2026-12-04:** World 2 now has 10 stages (`docs/design/stages.md`); the three stages
+> below became W2-1..3 (lessons), W2-5 (Big Puffcap, mini boss) and W2-10 (Old Rotcap). The
+> balance numbers further down are for the old 3-stage layout.
+
 Owner picked the theme. World 1 teaches the basics with monsters that only differ in stats and
 movement. World 2 is where monsters start doing things: each of its three stages teaches one new
 monster behaviour, and the last stage ends with the world's boss. Names are our own.
