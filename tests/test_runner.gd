@@ -582,6 +582,18 @@ func test_results_screen() -> bool:
 	var o: Control = run._overlay
 	check(o.find_child("Retry", true, false) != null and o.find_child("Continue", true, false) != null, "results offer Retry and Continue")
 	check(o.find_child("Tip", true, false) != null, "a loss shows a play tip")
+	var r_btn: Button = o.find_child("Retry", true, false)
+	var c_btn: Button = o.find_child("Continue", true, false)
+	check(r_btn.text == "TRY AGAIN" and r_btn.get_theme_stylebox("normal") == r_btn.get_theme_stylebox("normal") and r_btn.size.y > c_btn.size.y, "after a loss, TRY AGAIN is the big button")
+	check((r_btn.get_theme_stylebox("normal") as StyleBoxTexture).texture.resource_path.ends_with("green.png"), "and it is green, not gold")
+	check(c_btn.text == "STAGES", "the other button goes back to the stages")
+	var gd: Node = root.get_node("GameData")
+	gd.open_stage_map = true
+	var hub: Control = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	check(hub.stack.size() == 1 and hub.stack[0].find_child("MapScroll", true, false) != null and not gd.open_stage_map, "leaving the results opens the stage map")
+	hub.free()
 	await create_timer(1.6).timeout
 	check(is_equal_approx(run._results_meter.value, 2.0), "the waves meter fills to the waves cleared (%.1f)" % run._results_meter.value)
 	run.free()

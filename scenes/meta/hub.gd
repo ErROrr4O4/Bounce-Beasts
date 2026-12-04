@@ -55,6 +55,9 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_tab_bar()
 	show_tab(GameData.hub_tab)
+	if GameData.open_stage_map:
+		GameData.open_stage_map = false
+		open_world_map()
 
 
 func _process(delta: float) -> void:

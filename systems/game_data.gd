@@ -33,6 +33,8 @@ func squad_for(cfg: RunConfig) -> Array[StringName]:
 
 ## Hub tab to open when returning from a run.
 var hub_tab := &"play"
+## Set by the results screen: the hub opens straight on the stage map (then clears it).
+var open_stage_map := false
 ## Playtest switch (settings): show the event as running whatever today's date is.
 var event_preview := false
 ## Playtest switch: show the fps counter in runs ("-- fps" or "?fps"); players never see it.

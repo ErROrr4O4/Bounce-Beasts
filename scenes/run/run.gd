@@ -832,6 +832,7 @@ func _notification(what: int) -> void:
 		# Android back: pause; back again resumes, or leaves a confirm for the pause menu.
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if phase == Phase.GAME_OVER and not bot:
+				GameData.open_stage_map = true  # same as CONTINUE / STAGES
 				quit_to_menu()
 			elif confirming:
 				_show_pause_menu()
@@ -942,7 +943,7 @@ func _game_over(won: bool) -> void:
 
 
 ## Results (mobile-meta-ui pattern 6): win/loss, a meter filling to the waves cleared, the
-## run's numbers, a play tip after a loss, then Retry and Continue (back = Continue).
+## run's numbers, a play tip after a loss, then Retry and Continue/Stages (back = Continue).
 func _show_results(won: bool, s: Dictionary) -> void:
 	_close_overlay()
 	_pause_button.visible = false
@@ -1006,19 +1007,32 @@ func _show_results(won: bool, s: Dictionary) -> void:
 			tip.custom_minimum_size = Vector2(view.x - 64, 0)
 			card.add_child(tip)
 			col.add_child(card)
-	var retry := UiKit.primary("RETRY", 60)
+	# The big button is what we hope the player does next (owner 2026-12-04): after a win, gold
+	# CONTINUE on to the stage map; after a loss, a green TRY AGAIN (go, not a reward) and a wood
+	# STAGES button back to the map.
+	var retry: Button
+	var cont: Button
+	if won:
+		cont = UiKit.primary("CONTINUE", 60)
+		retry = UiKit.button("RETRY", 48)
+	else:
+		retry = UiKit.button("TRY AGAIN", 60, UiKit.GREEN, 33)
+		cont = UiKit.button("STAGES", 48)
 	retry.name = "Retry"
-	retry.position = Vector2(40, view.y - 150)
-	retry.size = Vector2(view.x - 80, 60)
-	retry.pressed.connect(func() -> void: get_tree().reload_current_scene())
-	_overlay.add_child(retry)
-	var cont := UiKit.button("CONTINUE", 48)
 	cont.name = "Continue"
-	cont.position = Vector2(40, view.y - 80)
-	cont.size = Vector2(view.x - 80, 48)
-	cont.pressed.connect(quit_to_menu)
-	_overlay.add_child(cont)
-	retry.grab_focus.call_deferred()
+	var big := cont if won else retry
+	var small := retry if won else cont
+	big.position = Vector2(40, view.y - 150)
+	big.size = Vector2(view.x - 80, 60)
+	small.position = Vector2(40, view.y - 80)
+	small.size = Vector2(view.x - 80, 48)
+	retry.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	cont.pressed.connect(func() -> void:
+		GameData.open_stage_map = true
+		quit_to_menu())
+	_overlay.add_child(big)
+	_overlay.add_child(small)
+	big.grab_focus.call_deferred()
 
 
 ## A results card: wood-framed cream, an icon, the number big, its name small.
