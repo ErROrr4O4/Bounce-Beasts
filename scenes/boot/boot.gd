@@ -142,17 +142,15 @@ func _build_logo() -> void:
 func _build_start(h: float) -> void:
 	var plate := PanelContainer.new()
 	plate.name = "TapToStart"
-	var box := UiKit.box(UiKit.CREAM, UiKit.WOOD, 4, 8)
-	box.content_margin_left = 22
-	box.content_margin_right = 22
+	# The painted gold plate of the game's main buttons (PLAY, START), so the title matches them.
+	var box := UiKit.plate(UiKit.GOLD)
+	box.content_margin_left = 24
+	box.content_margin_right = 24
 	box.content_margin_top = 6
-	box.content_margin_bottom = 8
-	box.shadow_color = Color(UiKit.OUTLINE, 0.5)
-	box.shadow_offset = Vector2(0, 4)
-	box.shadow_size = 1
+	box.content_margin_bottom = 12
 	plate.add_theme_stylebox_override("panel", box)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := UiKit.label("TAP TO START", 33, UiKit.INK, 0)
+	var l := UiKit.label("TAP TO START", 33, UiKit.TEXT, 8)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plate.add_child(l)
 	add_child(plate)

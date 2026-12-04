@@ -618,6 +618,7 @@ func test_meadow_and_title() -> bool:
 	var logo: Control = boot.find_child("Logo", true, false)
 	var screen := Rect2(Vector2.ZERO, Vector2(360, 640))
 	check(plate != null and screen.encloses(plate.get_global_rect()), "TAP TO START sits on screen")
+	check(plate != null and (plate as PanelContainer).get_theme_stylebox("panel") is StyleBoxTexture, "TAP TO START wears the painted gold plate")
 	check(logo != null and screen.grow(8).encloses(logo.get_global_rect()), "the logo sits on screen")
 	check(not logo.get_global_rect().intersects(plate.get_global_rect()), "the logo and TAP TO START do not overlap")
 	var tap := InputEventMouseButton.new()
