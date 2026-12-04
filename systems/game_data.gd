@@ -26,7 +26,28 @@ func squad_for(cfg: RunConfig) -> Array[StringName]:
 
 
 ## Hub tab to open when returning from a run.
-var hub_tab := &"battle"
+var hub_tab := &"play"
+## Playtest switch (settings): show the event as running whatever today's date is.
+var event_preview := false
+
+
+## Today as "YYYY-MM-DD" (local time).
+func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+## The limited event running today, or null. With event_preview, the first event.
+func active_event() -> EventData:
+	for ev: EventData in events.values():
+		if event_preview or ev.is_running(today()):
+			return ev
+	return null
+
+
+## The UI trim to use now: the running event's skin, or the plain wood look.
+func ui_skin() -> UiSkin:
+	var ev := active_event()
+	return ev.skin if ev and ev.skin else UiSkin.new()
 ## Settings (kept for the session until saves exist in Phase 3).
 var sound_on := true:
 	set(v):
@@ -44,6 +65,13 @@ const FONT_SIZES := [11, 16, 22, 33, 44]
 
 
 func _ready() -> void:
+	# Playtest: "-- event" on the command line or "?event" in the web URL shows the event now.
+	if "event" in OS.get_cmdline_user_args():
+		event_preview = true
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("location.search", true)
+		if q is String and (q as String).contains("event"):
+			event_preview = true
 	# Text drawn in code (draw_string) uses the fallback font; make it the project's UI font.
 	var font_path: String = ProjectSettings.get_setting("gui/theme/custom_font", "")
 	if font_path != "":

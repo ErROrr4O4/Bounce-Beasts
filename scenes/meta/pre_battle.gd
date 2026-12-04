@@ -43,13 +43,13 @@ func _ready() -> void:
 	var cfg := stage.config
 	var h := maxf(get_viewport_rect().size.y, 640.0)
 	var bg := ColorRect.new()
-	bg.color = UiKit.NAVY_DARK
+	bg.color = UiKit.WOOD_DARK
 	bg.size = Vector2(360, h)
 	add_child(bg)
 	UiKit.floor(self, cfg.biome, Rect2(8, 44, 344, h - 44), Color(0.55, 0.6, 0.7))
 	# Header with a back button (top left, as everywhere).
 	var head := Panel.new()
-	head.add_theme_stylebox_override("panel", UiKit.box(UiKit.NAVY_DARK, UiKit.BORDER, 0))
+	head.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD_DARK, UiKit.EDGE, 0))
 	head.size = Vector2(360, 44)
 	add_child(head)
 	var back := UiKit.button("", 36)
@@ -120,7 +120,7 @@ func _section(text: String) -> Label:
 func _tile(tex: Texture2D, label_text: String, accent: Color, boss: bool, extra := "") -> Control:
 	var t := Panel.new()
 	t.custom_minimum_size = Vector2(76, 98 if extra != "" else 88)
-	t.add_theme_stylebox_override("panel", UiKit.box(UiKit.NAVY.lerp(accent, 0.18), accent.darkened(0.1), 3 if boss else 2, 6))
+	t.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD.lerp(accent, 0.18), accent.darkened(0.1), 3 if boss else 2, 6))
 	var pic := UiKit.pic(tex, 1)
 	pic.size = Vector2(76, 52)
 	pic.position = Vector2(0, 4)
@@ -137,7 +137,7 @@ func _tile(tex: Texture2D, label_text: String, accent: Color, boss: bool, extra 
 		e.position = Vector2(0, 74)
 		t.add_child(e)
 	if boss:
-		var tag := UiKit.label("BOSS", 11, UiKit.NAVY_DARK, 0)
+		var tag := UiKit.label("BOSS", 11, UiKit.WOOD_DARK, 0)
 		var chip := PanelContainer.new()
 		chip.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.GOLD, 0, 4))
 		chip.add_child(tag)

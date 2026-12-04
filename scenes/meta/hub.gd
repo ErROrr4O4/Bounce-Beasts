@@ -1,21 +1,23 @@
-## Home hub (mobile-meta-ui): top bar, five tab pages, bottom tab bar, and a stack for pushed
-## screens and popups. Back: closes the top of the stack; on another tab goes to Battle; on
-## Battle asks to quit.
+## Home hub (mobile-meta-ui), in the wood-and-cream look of the owner's concepts
+## (docs/concept/concept_02_hub.jpg): currency bar (Coins, Gems, Energy), then five tabs:
+## Play (the default), Summon, Roster, Shop and Event (only while an event runs). A stack holds
+## pushed screens and popups. Back: closes the top of the stack; on another tab goes to Play;
+## on Play asks to quit.
 extends Control
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
 const W := 360.0
 ## Screen height: 640 on a 16:9 phone, up to ~800 on a 20:9 one (the width is always 360).
 var H := 640.0
-const TOP_H := 44.0
-const BAR_H := 72.0
-## id, label, icon. Battle sits in the middle and is the default.
+const TOP_H := 40.0
+const BAR_H := 74.0
+## id, label, icon. Play is first and the default; Event only while one runs.
 const TABS := [
-	[&"squad", "Squad", "paw"],
-	[&"pulls", "Pulls", "egg"],
-	[&"battle", "Battle", "ball"],
-	[&"beasts", "Beasts", "book"],
+	[&"play", "Play", "claws"],
+	[&"summon", "Summon", "egg"],
+	[&"roster", "Roster", "book"],
 	[&"shop", "Shop", "bag"],
+	[&"event", "Event", "star"],
 ]
 
 var current := &""
@@ -26,21 +28,25 @@ var stack: Array[Control] = []
 var t := 0.0
 var _anim: Array = []    # [TextureRect, CreatureArt, phase] idling creatures on pages
 var _pulse: Control      # the current stage node, pulsing gently
+var event: EventData     # the running event, or null
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	H = maxf(get_viewport_rect().size.y, 640.0)
+	event = GameData.active_event()
+	UiKit.skin = GameData.ui_skin()
 	_build_backdrop()
 	var page_area := Control.new()
 	page_area.position = Vector2(0, TOP_H)
 	page_area.size = Vector2(W, H - TOP_H - BAR_H)
 	add_child(page_area)
-	pages[&"battle"] = _battle_page()
-	pages[&"squad"] = _squad_page()
-	pages[&"pulls"] = _soon_page("egg", "PULLS", "Hatch new creatures from banners with the odds always shown and pity that never resets unfairly.")
-	pages[&"beasts"] = _soon_page("book", "BEASTS", "Your creature book: every creature you have met, their forms, stars and relay links.")
-	pages[&"shop"] = _soon_page("bag", "SHOP", "Pull Tickets and cosmetics. Nothing you pay for ever expires.")
+	pages[&"play"] = _play_page()
+	pages[&"summon"] = _summon_page()
+	pages[&"roster"] = _squad_page()
+	pages[&"shop"] = _soon_page("bag", "SHOP", "Summon tickets, cosmetics and the event shop. One price for everyone, and nothing you pay for ever expires.")
+	if event:
+		pages[&"event"] = _event_page()
 	for id in pages:
 		var p: Control = pages[id]
 		p.size = page_area.size
@@ -56,7 +62,7 @@ func _process(delta: float) -> void:
 	for a in _anim:
 		if is_instance_valid(a[0]) and a[0].is_visible_in_tree():
 			a[0].texture = (a[1] as CreatureArt).anim_frame(&"idle", t + a[2])
-	if _pulse:
+	if _pulse and is_instance_valid(_pulse):
 		var k := 1.0 + 0.06 * sin(t * 4.0)
 		_pulse.scale = Vector2(k, k)
 
@@ -65,7 +71,7 @@ func _process(delta: float) -> void:
 
 func show_tab(id: StringName) -> void:
 	if not pages.has(id):
-		id = &"battle"
+		id = &"play"
 	current = id
 	GameData.hub_tab = id
 	for k in pages:
@@ -78,28 +84,29 @@ func show_tab(id: StringName) -> void:
 
 func _build_tab_bar() -> void:
 	var bar := Panel.new()
-	bar.add_theme_stylebox_override("panel", UiKit.box(UiKit.NAVY_DARK, UiKit.BORDER, 0))
+	bar.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD_DARK, UiKit.OUTLINE, 0))
 	bar.position = Vector2(0, H - BAR_H)
 	bar.size = Vector2(W, BAR_H)
 	add_child(bar)
 	var line := ColorRect.new()
-	line.color = UiKit.BORDER
-	line.size = Vector2(W, 2)
+	line.color = UiKit.EDGE
+	line.size = Vector2(W, 3)
 	bar.add_child(line)
-	var tw := W / TABS.size()
-	for i in TABS.size():
-		var tab: Array = TABS[i]
+	var ids: Array = TABS.filter(func(tab: Array) -> bool: return pages.has(tab[0]))
+	var tw := W / ids.size()
+	for i in ids.size():
+		var tab: Array = ids[i]
 		var b := Button.new()
 		b.name = "Tab_" + String(tab[0])
 		b.focus_mode = Control.FOCUS_NONE
-		b.position = Vector2(i * tw + 2, H - BAR_H + 6)
-		b.size = Vector2(tw - 4, BAR_H - 10)
+		b.position = Vector2(i * tw + 3, H - BAR_H + 8)
+		b.size = Vector2(tw - 6, BAR_H - 12)
 		var icon := UiKit.pic(UiKit.icon(tab[2]), 2)
 		icon.name = "Icon"
 		icon.size = Vector2(32, 32)
-		icon.position = Vector2((b.size.x - 32) / 2.0, 6)
+		icon.position = Vector2((b.size.x - 32) / 2.0, 4)
 		b.add_child(icon)
-		var l := UiKit.label(tab[1], 11)
+		var l := UiKit.label(tab[1].to_upper(), 11)
 		l.name = "Label"
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.size = Vector2(b.size.x, 16)
@@ -108,22 +115,23 @@ func _build_tab_bar() -> void:
 		b.pressed.connect(show_tab.bind(tab[0]))
 		add_child(b)
 		tab_buttons[tab[0]] = b
+		if tab[0] == &"event":
+			UiKit.trim(b)
 
 
-## Selected tab: raised, gold-edged, bigger label. Others: flat and dimmed.
+## Every tab is a wood button; the selected one is lighter cream-wood, raised and bigger.
 func _style_tab(b: Button, on: bool) -> void:
-	var base_y := H - BAR_H + 6
-	var fill := UiKit.NAVY.lightened(0.08) if on else Color.TRANSPARENT
-	var border := UiKit.GOLD if on else Color.TRANSPARENT
+	var base_y := H - BAR_H + 8
+	var fill := Color("c99a62") if on else UiKit.WOOD
+	var border := UiKit.CREAM if on else UiKit.EDGE
 	for s in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(s, UiKit.box(fill, border, 3, 8))
+		b.add_theme_stylebox_override(s, UiKit.box(fill, border, 3, 6))
 	var l: Label = b.get_node("Label")
 	l.add_theme_font_size_override("font_size", 16 if on else 11)
-	l.add_theme_color_override("font_color", UiKit.GOLD if on else Color(UiKit.TEXT, 0.7))
-	l.position.y = 42 if on else 40
-	(b.get_node("Icon") as CanvasItem).modulate = Color.WHITE if on else Color(1, 1, 1, 0.6)
-	var target_y := base_y - 10.0 if on else base_y
-	var h := BAR_H - 10.0 + (10.0 if on else 0.0)
+	l.add_theme_color_override("font_color", UiKit.TEXT if on else Color(UiKit.TEXT, 0.8))
+	l.position.y = 40 if on else 40
+	var target_y := base_y - 8.0 if on else base_y
+	var h := BAR_H - 12.0 + (8.0 if on else 0.0)
 	var tw := b.create_tween().set_parallel().set_ignore_time_scale(true)
 	tw.tween_property(b, "position:y", target_y, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(b, "size:y", h, 0.18)
@@ -133,39 +141,34 @@ func _style_tab(b: Button, on: bool) -> void:
 
 func _build_backdrop() -> void:
 	var biome: BiomeData = GameData.world.biome
-	var bg := ColorRect.new()
-	bg.color = biome.edge
-	bg.size = Vector2(W, H)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	# World art behind the pages; controls stay inset.
-	UiKit.floor(self, biome, Rect2(8, TOP_H, W - 16, H - TOP_H - BAR_H))
+	# Warm sunset sky above the meadow (concept_02).
+	var sky := _Sky.new()
+	sky.size = Vector2(W, H)
+	add_child(sky)
+	UiKit.floor(self, biome, Rect2(0, TOP_H + 150, W, H - TOP_H - 150 - BAR_H))
 
 
+## Currencies: Coins, Gems, Energy. Static counters; tapping one says where it comes from.
+## shortcut: values are the starting wallet until save (Phase 3) keeps real ones.
 func _build_top_bar() -> void:
-	var bar := Panel.new()
-	bar.add_theme_stylebox_override("panel", UiKit.box(UiKit.NAVY_DARK, UiKit.BORDER, 0))
-	bar.size = Vector2(W, TOP_H)
-	add_child(bar)
-	var line := ColorRect.new()
-	line.color = UiKit.BORDER
-	line.position = Vector2(0, TOP_H - 2)
-	line.size = Vector2(W, 2)
-	bar.add_child(line)
-	var logo := UiKit.label("BOUNCE BEASTS", 22, UiKit.GOLD, 6)
-	logo.position = Vector2(12, 7)
-	bar.add_child(logo)
-	var gear := UiKit.button("", 36)
-	gear.name = "Settings"
-	gear.focus_mode = Control.FOCUS_NONE
-	gear.position = Vector2(W - 44, 4)
-	gear.size = Vector2(36, 36)
-	var g := UiKit.pic(UiKit.icon("gear"), 1)
-	g.size = Vector2(16, 16)
-	g.position = Vector2(10, 10)
-	gear.add_child(g)
-	gear.pressed.connect(open_settings)
-	bar.add_child(gear)
+	var energy: EnergyRules = load("res://data/economy/energy.tres")
+	var chips := [
+		["coin", "0", "Coins: from every run and daily quests. Spent on level-ups."],
+		["gem", "0", "Gems: free from quests and events, or bought. Buy summon tickets and cosmetics."],
+		["bolt", "%d/%d" % [energy.max_energy, energy.max_energy],
+			"Energy: 1 per run, given back if you lose. Refills 1 every %d min." % int(energy.regen_minutes)],
+	]
+	for i in chips.size():
+		var c: Array = chips[i]
+		var chip := UiKit.chip(c[0], c[1], 112)
+		chip.name = "Chip_" + String(c[0])
+		chip.position = Vector2(6 + i * 118, 6)
+		chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		var msg: String = c[2]
+		chip.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and e.pressed:
+				UiKit.toast(self, msg))
+		add_child(chip)
 
 
 # ---------------------------------------------------------------- pages
@@ -178,38 +181,164 @@ func _page_title(page: Control, text: String, y := 10.0) -> Label:
 	return l
 
 
-func _battle_page() -> Control:
+## Round wood button with an icon and a small caption (side buttons on the Play page).
+func _side_button(id: String, icon_name: String, caption: String, at: Vector2, action: Callable) -> Button:
+	var b := Button.new()
+	b.name = id
+	b.focus_mode = Control.FOCUS_NONE
+	b.position = at
+	b.size = Vector2(52, 48)
+	for s in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(s, UiKit.box(UiKit.WOOD if s != "pressed" else UiKit.WOOD_DARK, UiKit.EDGE, 3, 8))
+	var ic := UiKit.pic(UiKit.icon(icon_name), 2)
+	ic.size = Vector2(32, 32)
+	ic.position = Vector2(10, 6)
+	b.add_child(ic)
+	if caption != "":
+		var l := UiKit.label(caption, 11)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(-14, 46)
+		l.size = Vector2(80, 16)
+		b.add_child(l)
+	b.pressed.connect(action)
+	return b
+
+
+func _coming(what: String) -> Callable:
+	return func() -> void: UiKit.toast(self, "%s come with saving, in the next big update." % what)
+
+
+## Play tab: avatar and level, side buttons, the squad leader sitting in the meadow, PLAY.
+func _play_page() -> Control:
 	var page := Control.new()
-	page.name = "Battle"
+	page.name = "Play"
+	var ph := H - TOP_H - BAR_H
+	# Avatar with level badge (top left).
+	var av := Button.new()
+	av.name = "Avatar"
+	av.focus_mode = Control.FOCUS_NONE
+	av.position = Vector2(8, 6)
+	av.size = Vector2(56, 56)
+	for s in ["normal", "hover", "pressed", "focus"]:
+		av.add_theme_stylebox_override(s, UiKit.box(UiKit.CREAM, UiKit.WOOD, 4, 28))
+	var leader := _leader()
+	if leader:
+		var face := UiKit.pic(leader.art(1).icon(), 1)
+		face.size = Vector2(48, 48)
+		face.position = Vector2(4, 4)
+		av.add_child(face)
+	var lvl := Panel.new()
+	lvl.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD_DARK, UiKit.EDGE, 2, 4))
+	lvl.position = Vector2(36, 40)
+	lvl.size = Vector2(26, 20)
+	lvl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ln := UiKit.label("1", 11)
+	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ln.size = Vector2(26, 18)
+	lvl.add_child(ln)
+	av.add_child(lvl)
+	av.pressed.connect(_coming("Your profile and player level"))
+	page.add_child(av)
+	# Right column: settings, mail. Left column: event (while one runs), daily quests.
+	page.add_child(_side_button("Settings", "gear", "", Vector2(W - 60, 6), open_settings))
+	page.add_child(_side_button("Mail", "book", "", Vector2(W - 60, 62), _coming("Mail and gifts")))
+	var y := 84.0
+	if event:
+		var ev := _side_button("EventButton", "star", "EVENT", Vector2(10, y), show_tab.bind(&"event"))
+		UiKit.trim(ev)
+		page.add_child(ev)
+		y += 72.0
+	page.add_child(_side_button("Quests", "heart", "DAILY QUEST", Vector2(10, y), _coming("Daily quests")))
+	# World name on a ribbon.
 	var world: WorldData = GameData.world
-	_page_title(page, "WORLD %d" % world.number, 6)
-	var sub := UiKit.label(world.display_name, 22)
+	var rib := UiKit.ribbon("WORLD %d: %s" % [world.number, world.display_name.to_upper()], 216)
+	rib.position = Vector2((W - 216) / 2.0, 120)
+	page.add_child(rib)
+	# The squad leader, big, sitting in the meadow with a shadow.
+	if leader:
+		var art := leader.art(_form(world.stages[0].config))
+		var shadow := ColorRect.new()
+		shadow.color = Color(0.1, 0.2, 0.05, 0.35)
+		shadow.size = Vector2(96, 14)
+		shadow.position = Vector2((W - 96) / 2.0, ph * 0.62 + 4)
+		page.add_child(shadow)
+		var hero := UiKit.pic(art.icon(), 4)
+		hero.name = "Hero"
+		hero.size = Vector2(192, 192)
+		hero.position = Vector2((W - 192) / 2.0, ph * 0.62 - 180)
+		page.add_child(hero)
+		_anim.append([hero, art, 0.0])
+	var play := UiKit.primary("PLAY", 60)
+	play.name = "Play"
+	play.position = Vector2(70, ph - 78.0)
+	play.size = Vector2(W - 140, 60)
+	play.pressed.connect(open_world_map)
+	UiKit.trim(play)
+	page.add_child(play)
+	return page
+
+
+func _leader() -> CreatureData:
+	var squad := GameData.squad_for(GameData.world.stages[0].config)
+	return GameData.creatures.get(squad[0]) if not squad.is_empty() else null
+
+
+## World map (pushed from PLAY): the stage path, bottom (stage 1) to top, zigzagging.
+func open_world_map() -> void:
+	var screen := Control.new()
+	screen.name = "WorldMap"
+	var world: WorldData = GameData.world
+	var bg := ColorRect.new()
+	bg.color = UiKit.WOOD_DARK
+	bg.size = Vector2(W, H)
+	screen.add_child(bg)
+	UiKit.floor(screen, world.biome, Rect2(8, 48, W - 16, H - 56))
+	var head := _header(screen, "WORLD %d" % world.number)
+	var sub := UiKit.label(world.display_name, 16)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 46)
-	sub.size = Vector2(W, 26)
-	page.add_child(sub)
-	# Stage path from the bottom (stage 1) upwards, zigzagging.
+	sub.position = Vector2(0, 52)
+	sub.size = Vector2(W, 22)
+	screen.add_child(sub)
 	var n := world.planned_stages
-	var page_h := H - TOP_H - BAR_H
 	var pts: Array[Vector2] = []
-	# Path from just above PLAY up to below the title, on any screen height.
-	var low := page_h - 194.0
+	var low := H - 120.0
 	for i in n:
-		var y := low - i * ((low - 110.0) / maxf(n - 1, 1))
+		var y := low - i * ((low - 140.0) / maxf(n - 1, 1))
 		pts.append(Vector2(110.0 if i % 2 == 0 else 250.0, y))
 	var path := _Dots.new()
 	path.points = pts
-	path.size = Vector2(W, 400)
-	page.add_child(path)
+	path.size = Vector2(W, H)
+	screen.add_child(path)
 	for i in n:
-		page.add_child(_stage_node(i, pts[i]))
-	var play := UiKit.primary("PLAY", 60)
-	play.name = "Play"
-	play.position = Vector2(60, page_h - 104.0)
-	play.size = Vector2(W - 120, 60)
-	play.pressed.connect(func() -> void: open_prebattle(world.stages[0]))
-	page.add_child(play)
-	return page
+		screen.add_child(_stage_node(i, pts[i]))
+	head.move_to_front()
+	push(screen)
+
+
+## Wood header strip with a back button and a title; returns it.
+func _header(screen: Control, text: String) -> Control:
+	var head := Panel.new()
+	head.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD, UiKit.EDGE, 3, 0))
+	head.size = Vector2(W, 46)
+	screen.add_child(head)
+	var back := UiKit.button("", 36)
+	back.name = "Back"
+	back.focus_mode = Control.FOCUS_NONE
+	back.position = Vector2(6, 4)
+	back.size = Vector2(36, 36)
+	var arrow := UiKit.pic(UiKit.icon("back"), 1)
+	arrow.size = Vector2(16, 16)
+	arrow.position = Vector2(10, 10)
+	back.add_child(arrow)
+	back.pressed.connect(pop)
+	head.add_child(back)
+	var l := UiKit.label(text, 22, UiKit.GOLD, 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(W, 40)
+	l.position.y = 4
+	head.add_child(l)
+	UiKit.trim(head)
+	return head
 
 
 func _stage_node(i: int, at: Vector2) -> Control:
@@ -222,8 +351,8 @@ func _stage_node(i: int, at: Vector2) -> Control:
 	b.size = Vector2(56, 56)
 	b.position = at - b.size / 2.0
 	b.pivot_offset = b.size / 2.0
-	var fill := Color("e0a92e") if current_node else (UiKit.NAVY if open else Color("3a4152"))
-	var border := UiKit.GOLD if current_node else (UiKit.BORDER if open else Color("59617a"))
+	var fill := Color("e0a92e") if current_node else (UiKit.WOOD if open else Color("5a4a40"))
+	var border := UiKit.GOLD if current_node else (UiKit.EDGE if open else Color("7a6a5e"))
 	for s in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(s, UiKit.box(fill, border, 3, 28))
 	if open:
@@ -247,6 +376,112 @@ func _stage_node(i: int, at: Vector2) -> Control:
 	return b
 
 
+## Summon tab: the featured banner (the event's while one runs), odds always shown. Pulling
+## comes with save (Phase 3).
+func _summon_page() -> Control:
+	var page := Control.new()
+	page.name = "Summon"
+	var banner: BannerData = event.banner if event else GameData.banners[&"standard"]
+	var frame := Panel.new()
+	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD, UiKit.EDGE, 4, 6))
+	frame.position = Vector2(12, 16)
+	frame.size = Vector2(W - 24, 250)
+	page.add_child(frame)
+	var sky := ColorRect.new()
+	sky.color = Color("3d5f9a") if event else Color("6f9a4a")
+	sky.position = Vector2(10, 10)
+	sky.size = frame.size - Vector2(20, 64)
+	frame.add_child(sky)
+	var title := UiKit.title(banner.display_name.to_upper(), 33)
+	title.position = Vector2(10, 18)
+	title.size = Vector2(170, 80)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	frame.add_child(title)
+	if not banner.featured.is_empty():
+		var c: CreatureData = GameData.creatures.get(banner.featured[0])
+		if c:
+			var art := c.art(1)
+			var pic := UiKit.pic(art.icon(), 3)
+			pic.size = Vector2(144, 144)
+			pic.position = Vector2(frame.size.x - 160, 30)
+			frame.add_child(pic)
+			_anim.append([pic, art, 0.5])
+	for i in 2:
+		var b := UiKit.button(["1x SUMMON", "10x SUMMON"][i], 44, [UiKit.RED, UiKit.GOLD_DARK][i], 16)
+		b.position = Vector2(14 + i * 158, 196)
+		b.size = Vector2(150, 44)
+		b.pressed.connect(_coming("Summons"))
+		frame.add_child(b)
+	UiKit.trim(frame)
+	# Odds and pity, read from the banner file (gacha-economy rule 3).
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.card())
+	card.position = Vector2(24, 284)
+	card.size = Vector2(W - 48, 0)
+	var box := VBoxContainer.new()
+	card.add_child(box)
+	var odds := ""
+	for r in range(banner.base_rates.size() - 1, -1, -1):
+		odds += "%s %.1f%%   " % [UiKit.RARITY_NAMES[r], banner.base_rates[r] * 100.0]
+	for line in [odds.strip_edges(),
+			"Pity: chance rises from pull %d; a Legendary is certain by pull %d." % [banner.soft_pity_start, banner.hard_pity],
+			"Featured: %d%% of Legendaries." % roundi(banner.featured_chance * 100.0)]:
+		var l := UiKit.label(line, 11, UiKit.INK, 0)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(W - 64, 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	page.add_child(card)
+	return page
+
+
+## Event tab: the running event, its dates, currency rules and quests (quests and shop come
+## with save).
+func _event_page() -> Control:
+	var page := Control.new()
+	page.name = "Event"
+	var rib := UiKit.ribbon(event.display_name.to_upper(), 260)
+	rib.position = Vector2((W - 260) / 2.0, 12)
+	UiKit.trim(rib)
+	page.add_child(rib)
+	var c: CreatureData = GameData.creatures.get(event.creature)
+	if c:
+		var art := c.art(1)
+		var pic := UiKit.pic(art.icon(), 3)
+		pic.size = Vector2(144, 144)
+		pic.position = Vector2((W - 144) / 2.0, 52)
+		page.add_child(pic)
+		_anim.append([pic, art, 0.2])
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.card())
+	card.position = Vector2(20, 204)
+	card.size = Vector2(W - 40, 0)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	card.add_child(box)
+	var lines := [
+		"%s to %s" % [event.start_date, event.end_date],
+		"Earn %s in event runs and daily event quests." % event.currency_name,
+		"Summon ticket: %d %s (up to %d). Enough tickets for a guaranteed %s, free." % [
+			event.ticket_price, event.currency_name, event.ticket_cap, c.display_name if c else "creature"],
+		"Leftover %s become %d Coins each when the event ends." % [event.currency_name, event.coins_per_token],
+	]
+	for line in lines:
+		var l := UiKit.label(line, 16 if line == lines[0] else 11, UiKit.INK, 0)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(W - 60, 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	page.add_child(card)
+	UiKit.trim(card)
+	var go := UiKit.button("EVENT QUESTS AND SHOP", 48, UiKit.GREEN, 16)
+	go.position = Vector2(40, H - TOP_H - BAR_H - 70)
+	go.size = Vector2(W - 80, 48)
+	go.pressed.connect(_coming("Event quests and the event shop"))
+	page.add_child(go)
+	return page
+
+
 ## Squad tab: the three launch slots on top, every beast below. Tap a slot to pick it, tap a
 ## beast to see it and put it in that slot (a beast already in the squad swaps places).
 var squad_slot := 0
@@ -257,8 +492,10 @@ func _squad_page() -> Control:
 	var page := Control.new()
 	page.name = "Squad"
 	var ph := H - TOP_H - BAR_H
-	_page_title(page, "YOUR SQUAD", 4)
-	var hint := UiKit.label("Launch order. Tap a slot, then a beast.", 11, Color(UiKit.TEXT, 0.85))
+	var rib := UiKit.ribbon("ROSTER", 180)
+	rib.position = Vector2((W - 180) / 2.0, 4)
+	page.add_child(rib)
+	var hint := UiKit.label("Your team launches in this order. Tap a slot, then a beast.", 11)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.position = Vector2(0, 42)
 	hint.size = Vector2(W, 16)
@@ -270,7 +507,7 @@ func _squad_page() -> Control:
 	slots.position = Vector2(0, 62)
 	slots.size = Vector2(W, 120)
 	page.add_child(slots)
-	var all_title := UiKit.label("ALL BEASTS (%d)" % GameData.creatures.size(), 16, UiKit.GOLD)
+	var all_title := UiKit.label("ALL BEASTS (%d)" % GameData.creatures.size(), 16)
 	all_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	all_title.position = Vector2(0, 190)
 	all_title.size = Vector2(W, 20)
@@ -287,7 +524,7 @@ func _squad_page() -> Control:
 	grid.add_theme_constant_override("v_separation", 6)
 	scroll.add_child(grid)
 	var cfg: RunConfig = GameData.world.stages[0].config
-	var form_btn := UiKit.button("", 36, UiKit.NAVY, 16)
+	var form_btn := UiKit.button("", 36, UiKit.WOOD, 16)
 	form_btn.position = Vector2(60, ph - 44)
 	form_btn.size = Vector2(W - 120, 36)
 	form_btn.pressed.connect(func() -> void:
@@ -322,9 +559,9 @@ func _squad_slot(c: CreatureData, form: int, i: int) -> Control:
 	var b := Button.new()
 	b.name = "Slot%d" % (i + 1)
 	b.custom_minimum_size = Vector2(100, 120)
-	var accent := c.placeholder_color if c else UiKit.BORDER
+	var accent := c.placeholder_color if c else UiKit.EDGE
 	var sel := i == squad_slot
-	var box := UiKit.box(UiKit.NAVY.lerp(accent, 0.18), UiKit.GOLD if sel else accent.darkened(0.15), 4 if sel else 2, 8)
+	var box := UiKit.box(UiKit.WOOD.lerp(accent, 0.12), UiKit.GOLD if sel else UiKit.EDGE, 4 if sel else 3, 6)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(st, box)
 	b.pressed.connect(func() -> void:
@@ -359,7 +596,7 @@ func _beast_tile(c: CreatureData, form: int, in_slot: int) -> Control:
 	b.name = String(c.id)
 	b.custom_minimum_size = Vector2(78, 92)
 	var rc: Color = UiKit.RARITY_COLORS[c.rarity]
-	var box := UiKit.box(UiKit.NAVY.lerp(rc, 0.12), rc, 2, 6)
+	var box := UiKit.box(UiKit.CREAM, UiKit.CREAM_DARK, 3, 4)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(st, box)
 	b.pressed.connect(func() -> void: open_beast(c))
@@ -368,18 +605,21 @@ func _beast_tile(c: CreatureData, form: int, in_slot: int) -> Control:
 	pic.size = Vector2(78, 60)
 	pic.position = Vector2(0, 6)
 	b.add_child(pic)
-	var n := UiKit.label(c.form_name(form), 11)
+	var stars := UiKit.label("★".repeat(c.rarity + 1), 11, rc.darkened(0.2), 2)
+	stars.position = Vector2(6, 2)
+	b.add_child(stars)
+	var n := UiKit.label(c.form_name(form), 11, UiKit.INK, 0)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.position = Vector2(0, 68)
+	n.position = Vector2(0, 70)
 	n.size = Vector2(78, 16)
 	b.add_child(n)
 	if in_slot >= 0:
 		var badge := Panel.new()
-		badge.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.NAVY_DARK, 2, 10))
+		badge.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.WOOD_DARK, 2, 10))
 		badge.position = Vector2(56, 4)
 		badge.size = Vector2(18, 18)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var k := UiKit.label(str(in_slot + 1), 11, UiKit.NAVY_DARK, 0)
+		var k := UiKit.label(str(in_slot + 1), 11, UiKit.WOOD_DARK, 0)
 		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		k.size = Vector2(18, 18)
 		badge.add_child(k)
@@ -417,7 +657,7 @@ func open_beast(c: CreatureData) -> void:
 		pop()
 		_squad_refresh.call())
 	box.add_child(put)
-	var close := UiKit.button("Close", 40, UiKit.NAVY, 16)
+	var close := UiKit.button("Close", 40, UiKit.WOOD, 16)
 	close.pressed.connect(pop)
 	box.add_child(close)
 	(box.get_parent() as Control).position.y = maxf(40.0, (H - 560.0) / 2.0)
@@ -437,22 +677,24 @@ func put_in_squad(id: StringName, slot: int) -> void:
 func _soon_page(icon: String, title_text: String, text: String) -> Control:
 	var page := Control.new()
 	page.name = title_text.capitalize()
-	_page_title(page, title_text, 40)
+	var rib := UiKit.ribbon(title_text, 200)
+	rib.position = Vector2((W - 200) / 2.0, 30)
+	page.add_child(rib)
 	var pic := UiKit.pic(UiKit.icon(icon), 6)
 	pic.size = Vector2(96, 96)
-	pic.position = Vector2((W - 96) / 2.0, 110)
+	pic.position = Vector2((W - 96) / 2.0, 100)
 	page.add_child(pic)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.NAVY, 0.92), UiKit.BORDER, 2, 8))
+	panel.add_theme_stylebox_override("panel", UiKit.card())
 	panel.position = Vector2(30, 240)
 	panel.size = Vector2(W - 60, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
-	var soon := UiKit.label("COMING IN THE NEXT UPDATE", 16, UiKit.GOLD)
+	var soon := UiKit.label("COMING IN THE NEXT UPDATE", 16, UiKit.RED, 0)
 	soon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(soon)
-	var l := UiKit.label(text, 16)
+	var l := UiKit.label(text, 16, UiKit.INK, 0)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.custom_minimum_size = Vector2(W - 80, 0)
@@ -483,7 +725,7 @@ func open_prebattle(stage: StageData) -> void:
 
 func start_stage(stage: StageData) -> void:
 	GameData.current_stage = stage
-	GameData.hub_tab = &"battle"
+	GameData.hub_tab = &"play"
 	get_tree().change_scene_to_file(RUN_SCENE)
 
 
@@ -499,7 +741,7 @@ func popup(title_text: String) -> VBoxContainer:
 			pop())
 	layer.add_child(dim)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.NAVY, UiKit.BORDER, 3, 10))
+	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD, UiKit.EDGE, 3, 10))
 	panel.position = Vector2(30, 200)
 	panel.size = Vector2(W - 60, 0)
 	layer.add_child(panel)
@@ -521,7 +763,7 @@ func open_settings() -> void:
 		GameData.sound_on = not GameData.sound_on
 		label_it.call())
 	box.add_child(sound)
-	var close := UiKit.button("Close", 44, UiKit.NAVY, 16)
+	var close := UiKit.button("Close", 44, UiKit.WOOD, 16)
 	close.pressed.connect(pop)
 	box.add_child(close)
 
@@ -544,8 +786,8 @@ func confirm_quit() -> void:
 func go_back() -> void:
 	if not stack.is_empty():
 		pop()
-	elif current != &"battle":
-		show_tab(&"battle")
+	elif current != &"play":
+		show_tab(&"play")
 	else:
 		confirm_quit()
 
@@ -576,3 +818,22 @@ class _Dots extends Control:
 			for k in range(1, steps):
 				var p := a.lerp(b, float(k) / steps)
 				draw_rect(Rect2(p.round() - Vector2(2, 2), Vector2(4, 4)), Color(1, 1, 1, 0.55))
+
+
+## Warm sunset sky (concept_02): bands from peach at the top to pale gold at the horizon.
+class _Sky extends Control:
+	const BANDS := [Color("f5c08a"), Color("f7c995"), Color("f9d3a0"), Color("fbdcab"), Color("fde4b6")]
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var bh := 40.0
+		for i in BANDS.size():
+			draw_rect(Rect2(0, i * bh, size.x, bh), BANDS[i])
+		draw_rect(Rect2(0, BANDS.size() * bh, size.x, size.y), BANDS[-1])
+		# Soft pixel clouds.
+		for c in [Vector2(40, 70), Vector2(250, 52), Vector2(300, 120), Vector2(120, 140)]:
+			var p: Vector2 = c
+			draw_rect(Rect2(p, Vector2(44, 8)), Color("fff1d8"))
+			draw_rect(Rect2(p + Vector2(8, -6), Vector2(24, 6)), Color("fff1d8"))

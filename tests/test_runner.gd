@@ -37,6 +37,7 @@ const TESTS := [
 	"test_chosen_squad",
 	"test_control_limit",
 	"test_limited_events",
+	"test_energy_rules",
 	"test_string_of_lights",
 ]
 
@@ -386,26 +387,46 @@ func test_launch_order_is_automatic() -> bool:
 	return true
 
 
-## Hub: Battle is the default tab; back closes the top popup or screen first, then returns to
-## Battle from another tab, then asks before quitting.
+## Hub: Play is the default tab; back closes the top popup or screen first, then returns to
+## Play from another tab, then asks before quitting. The Event tab is there only while an
+## event runs, and then the event's skin trims the UI.
 func test_hub_tabs_and_back() -> bool:
 	var gd := root.get_node("GameData")
-	gd.hub_tab = &"battle"
+	gd.hub_tab = &"play"
+	gd.event_preview = false
+	var ev: EventData = gd.events.values()[0]
+	check(ev.is_running(ev.start_date) and ev.is_running(ev.end_date) and not ev.is_running("2026-12-14")
+			and not ev.is_running("2027-01-05"), "an event runs from its first to its last day")
+	var quiet := gd.active_event() == null
+	if quiet:
+		var plain: Node = load("res://scenes/meta/hub.tscn").instantiate()
+		root.add_child(plain)
+		await process_frame
+		check(plain.tab_buttons.size() == 4 and not plain.pages.has(&"event"), "no event running: four tabs")
+		check(UiKit.skin.corners == "none", "no event running: the plain wood look")
+		plain.free()
+	gd.event_preview = true
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
-	check(hub.current == &"battle", "the hub opens on the Battle tab")
-	check(hub.tab_buttons.size() == 5, "five tabs in the bottom bar")
-	hub.show_tab(&"squad")
-	check(hub.pages[&"squad"].visible and not hub.pages[&"battle"].visible, "a tab shows only its page")
+	check(hub.current == &"play", "the hub opens on the Play tab")
+	check(hub.tab_buttons.size() == 5 and hub.pages.has(&"event"), "an event running: five tabs with Event")
+	check(UiKit.skin.id == &"christmas", "the Christmas event trims the UI")
+	for chip in ["Chip_coin", "Chip_gem", "Chip_bolt"]:
+		check(hub.find_child(chip, true, false) != null, "the top bar shows %s" % chip)
+	hub.show_tab(&"roster")
+	check(hub.pages[&"roster"].visible and not hub.pages[&"play"].visible, "a tab shows only its page")
 	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	check(hub.current == &"battle", "back from another tab goes to Battle")
+	check(hub.current == &"play", "back from another tab goes to Play")
+	hub.open_world_map()
+	check(hub.stack.size() == 1 and hub.stack[0].find_child("Stage1", true, false) != null, "PLAY opens the world map")
 	hub.open_prebattle(gd.world.stages[0])
-	check(hub.stack.size() == 1, "pre-battle is pushed on the stack")
+	check(hub.stack.size() == 2, "pre-battle is pushed on the stack")
 	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	check(hub.stack.is_empty() and hub.current == &"battle", "back pops pre-battle")
 	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	check(hub.stack.size() == 1, "back on Battle asks before quitting")
+	check(hub.stack.is_empty() and hub.current == &"play", "back pops pre-battle, then the map")
+	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(hub.stack.size() == 1, "back on Play asks before quitting")
 	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(hub.stack.is_empty(), "back again closes the question, the game keeps running")
 	var was: bool = gd.sound_on
@@ -418,6 +439,7 @@ func test_hub_tabs_and_back() -> bool:
 	check(not AudioServer.is_bus_mute(0) or not was, "sound is back on")
 	await process_frame
 	hub.free()
+	gd.event_preview = false
 	return true
 
 
@@ -725,6 +747,17 @@ func test_evolution_forms() -> bool:
 ## only where a test wants it).
 ## Every limited event follows the recipe in docs/design/limited_events.md: its creature is only
 ## in its own banner, hard pity always gives it, and the free path fits inside the event.
+## Energy (economy draft): refills over time up to the cap; a lost run gives it back.
+func test_energy_rules() -> bool:
+	var e: EnergyRules = load("res://data/economy/energy.tres")
+	check(e.max_energy > 0 and e.run_cost > 0 and e.regen_minutes > 0.0, "energy numbers are set")
+	check(e.refill(0, e.regen_minutes * 2.5) == 2, "one point per regen period")
+	check(e.refill(e.max_energy - 1, 10000.0) == e.max_energy, "never above the cap")
+	check(e.refill(e.max_energy + 2, 60.0) == e.max_energy + 2, "a gift above the cap is kept")
+	check(e.refund_on_loss, "a lost run gives its energy back")
+	return true
+
+
 func test_limited_events() -> bool:
 	check(not data.events.is_empty(), "at least one limited event in data/events")
 	var standard: BannerData = data.banners[&"standard"]
@@ -945,9 +978,9 @@ func test_chosen_squad() -> bool:
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
-	hub.show_tab(&"squad")
-	var grid: GridContainer = hub.pages[&"squad"].find_child("Beasts", true, false)
-	check(grid.get_child_count() == gd.creatures.size(), "the Squad tab lists every beast (%d)" % grid.get_child_count())
+	hub.show_tab(&"roster")
+	var grid: GridContainer = hub.pages[&"roster"].find_child("Beasts", true, false)
+	check(grid.get_child_count() == gd.creatures.size(), "the Roster tab lists every beast (%d)" % grid.get_child_count())
 	hub.squad_slot = 1
 	hub.open_beast(gd.creatures[&"zipwing"])
 	var put: Button = hub.stack[0].find_child("Put", true, false)

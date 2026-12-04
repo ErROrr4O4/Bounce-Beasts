@@ -11,6 +11,13 @@
 | Element Crystals | Skill levels (never sold) | Stages of that element's world, daily quests | Skill-ups |
 | Gems (premium) | Convenience and cosmetics | Purchase, monthly pass, small free drips | Tickets, cosmetics, pass |
 | Event tokens | One event only | Event runs | Event shop; leftovers convert to Coins at event end |
+| Energy (owner decision 2026-12-04) | Paces runs per sitting | Refills over time (1 per 20 min, max 9), player level-up refills it, daily quests | 1 per run started; **a lost run gives it back** (you only pay for wins, so a hard stage never drains you) |
+
+Energy rules (value-growth, `SKILL.md`): the cap (9) is about 30-45 minutes of play, a full
+refill takes 3 hours, and Retry after a loss is free. No timers that pressure, no paid refill
+before Phase 3 decides one (if ever: one Gem refill per day at one fixed price). Event runs
+use the same energy. Numbers in `data/economy/energy.tres`; the hub shows it now, spending
+comes with save in Phase 3.
 
 ## Banner (starting point)
 - Rarities: Common 58%, Rare 30%, Epic 10%, Legendary 2% (base).

@@ -22,6 +22,13 @@ extends Resource
 @export var ticket_cap: int = 70
 ## At the event end, each leftover token becomes this many Coins (shown from day 1).
 @export var coins_per_token: int = 5
+## UI trim while the event runs (null: the normal wood look).
+@export var skin: UiSkin
+
+
+## True on the start and end dates and every day between ("YYYY-MM-DD").
+func is_running(today: String) -> bool:
+	return today >= start_date and today <= end_date
 
 
 ## Days the event runs, start and end included.

@@ -21,9 +21,9 @@ const TOP_Y := 44.0
 const BOTTOM_UI := 70.0
 
 # UI frame colours (shared by all worlds). Floor colours come from the world's BiomeData.
-const C_UI := Color("1b2236")
-const C_UI_BORDER := Color("4a5f8a")
-const C_UI_TEXT := Color("dfe8f2")
+const C_UI := Color("7a4128")
+const C_UI_BORDER := Color("b07444")
+const C_UI_TEXT := Color("fff4e0")
 const C_UI_GOLD := Color("c9a04a")
 const C_DANGER := Color("d9534a")
 
@@ -879,7 +879,7 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	_overlay = Control.new()
 	_overlay.size = view
 	var dim := ColorRect.new()
-	dim.color = Color(UiKit.NAVY_DARK, 0.82)
+	dim.color = Color(UiKit.WOOD_DARK, 0.82)
 	dim.size = view
 	_overlay.add_child(dim)
 	_hud.add_child(_overlay)
@@ -905,7 +905,7 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	meter.animate_to.call_deferred(cleared, 0.4)
 	_results_meter = meter
 	var stats := PanelContainer.new()
-	stats.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.NAVY, 0.95), UiKit.BORDER, 2, 8))
+	stats.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.WOOD, 0.95), UiKit.EDGE, 2, 8))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
@@ -922,7 +922,7 @@ func _show_results(won: bool, s: Dictionary) -> void:
 		var w := state.current_wave()
 		var m: MonsterData = w.boss_monster if w.boss and w.boss_monster else w.monster
 		if m and m.tip != "":
-			var tip := UiKit.label("TIP: " + m.tip, 16, Color("dfe8f2"))
+			var tip := UiKit.label("TIP: " + m.tip, 16, Color("fff4e0"))
 			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tip.custom_minimum_size = Vector2(view.x - 48, 0)

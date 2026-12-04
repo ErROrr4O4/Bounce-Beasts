@@ -1,9 +1,32 @@
 # Bounce Beasts art style
 
-> **Status: LOCKED 2026-12-03.** Hero: `assets/sprites/creatures/ember_fox.png` (owner picked
-> candidate #4 of 25). Every new creature must sit next to it without looking out of place.
-> Direction reference: `docs/concept/concept_01_gameplay.jpg`. Read this file before every
+> **Status: LOCKED 2026-12-04 (restyle).** The owner's six concept images
+> (`docs/concept/concept_02_hub.jpg` to `concept_07_ui.jpg`) are the look of the whole game from
+> now on; `concept_01_gameplay.jpg` still sets the run layout. Hero:
+> `assets/sprites/creatures/ember_fox.png` (owner picked candidate #9 of 25, job ba9be208).
+> Every creature and monster was redrawn from it the same day. Read this file before every
 > PixelLab call.
+
+## The look in one line
+Cosy storybook pixel art: chunky chibi creatures with a thick dark-brown outline and soft
+2-tone shading, warm wood-and-cream UI, a peach sunset sky over green meadows and pines. Never
+copy the concept's placeholder name ("Forest Clash"); the game is Bounce Beasts.
+
+## UI (built: `scenes/ui/ui_kit.gd`, `assets/ui/theme.tres`)
+| Piece | Look | Colours |
+|---|---|---|
+| Panels, buttons, tab bar | Brown wood, light wood rim, thicker bottom edge (bevel), rounded 6 px corners, dark outer edge | wood `#7a4128`, dark wood `#4e2418`, rim `#b07444`, outline `#2a0e06` |
+| Cards, lists, odds, quests | Cream parchment inside the wood, tan rim, dark-brown text | cream `#f3dfb5`, rim `#d9a877`, ink `#5a2c1c` |
+| Text | Lilita One, cream-white with a dark-brown outline (labels 3 px, buttons 6 px); titles gold `#ffd84a` | text `#fff4e0` |
+| Action colours | Green = confirm / level up `#4f8a3c`; red = summon / danger and ribbons `#b03a2e`; gold = the one main action (PLAY) | |
+| Selected tab | Lighter cream-wood, raised 8 px, bigger label | `#c99a62` |
+| Currency bar | Dark wood chips: icon left, number right (Coins, Gems, Energy) | |
+| Hub backdrop | Peach-to-gold sunset bands with pixel clouds above the world's meadow | `#f5c08a` to `#fde4b6` |
+
+**Event skins (owner decision 2026-12-04):** the wood look is the base all year. A limited event
+brings a `UiSkin` (`data/skins/*.tres`, set on its `EventData`) that adds trim while the event
+runs: Christmas = holly sprigs with berries on panel corners, snow caps on frames, red ribbons.
+`GameData.ui_skin()` picks it from today's date (`-- event` / `?event` previews it).
 
 ## What to take from the concept art
 - **Camera:** high top-down (3/4) view of a flat arena floor. Creatures and monsters stand on
@@ -15,12 +38,8 @@
   tone shading lit from the top-left. Creatures are warm and saturated (orange fox, cyan
   crystal turtle). Monsters are cooler and duller (purples, slate blues) so creatures always
   read against them.
-- **UI frames:** dark navy fill with a lighter blue-grey 2 px border, square corners, chunky
-  pixel font in pale blue-white. Built: `assets/ui/theme.tres` (project theme: navy `#1b2236`,
-  border `#4a5f8a`, text `#dfe8f2`, gold focus `#c9a04a`) and **Lilita One** (OFL, owner's pick
-  2026-12-03 over the earlier pixel font): thick rounded white text with a dark navy outline
-  (labels 3 px, buttons 6 px), titles gold `#ffd84a` with a 10 px outline and drop shadow.
-  Sizes 11, 16, 22, 33, 44. Upgrade cards take the colour of the creature they boost.
+- **UI frames:** superseded by the wood-and-cream UI above (2026-12-04). Lilita One sizes
+  11, 16, 22, 33, 44. Upgrade cards take the colour of the creature they boost.
 - **Effects:** warm sparks and glows on hits. These are made in-engine (particles, pixelfx),
   not baked into sprites.
 
@@ -45,15 +64,21 @@
 | 1. Sunny Meadow (`meadow`) | Green, welcoming, bright | Grass `#6bad4a` with lighter patches `#78ba52` and dark tufts `#4c8533` | First world. Warm sun haze at the top. Monsters: meadow pests (bats, beetles, moles) in muted purples and browns. Floor art `assets/backgrounds/meadow.png` (344×526, the arena at 1:1, bushes along the top where monsters enter, flowers and pebbles at the walls, calm centre). |
 | Later: Misty Dungeon (`dungeon`) | Dark, mysterious | Stone tiles `#1c272f` / `#212d35`, grid `#141d25` | Palette from the concept art. |
 
-## Locked from the hero (Ember Fox)
-- **Look:** chibi, big head (about 40 % of the height), sitting front-facing 3/4 pose for idle,
-  dark warm outline, 2-3 tone shading lit from the top left, small bright highlight on cheeks
-  and chest. About 30×32 px of drawn pixels inside the 48×48 canvas, feet at the bottom.
-- **Outline colour:** `#251417` (near-black warm brown) for all creatures; monsters may use a
-  cool near-black.
-- **Fox palette (main ramps):** fur `#773121 #9e4217 #c1501b #cb5319 #d95c1a`, cream
-  `#e6b769 #ecb759`, outline/dark `#251417 #1b0e11`. The PixelLab output has ~60 colours;
-  run `reduce_colors` (≤16) on new creatures if the set starts to look noisy.
+## Locked from the hero (Emberkit, restyled 2026-12-04)
+- **Look:** chibi, big round head (about 45 % of the height), sitting front-facing 3/4 for idle,
+  thick dark-brown outline, soft flat 2-tone shading, pink cheek blush, cream chest and muzzle,
+  muted warm palette (less saturated than before). About 32×36 px of drawn pixels inside the
+  48×48 canvas, feet at the bottom.
+- **How the roster was redrawn:** `create_image_pro` 48×48 (10 generations, 25 candidates) with
+  the hero as `style_image` (`style_copy` outline, detail, shading, so each creature keeps its
+  own colours) and the creature's old sprite as a reference for its design. Prompt pattern:
+  "cute chibi <creature> sitting facing the viewer, <landmark>, happy face with pink cheeks,
+  thick dark brown 1px outline, soft flat 2-tone shading, cozy storybook pixel art, feet at the
+  bottom". Monsters add "cute but mischievous ... cool purple and indigo palette, glowing yellow
+  eyes, silly not scary". Bosses: 96×96 (4 candidates).
+- **Outline colour:** near-black warm brown for all creatures; monsters may use a cool
+  near-black. The PixelLab output has many colours; run `reduce_colors` (≤16) if a set starts
+  to look noisy.
 - **Element accents** are hand-painted, saturated and small (the fox's tail flame: `#cd3e1c
   #f78c24 #ffd65c #fff6be`). Each creature gets one readable accent like this.
 - **PixelLab settings that produced it:** `create_image_pro`, 48×48, 25 candidates, references

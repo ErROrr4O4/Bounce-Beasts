@@ -6,7 +6,7 @@ const CONFIG_PATH := "res://data/run/run_config.tres"
 ## Same arena frame as a run (run.gd SIDE, TOP_Y, BOTTOM_UI) so the meadow lines up.
 const FLOOR_RECT := Rect2(8, 44, 344, 526)
 const LOGO_GOLD := Color("ffd84a")
-const OUTLINE := Color("1b2236")
+const OUTLINE := Color("2a0e06")
 
 @onready var _info: Label = %Info
 @onready var _play: Button = %Play

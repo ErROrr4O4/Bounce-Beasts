@@ -71,7 +71,11 @@ PDF "Gacha Market Research and Game Concept".
   menu), auto-pause when the app loses focus, Android back button; (2) ✅ upgrade cards coloured and
   iconed by the creature/element they boost; (3) ✅ meadow background art; (4) ✅ UI skin from `STYLE.md`
   (pixel font, navy panels) for HUD, buttons and cards; (5) ✅ a real title screen; (6) ✅ Lilita One font and the menu shell: title → home hub (Squad, Pulls, Battle, Beasts, Shop tabs) → stage path → pre-battle → run → results with Retry. Pulls, Beasts and Shop say "coming" until save (Phase 3); stages 2-5 locked. (7) ✅ 8 new creatures, Form 1 art + abilities, bot-balanced, squad picking on the Squad tab
-  (`docs/design/creatures_batch2.md`; forms 2-3 art in Phase 3). Then 1 more biome. Gate: a 15-s clip looks good muted.
+  (`docs/design/creatures_batch2.md`; forms 2-3 art in Phase 3). (8) ✅ 2026-12-04 restyle to the owner's concepts (`docs/concept/concept_02`-`07`, now the approach for all art and UI):
+  wood/cream UI (`STYLE.md`), event skins on a base look (`data/skins/`, preview with `-- event` or `?event`), hub tabs
+  Play/Summon/Roster/Shop/Event with a world map behind PLAY, energy shown (`data/economy/energy.tres`; spent with save in
+  Phase 3), all Form 1 creatures and Gloom monsters redrawn with poses. Still old style: Emberkit Forms 2-3, run HUD and
+  results only recoloured; icons, holly trim and hub background want PixelLab art. Then 1 more biome. Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
 - **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.

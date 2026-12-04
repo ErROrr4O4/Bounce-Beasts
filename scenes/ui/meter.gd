@@ -34,7 +34,7 @@ static func make(max_v: float, color: Color, cap := "", width := 260.0, height :
 
 func _ready() -> void:
 	_track = Panel.new()
-	_track.add_theme_stylebox_override("panel", UiKit.box(UiKit.NAVY_DARK, UiKit.BORDER, 2, 4))
+	_track.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD_DARK, UiKit.EDGE, 2, 4))
 	_track.size = size
 	_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_track)
