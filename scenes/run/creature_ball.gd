@@ -58,6 +58,20 @@ var pop := Vector2.ONE
 var _pop_tw: Tween
 ## Recent positions (global) for the rarity-coloured trail.
 var _trail: PackedVector2Array = []
+## Particles shed by the trail style (global positions, so they stay where they were dropped).
+var bits: Array[_Bit] = []
+var _emit_acc := 0.0
+var _last_pos := Vector2.INF
+
+
+class _Bit:
+	var pos: Vector2
+	var vel: Vector2
+	var age := 0.0
+	var life := 0.5
+	var size := 3.0
+	var color := Color.WHITE
+	var rot := 0.0
 
 
 func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vector2) -> void:
@@ -184,7 +198,53 @@ func _process(delta: float) -> void:
 			_trail.append(global_position)
 			if _trail.size() > feel.trail_points:
 				_trail.remove_at(0)
+		_emit_bits()
+	for i in range(bits.size() - 1, -1, -1):
+		var b := bits[i]
+		b.age += delta
+		if b.age >= b.life:
+			bits.remove_at(i)
+			continue
+		b.pos += b.vel * delta
 	queue_redraw()
+
+
+## The creature's trail style; one without falls back to rarity-coloured airflow.
+func trail_style() -> TrailStyle:
+	if creature and creature.trail:
+		return creature.trail
+	var t := TrailStyle.new()
+	t.ribbon_color = rarity_color()
+	t.ribbon_alpha = feel.trail_alpha if feel else 0.7
+	t.rate = 0.0
+	return t
+
+
+func _wake_radius() -> float:
+	return radius * art_scale * feel.flight_art_scale * 1.1   # just outside the drawn body
+
+
+## Sheds particles by distance flown (not per frame), spread across the body's width.
+func _emit_bits() -> void:
+	var t := trail_style()
+	var moved := 0.0 if _last_pos == Vector2.INF else global_position.distance_to(_last_pos)
+	_last_pos = global_position
+	if t.rate <= 0.0 or moved > speed * 0.2:   # a jump (spawn, teleport) sheds nothing
+		return
+	_emit_acc += moved * t.rate / 100.0
+	var fwd := velocity.normalized() if velocity.length() > 1.0 else Vector2.UP
+	var perp := Vector2(-fwd.y, fwd.x)
+	var r := _wake_radius()
+	while _emit_acc >= 1.0:
+		_emit_acc -= 1.0
+		var b := _Bit.new()
+		b.pos = global_position + perp * randf_range(-1.0, 1.0) * r * t.spread - fwd * r * 0.4
+		b.vel = t.drift - fwd * t.back_speed + Vector2.from_angle(randf() * TAU) * randf() * t.jitter
+		b.life = t.life * randf_range(0.7, 1.1)
+		b.size = randf_range(t.size_min, t.size_max)
+		b.color = t.colors[randi() % t.colors.size()] if not t.colors.is_empty() else Color.WHITE
+		b.rot = randf() * TAU
+		bits.append(b)
 
 
 ## Trail and glow colour: the creature's rarity colour (Common a soft cream).
@@ -195,10 +255,13 @@ func rarity_color() -> Color:
 
 
 func _draw_trail() -> void:
-	if feel == null or creature == null or is_bubble or _trail.size() < 2:
+	if feel == null or creature == null or is_bubble:
 		return
-	var c := rarity_color()
-	var r := radius * art_scale * feel.flight_art_scale * 1.1   # just outside the drawn body
+	var t := trail_style()
+	_draw_bits(t)
+	if _trail.size() < 2:
+		return
+	var r := _wake_radius()
 	var fwd := velocity.normalized() if velocity.length() > 1.0 else Vector2.UP
 	# The path behind the body, newest first, starting at the body itself.
 	var path: Array[Vector2] = [Vector2.ZERO]
@@ -216,41 +279,19 @@ func _draw_trail() -> void:
 		if d == Vector2.ZERO:
 			d = fwd
 		side.append(Vector2(-d.y, d.x))
-	var streaks := maxi(feel.trail_streaks, 2)
-	# Faint wake filling the space between the outer streaks.
-	var wake := PackedVector2Array()
-	var cols := PackedColorArray()
-	var left: Array[Vector2] = []
-	var right: Array[Vector2] = []
-	for i in n:
-		var k := float(i) / (n - 1)
-		var w := r * lerpf(1.0, feel.trail_spread, k)
-		left.append(path[i] + side[i] * w)
-		right.append(path[i] - side[i] * w)
-	for i in range(1, n):
-		var k := float(i) / (n - 1)
-		var a0 := feel.trail_wake_alpha * (1.0 - float(i - 1) / (n - 1))
-		var a1 := feel.trail_wake_alpha * (1.0 - k)
-		draw_polygon(PackedVector2Array([left[i - 1], left[i], right[i], right[i - 1]]),
-				PackedColorArray([Color(c, a0), Color(c, a1), Color(c, a1), Color(c, a0)]))
-	# Streaks: each starts on the front of the body, wraps round it, then streams back and out.
-	for s_i in streaks:
-		var o := lerpf(-1.0, 1.0, float(s_i) / (streaks - 1))   # -1 one side .. 1 the other
-		var front := fwd * r * sqrt(maxf(0.0, 1.0 - o * o)) * 0.9 + Vector2(-fwd.y, fwd.x) * o * r
-		var pts: Array[Vector2] = [front, Vector2(-fwd.y, fwd.x) * o * r * 1.05]
-		for i in range(1, n):
-			var k := float(i) / (n - 1)
-			pts.append(path[i] + side[i] * o * r * lerpf(1.0, feel.trail_spread, k))
-		var m := pts.size()
-		var phase := _life * feel.trail_flow_speed + s_i * 0.37
-		for i in range(1, m):
-			var k := float(i) / (m - 1)
-			# Dashes flowing backward: brightness waves move from front to tail.
-			var flow := 0.55 + 0.45 * sin((k * 3.0 - phase) * TAU)
-			var a := feel.trail_alpha * (1.0 - k * 0.85) * flow * (0.75 if absf(o) > 0.9 else 1.0)
-			var wid := maxf(1.0, roundf(feel.trail_width * (1.0 - k * 0.6)))
-			draw_line(pts[i - 1], pts[i], Color(c, a), wid)
-	# Bow wave: bright arcs of air pressed against the front of the body, flickering.
+	match t.ribbon:
+		"air":
+			_ribbon_air(t, path, side, r * t.ribbon_width, fwd)
+		"flame":
+			_ribbon_flame(t, path, side, r * t.ribbon_width)
+		"lightning":
+			_ribbon_lightning(t, path, side, r * t.ribbon_width, fwd)
+		"water":
+			_ribbon_water(t, path, side, r * t.ribbon_width)
+		"wind":
+			_ribbon_wind(t, path, side, r * t.ribbon_width)
+	# Rarity layer on top of any style. Bow wave: bright arcs of air pressed against the front.
+	var c := rarity_color()
 	var ang := fwd.angle()
 	for j in 2:
 		var rr := r * (1.0 + j * 0.22)
@@ -266,6 +307,157 @@ func _draw_trail() -> void:
 		var tw := path[n - 1] + Vector2(sin(_life * 13.0), cos(_life * 11.0)) * r
 		draw_rect(Rect2(tw - Vector2(2, 0), Vector2(5, 1)), Color("fff7c8"))
 		draw_rect(Rect2(tw - Vector2(0, 2), Vector2(1, 5)), Color("fff7c8"))
+
+
+## A band along the path, k = 0 at the body to 1 at the tail; width(k, i) gives its half width.
+func _band(path: Array[Vector2], side: Array[Vector2], width: Callable, col: Color, alpha: float) -> void:
+	var n := path.size()
+	for i in range(1, n):
+		var k0 := float(i - 1) / (n - 1)
+		var k1 := float(i) / (n - 1)
+		var w0: float = width.call(k0, i - 1)
+		var w1: float = width.call(k1, i)
+		# draw_primitive: no triangulation, so a twisted or zero-width quad draws without errors.
+		draw_primitive(PackedVector2Array([path[i - 1] + side[i - 1] * w0, path[i] + side[i] * w1,
+				path[i] - side[i] * w1, path[i - 1] - side[i - 1] * w0]),
+				PackedColorArray([Color(col, alpha * (1.0 - k0)), Color(col, alpha * (1.0 - k1)),
+				Color(col, alpha * (1.0 - k1)), Color(col, alpha * (1.0 - k0))]), PackedVector2Array())
+
+
+## Airflow: streaks start on the front of the body, wrap round it, then stream back and out.
+func _ribbon_air(t: TrailStyle, path: Array[Vector2], side: Array[Vector2], r: float, fwd: Vector2) -> void:
+	var c := t.ribbon_color
+	var n := path.size()
+	_band(path, side, func(k: float, _i: int) -> float: return r * lerpf(1.0, feel.trail_spread, k),
+			c, feel.trail_wake_alpha)
+	var streaks := maxi(feel.trail_streaks, 2)
+	for s_i in streaks:
+		var o := lerpf(-1.0, 1.0, float(s_i) / (streaks - 1))   # -1 one side .. 1 the other
+		var front := fwd * r * sqrt(maxf(0.0, 1.0 - o * o)) * 0.9 + Vector2(-fwd.y, fwd.x) * o * r
+		var pts: Array[Vector2] = [front, Vector2(-fwd.y, fwd.x) * o * r * 1.05]
+		for i in range(1, n):
+			var k := float(i) / (n - 1)
+			pts.append(path[i] + side[i] * o * r * lerpf(1.0, feel.trail_spread, k))
+		var m := pts.size()
+		var phase := _life * feel.trail_flow_speed + s_i * 0.37
+		for i in range(1, m):
+			var k := float(i) / (m - 1)
+			# Dashes flowing backward: brightness waves move from front to tail.
+			var flow := 0.55 + 0.45 * sin((k * 3.0 - phase) * TAU)
+			var a := t.ribbon_alpha * (1.0 - k * 0.85) * flow * (0.75 if absf(o) > 0.9 else 1.0)
+			var wid := maxf(1.0, roundf(feel.trail_width * (1.0 - k * 0.6)))
+			draw_line(pts[i - 1], pts[i], Color(c, a), wid)
+
+
+## Fire: flickering tongues that lick upward, a hot core inside.
+func _ribbon_flame(t: TrailStyle, path: Array[Vector2], side: Array[Vector2], r: float) -> void:
+	var n := path.size()
+	var up: Array[Vector2] = []
+	for i in n:
+		var k := float(i) / (n - 1)
+		up.append(path[i] + Vector2.UP * k * k * r * 1.2)   # flames rise as they trail
+	var lick := func(k: float, i: int) -> float:
+		return r * pow(1.0 - k, 0.7) * (0.8 + 0.35 * sin(_life * 26.0 + i * 1.9))
+	_band(up, side, lick, t.ribbon_color, t.ribbon_alpha)
+	_band(up, side, func(k: float, i: int) -> float: return lick.call(k, i) * 0.5, t.ribbon_core, t.ribbon_alpha)
+
+
+## Lightning: jagged bolts along the path, re-struck many times a second; glow, colour, white core.
+func _ribbon_lightning(t: TrailStyle, path: Array[Vector2], side: Array[Vector2], r: float, fwd: Vector2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_life * 20.0) * 7919 + get_instance_id()
+	var n := path.size()
+	for bolt in 2:
+		var pts: Array[Vector2] = [-fwd * r * 0.5]
+		for i in range(1, n):
+			var mid := (path[i - 1] + path[i]) * 0.5 + side[i] * rng.randf_range(-1.0, 1.0) * r * 0.6
+			pts.append(mid)
+			pts.append(path[i] + side[i] * rng.randf_range(-1.0, 1.0) * r * 0.9)
+		var m := pts.size()
+		var a := t.ribbon_alpha * (1.0 if bolt == 0 else 0.6)
+		for i in range(1, m):
+			var k := float(i) / (m - 1)
+			var fade := a * (1.0 - k)
+			draw_line(pts[i - 1], pts[i], Color(t.ribbon_color, fade * 0.3), 5.0)
+			draw_line(pts[i - 1], pts[i], Color(t.ribbon_color, fade), 2.0)
+			draw_line(pts[i - 1], pts[i], Color(t.ribbon_core, fade), 1.0)
+		# One short fork off a random point.
+		var f := rng.randi_range(1, m - 1)
+		var tip := pts[f] + Vector2.from_angle(rng.randf() * TAU) * r * 0.8
+		draw_line(pts[f], tip, Color(t.ribbon_color, a * 0.7 * (1.0 - float(f) / m)), 1.0)
+
+
+## Water: a wavy translucent ribbon with a bright highlight along it.
+func _ribbon_water(t: TrailStyle, path: Array[Vector2], side: Array[Vector2], r: float) -> void:
+	var n := path.size()
+	var wave: Array[Vector2] = []
+	for i in n:
+		var k := float(i) / (n - 1)
+		wave.append(path[i] + side[i] * sin(k * 7.0 - _life * 9.0) * r * 0.35 * k)
+	var width := func(k: float, _i: int) -> float: return r * (1.0 - k * 0.5)
+	_band(wave, side, width, t.ribbon_color, t.ribbon_alpha)
+	for i in range(1, n):
+		var k := float(i) / (n - 1)
+		var w0: float = width.call(float(i - 1) / (n - 1), i - 1) * 0.45
+		var w1: float = width.call(k, i) * 0.45
+		draw_line(wave[i - 1] + side[i - 1] * w0, wave[i] + side[i] * w1, Color(t.ribbon_core, t.ribbon_alpha * (1.0 - k)), 1.0)
+
+
+## Wind: thin streaks weaving round each other, curling at the tail.
+func _ribbon_wind(t: TrailStyle, path: Array[Vector2], side: Array[Vector2], r: float) -> void:
+	var n := path.size()
+	_band(path, side, func(k: float, _i: int) -> float: return r * lerpf(0.9, 1.3, k), t.ribbon_color, t.ribbon_alpha * 0.2)
+	for s_i in 3:
+		var o := float(s_i - 1) * 0.7
+		var pts: Array[Vector2] = []
+		for i in n:
+			var k := float(i) / (n - 1)
+			pts.append(path[i] + side[i] * (o + sin(k * 5.0 - _life * 7.0 + s_i * 2.1) * 0.5 * k) * r)
+		for i in range(1, n):
+			var k := float(i) / (n - 1)
+			draw_line(pts[i - 1], pts[i], Color(t.ribbon_core if s_i == 1 else t.ribbon_color, t.ribbon_alpha * (1.0 - k)), 1.0 if s_i != 1 else 2.0)
+		# A curl spinning off near the tail.
+		var at := pts[int((n - 1) * 0.65)]
+		var spin := _life * 8.0 + s_i * 2.0
+		draw_arc(at, r * 0.35, spin, spin + PI * 1.3, 8, Color(t.ribbon_core, t.ribbon_alpha * 0.5), 1.0)
+
+
+## The shed particles, drawn under the body.
+func _draw_bits(t: TrailStyle) -> void:
+	for b in bits:
+		var k := b.age / b.life
+		var p := to_local(b.pos).round()
+		var a := 1.0 - k
+		if t.flicker and int(b.age * 30.0 + b.rot * 3.0) % 3 == 0:
+			a *= 0.35
+		var s := b.size * ((1.0 - k * 0.8) if t.shrink else 1.0)
+		var col := Color(b.color, a)
+		match t.shape:
+			"dot":
+				draw_circle(p, maxf(0.5, s * 0.5), col)
+			"square":
+				var q := maxf(1.0, roundf(s))
+				draw_rect(Rect2(p - Vector2(q, q) * 0.5, Vector2(q, q)), col)
+			"spark":
+				var dir := b.vel.normalized() if b.vel.length() > 1.0 else Vector2.from_angle(b.rot)
+				var mid := p - dir * s * 0.5 + Vector2(-dir.y, dir.x) * s * 0.3
+				draw_polyline(PackedVector2Array([p, mid, p - dir * s]), col, 1.0)
+			"star":
+				var q := maxi(1, roundi(s))
+				draw_rect(Rect2(p - Vector2(q, 0), Vector2(q * 2 + 1, 1)), col)
+				draw_rect(Rect2(p - Vector2(0, q), Vector2(1, q * 2 + 1)), col)
+			"leaf":
+				draw_set_transform(p, b.rot + b.age * 5.0)
+				draw_colored_polygon(PackedVector2Array([Vector2(-s, 0), Vector2(0, -s * 0.45), Vector2(s, 0), Vector2(0, s * 0.45)]), col)
+				draw_set_transform(Vector2.ZERO)
+			"bubble":
+				draw_arc(p, maxf(1.0, s * 0.5 * (1.0 + k * 0.3)), 0.0, TAU, 10, col, 1.0)
+				draw_rect(Rect2(p + Vector2(-s * 0.2, -s * 0.25).round(), Vector2.ONE), Color(1, 1, 1, a))
+			"smoke":
+				draw_circle(p, s * (0.5 + k), Color(b.color, a * 0.8))
+			"bulb":
+				draw_circle(p, s * 1.2, Color(b.color, a * 0.25))
+				draw_circle(p, maxf(1.0, s * 0.5), col)
 
 
 func _draw() -> void:

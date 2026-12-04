@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CreatureData" format=3]
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+[ext_resource type="Resource" path="res://data/fx/trails/leaves.tres" id="trail_fx"]
 [ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
 [ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/thornhog.png" id="spr_f1"]
@@ -69,6 +70,7 @@ ability_tier = 3
 
 [resource]
 script = ExtResource("1_cd")
+trail = ExtResource("trail_fx")
 id = &"thornhog"
 display_name = "Thornhog"
 rarity = 1

@@ -20,6 +20,8 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 ## docs/design/creatures_batch2.md. Read with param(); a missing key is a data error.
 @export var ability_params: Dictionary = {}
 @export_multiline var description: String = ""
+## How it looks in flight, matching its ability (data/fx/trails/). Every new creature gets one.
+@export var trail: TrailStyle
 ## Forms 2 and 3 of this line (form 1 is this resource). See docs/design/theme_and_evolution.md.
 @export var evolutions: Array[CreatureForm] = []
 ## Placeholder colour used for greybox shapes until art exists.

@@ -736,8 +736,20 @@ func test_flight_look() -> bool:
 	b._process(0.016)
 	check(b._trail.size() <= 5, "the trail is sampled by distance, not by frame")
 	var gd: Node = root.get_node("GameData")
-	check(b.rarity_color() == (Color("fff4e0") if c.rarity == 0 else UiKit.RARITY_COLORS[c.rarity]), "the trail is in its rarity colour")
+	check(b.rarity_color() == (Color("fff4e0") if c.rarity == 0 else UiKit.RARITY_COLORS[c.rarity]), "the bow wave is in its rarity colour")
+	for i in 10:
+		b.position += Vector2(0, -10)
+		b._process(0.016)
+	check(b.trail_style().rate <= 0.0 or not b.bits.is_empty(), "it sheds its trail's particles as it flies")
+	b.queue_redraw()
 	b.free()
+	# Every creature has a trail matching its ability (owner 2026-12-04).
+	var gd_all: Node = root.get_node("GameData")
+	for cr: CreatureData in gd_all.creatures.values():
+		check(cr.trail != null and not cr.trail.colors.is_empty(), "%s has a trail style" % cr.id)
+	var want := {&"ember_fox": "flame", &"bolt_beetle": "lightning", &"jelly_slime": "water"}
+	for id in want:
+		check((gd_all.creatures[id] as CreatureData).trail.ribbon == want[id], "%s's trail is %s" % [id, want[id]])
 	var tiers: PackedInt32Array = run.cfg.combo_tiers
 	run._show_combo(tiers[f.combo_shout_tier])
 	check(run._hud.find_child("Shout", true, false) != null, "a big combo milestone shouts in the arena")
