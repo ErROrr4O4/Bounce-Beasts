@@ -77,7 +77,7 @@ PDF "Gacha Market Research and Game Concept".
   Phase 3), all Form 1 creatures and Gloom monsters redrawn with poses. Emberkit Forms 2-3 (Blazetail, Solflare), hub and upgrade icons and the holly trim redrawn too (2026-12-04); other creatures' Forms 2-3 come in Phase 3. (9) ✅ more concepts (`concept_08`-`12`); Roster became **Beasts** (owned creatures only, level up/evolve
   come with save); the team is picked on pre-battle from owned beasts (`GameData.owned`); World 1 arena, stage map and home
   backdrop redrawn (`WorldData.map_art`/`hub_art`). (10) ✅ battle screen and results from concept_11: wood frame,
-  `HudBar` HP/wave bars, cream team slots and upgrade cards, VICTORY/DEFEAT plaques, results stat cards. Then 1 more biome. Gate: a 15-s clip looks good muted.
+  `HudBar` HP/wave bars, cream team slots and upgrade cards, VICTORY/DEFEAT plaques, results stat cards. (11) ✅ 2026-12-04 World 2 Mushroom Forest (`docs/design/world_2.md`): 3 stages, monster mixes (`WaveGroup`), splitters, shields, hoppers and a summoning boss as `MonsterData` behaviour fields, world tabs on the stage map, PixelLab art; bot per stage with `-- 100 stage=w2_s1` (25-33% each, see the doc). Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
 - **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.
