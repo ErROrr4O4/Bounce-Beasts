@@ -982,7 +982,6 @@ func test_batch2_abilities() -> bool:
 	run = await _ability_run([&"thornhog", &"hootlet", &"shadepip"] as Array[StringName])
 	# Thornhog: quills on the Nth bounce, once per burst.
 	var t := _ball(run, cr[&"thornhog"], Vector2(180, 400))
-	# The target stands in a quill's path before the burst (frames can hold several physics steps).
 	var qdir := Vector2.RIGHT.rotated(TAU * 0.5 / cr[&"thornhog"].param("count"))
 	var target := _monster_at(run, t.position + qdir * 50.0)
 	target.stun(99.0)
@@ -992,6 +991,10 @@ func test_batch2_abilities() -> bool:
 	await process_frame
 	check(run._quills.get_child_count() == 0, "no quills before the Nth bounce")
 	t.bounces += 1
+	# The ball kept flying during the frame above (how far depends on how many physics steps
+	# that frame held), and quills start where the ball is now: put the target in their path now.
+	target.position = t.position + qdir * 50.0
+	target._base_x = target.position.x
 	run._after_bounce(t)
 	run._after_bounce(t)
 	await process_frame
