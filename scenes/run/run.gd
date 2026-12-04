@@ -207,7 +207,7 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 				arena.end.x - margin), arena.position.y + r + 4.0)
 	var speed_mult := maxf(0.2, 1.0 + state.mod(&"monster_speed_bonus"))
 	if boss:
-		m.setup(roundi(w.boss_hp * cfg.hp_scale), w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
+		m.setup(roundi(w.boss_hp * cfg.hp_scale * cfg.boss_hp_scale), w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
 	else:
 		m.setup(maxi(1, roundi(g.hp * cfg.hp_scale)), g.attack, r, g.speed * speed_mult, wob, false, defend_y, state.rng.randf() * TAU)
 	var depth := cfg.boss_entrance_depth if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
@@ -294,7 +294,8 @@ func _on_monster_reached(m: Enemy) -> void:
 	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 22)
 	Fx.ring(_fx, m.position, m.radius * 2.0, Color(1, 0.3, 0.3), 0.3)
 	_refresh_hud()
-	if state.is_dead():
+	# A boss that breaks through ends the run (owner 2026-12-04): it must be beaten, not outlasted.
+	if state.is_dead() or m.is_boss:
 		_game_over(false)
 	else:
 		_check_wave_clear()

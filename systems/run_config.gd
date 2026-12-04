@@ -14,6 +14,9 @@ extends Resource
 ## Multiplies every monster's and boss's HP in this stage (split pieces and summons too): the
 ## last trim the bot balance makes per stage, after the wave mix is right.
 @export var hp_scale: float = 1.0
+## Extra multiplier on the boss's HP only (on top of hp_scale): the boss must be beaten, not
+## outlasted, so its HP is tuned on its own so the bot wins about 25-33 % of runs by a real KO.
+@export var boss_hp_scale: float = 1.0
 @export var upgrade_pool: Array[UpgradeData] = []
 @export var upgrade_choices: int = 3
 

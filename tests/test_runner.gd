@@ -743,6 +743,27 @@ func test_flight_look() -> bool:
 	await create_timer(f.boss_ko_slowmo + 0.1, true, false, true).timeout
 	check(is_equal_approx(Engine.time_scale, 1.0), "time comes back to normal after the KO")
 	run.free()
+	# A boss that reaches the line ends the run in defeat, even with HP to spare.
+	var run2: Node = load("res://scenes/run/run.tscn").instantiate()
+	run2.run_seed = 3
+	run2.start_wave = 4
+	root.add_child(run2)
+	await physics_frame
+	var boss: Enemy = null
+	for i in 600:
+		for mm in run2.monsters():
+			if mm.is_boss:
+				boss = mm
+		if boss:
+			break
+		await physics_frame
+	check(boss != null, "the boss wave spawns its boss")
+	if boss:
+		var ended := [null]
+		run2.run_ended.connect(func(w: bool, _s: Dictionary) -> void: ended[0] = w)
+		run2._on_monster_reached(boss)
+		check(ended[0] == false and run2.state.hp > 0, "a boss breaking through is a defeat even with HP left")
+	run2.free()
 	return true
 
 
