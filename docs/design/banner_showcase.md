@@ -78,9 +78,15 @@ generations.
    bulb drawing, gold zap rings like `run.gd` `_string_flash`, the creature's pose strips and the
    Gloom monsters' sprites. No damage numbers (they depend on level and upgrades) and no sound
    (the Summon tab is silent).
-4. **Only what exists.** The Form 2 twist beat is dropped until the twist is built. An evolve
-   beat whose form has no art (`has_form_art`) is skipped and its pip stays dark; a creature with
-   only Form 1 shows intro, ability and pose.
+4. **Only what exists.** Any beat whose form has no art (`has_form_art`) is skipped and its pip
+   stays dark; a creature with only Form 1 shows intro, ability and pose. **Evolved abilities**
+   (owner, 2026-12-04): an ability beat may carry `twist` = `dazzle` (shown only when that form's
+   `ability_tier` >= 2: the zap leaves the monsters dizzy with circling gold stars, caption
+   "DAZZLE!") or `relay` (tier >= 3 and `ShowcaseData.relay_ally` set: the beast strings and zaps,
+   then the squad mate, Emberkit, waiting at `ally_home`, flies through with a new string and
+   zaps them, caption "RELAY LIGHTS"). Both are built in the run first, so the showcase shows
+   only what the beast does in battle. Twinkle Night loop: intro, String of Lights, evolve,
+   Dazzle, evolve, Relay Lights, hero pose (about 21 s); still at most 3 flashes a second.
 5. **Size.** Limited banner block: frame 336x260, showcase area 320x244 inside it (the backdrop
    is cropped to that), buttons below. A Control with `clip_contents`, drawn in `_draw` with
    `draw_set_transform` for zoom and pan; no SubViewport, no Camera2D.

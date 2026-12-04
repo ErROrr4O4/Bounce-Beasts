@@ -58,6 +58,12 @@ func has_form_art(form: int) -> bool:
 	return f != null and f.sprite != null and form - 2 < evolutions.size()
 
 
+## Ability tier of a form: 1 = the base ability, 2 = its twist, 3 = its relay link.
+func ability_tier(form: int) -> int:
+	var f := form_data(form)
+	return f.ability_tier if f else 1
+
+
 func form_damage_bonus(form: int) -> int:
 	var f := form_data(form)
 	return f.damage_bonus if f else 0

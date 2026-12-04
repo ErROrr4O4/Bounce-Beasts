@@ -10,6 +10,9 @@ extends Resource
 @export var monster_spots: PackedVector2Array = PackedVector2Array()
 ## Where the beast stands between beats (0-1 of the stage).
 @export var home: Vector2 = Vector2(0.5, 0.78)
+## The squad mate in relay beats and where it stands (0-1 of the area).
+@export var relay_ally: CreatureData
+@export var ally_home: Vector2 = Vector2(0.16, 0.93)
 @export var beats: Array[ShowcaseBeat] = []
 ## Pixel scale of the beast and monsters (whole numbers keep pixels crisp).
 @export var creature_scale: int = 2

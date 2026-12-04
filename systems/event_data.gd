@@ -18,8 +18,8 @@ extends Resource
 ## About how much a daily player earns per day (for the free-path check in tests).
 @export var daily_tokens: int = 200
 ## Event shop: a summon ticket for this banner, and how many one player may buy.
-@export var ticket_price: int = 60
-@export var ticket_cap: int = 70
+@export var ticket_price: int = 30
+@export var ticket_cap: int = 140
 ## At the event end, each leftover token becomes this many Coins (shown from day 1).
 @export var coins_per_token: int = 5
 ## UI trim while the event runs (null: the normal wood look).

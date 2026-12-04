@@ -889,7 +889,8 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 	if fc and banner.featured_chance >= 1.0:
 		featured_line = "Every Legendary here is %s." % fc.display_name
 	elif fc:
-		featured_line = "Featured: %d%% of Legendaries; miss once and the next is featured." % roundi(banner.featured_chance * 100.0)
+		featured_line = "%s is %d%% of Legendaries here, the rest are Standard Den Legendaries. Miss once and the next Legendary is %s." % [
+				fc.display_name, roundi(banner.featured_chance * 100.0), fc.display_name]
 	var lines := [odds.strip_edges(),
 			"With pity, Legendaries come at %.2f%% overall. Chance rises from pull %d; certain by pull %d. Pity carries over to the next %s banner." % [
 				Gacha.effective_top_rate(banner) * 100.0, banner.soft_pity_start, banner.hard_pity, banner.pity_group],
@@ -908,7 +909,7 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 		var st := GameData.pity_for(banner)
 		pity_l.text = "Legendary certain within %d pulls" % Gacha.pulls_to_hard_pity(banner, st.pulls_since_top)
 		if st.featured_guaranteed and not banner.featured.is_empty():
-			pity_l.text += " - and it will be the featured one"
+			pity_l.text += " - and it will be %s" % (fc.display_name if fc else "the featured one")
 
 
 ## Summons on a banner. The pull is granted and saved first, then the reveal plays (a tap

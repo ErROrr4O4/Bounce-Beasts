@@ -100,6 +100,8 @@ var juice: Juice
 var sfx: Sfx
 ## Glimbun's stored glow: the next launch deals this much more damage (0.2 = +20%).
 var glow_bonus := 0.0
+## Twinkledeer Form 3's relay link: the next other creature launched carries a string for it.
+var relay_string: CreatureData = null
 var _quills: Node2D
 var _vortices: Node2D
 
@@ -396,6 +398,10 @@ func launch() -> void:
 	slot_state[selected] = Slot.OUT
 	var b := _spawn_ball(c, launcher, aim_dir, 1.0, false)
 	b.set_meta("slot", selected)
+	if relay_string and relay_string != c:
+		b.string_from = relay_string
+		b.string_cap = int(state.ability(relay_string, "relay_links"))
+		relay_string = null
 	if glow_bonus > 0.0:
 		b.boost = 1.0 + glow_bonus
 		glow_bonus = 0.0
@@ -469,6 +475,8 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 	if not ball.is_split_child:
 		ball.monster_hits += 1
 		_batch2_on_hit(ball, m)
+		if ball.string_from and not ball.strung.has(m) and ball.strung.size() < ball.string_cap:
+			ball.strung.append(m)
 	_after_bounce(ball)
 	_show_combo(ball.bounces)
 
@@ -562,16 +570,27 @@ func _fire_quills(pos: Vector2, c: CreatureData, scale_factor: float) -> void:
 
 
 ## Twinkledeer comes home: the light string flashes and zaps every monster still on it.
+## Form 2 (tier 2): the flash also dazzles them (a stun through the control limit; not bosses).
+## Form 3 (tier 3): the next creature launched carries a new string for it (relay link).
 func _string_flash(ball: CreatureBall) -> void:
-	var c := ball.creature
+	var c := ball.string_from if ball.string_from else ball.creature
 	var dmg := maxi(1, roundi(state.compute_damage(c, 0, ball.damage_scale) * state.ability(c, "share")))
+	var tier := state.tier_of(c)
 	state.stats.strings += 1
 	sfx.play(&"chime", 0.1)
 	for m in ball.strung:
 		if is_instance_valid(m) and not m.dead:
 			Fx.ring(_fx, m.position, m.radius + 6.0, Color(1, 0.9, 0.45), 0.25)
 			_damage(m, dmg, 0, Color(1, 0.9, 0.45))
+			if tier >= 2 and not m.dead and not m.is_boss and m.can_control():
+				state.stats.dazzles += 1
+				var d := state.ability(c, "dazzle_time")
+				m.stun(d)
+				m.add_control(d)
 	ball.strung.clear()
+	if tier >= 3 and ball.string_from == null:
+		state.stats.relays += 1
+		relay_string = c
 
 
 func _lamp_flash(ball: CreatureBall) -> void:

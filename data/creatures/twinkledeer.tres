@@ -149,7 +149,7 @@ loop = false
 [sub_resource type="Resource" id="Form_2"]
 script = ExtResource("6_cf")
 display_name = "Tinselbuck"
-description = "Its antlers carry a whole string of lights now. (Its twist comes with evolution in Phase 3.)"
+description = "Its antlers carry a whole string of lights now. Twist: when the string flashes, every monster on it is dazzled for a moment."
 damage_bonus = 1
 radius_scale = 1.1
 ability_tier = 2
@@ -160,7 +160,7 @@ anims = Array[ExtResource("4_pa")]([SubResource("Pose_f2_idle"), SubResource("Po
 [sub_resource type="Resource" id="Form_3"]
 script = ExtResource("6_cf")
 display_name = "Yulestag"
-description = "A grown stag crowned in fairy lights. (Its relay link comes with evolution in Phase 3.)"
+description = "A grown stag crowned in fairy lights. Relay link: after its string flashes, the next beast you launch carries a new string for it (up to 4 monsters) and flashes it when it comes home."
 damage_bonus = 2
 radius_scale = 1.2
 ability_tier = 3
@@ -180,7 +180,7 @@ bounciness = 0.8
 mass = 1.0
 base_damage = 3
 on_hit_ability = &"string_of_lights"
-ability_params = {"share": 0.8, "max_links": 8.0}
+ability_params = {"share": 0.8, "max_links": 8.0, "dazzle_time": 0.8, "relay_links": 4.0}
 evolutions = Array[ExtResource("6_cf")]([SubResource("Form_2"), SubResource("Form_3")])
 placeholder_color = Color(0.95, 0.3, 0.3, 1)
 event_id = &"christmas_2026"

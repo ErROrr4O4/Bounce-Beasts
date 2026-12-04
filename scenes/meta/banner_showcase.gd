@@ -39,7 +39,7 @@ static func make(d: ShowcaseData, c: CreatureData, area: Vector2) -> BannerShowc
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.mouse_filter = Control.MOUSE_FILTER_PASS
 	for b in d.beats:
-		if b.kind == "evolve" and not c.has_form_art(b.form):
+		if not s.shows(b):
 			continue
 		s.starts.append(s.loop_len)
 		s.beats.append(b)
@@ -47,6 +47,28 @@ static func make(d: ShowcaseData, c: CreatureData, area: Vector2) -> BannerShowc
 	s.loop_len += d.fade_time
 	s._build_overlay()
 	return s
+
+
+## Whether a beat is played: its form has art, and an evolved ability (twist) is one the beast
+## really has in that form (its ability tier), with a squad mate for the relay.
+func shows(b: ShowcaseBeat) -> bool:
+	if not creature.has_form_art(b.form):
+		return false
+	match b.twist:
+		"dazzle":
+			return creature.ability_tier(b.form) >= 2
+		"relay":
+			return creature.ability_tier(b.form) >= 3 and data.relay_ally != null
+	return true
+
+
+## Flights of an ability beat as [start, end] shares of its duration: the beast's, and in a
+## relay the squad mate's after it. Each ends in a zap (a flash).
+func passes(b: ShowcaseBeat) -> Array[Vector2]:
+	if b.twist == "relay":
+		var half := data.fly_share * 0.5
+		return [Vector2(0.0, half), Vector2(0.5, 0.5 + half)] as Array[Vector2]
+	return [Vector2(0.0, data.fly_share)] as Array[Vector2]
 
 
 func _build_overlay() -> void:
@@ -163,14 +185,16 @@ func _events(a: float, b: float) -> void:
 		var s := starts[i]
 		if bt.kind == "ability":
 			var n := data.monsters.size()
-			var fly := bt.duration * data.fly_share
-			for k in n:
-				var hit := s + fly * float(k + 1) / float(n + 1)
-				if a < hit and b >= hit:
-					_stop = data.hit_stop
-			var zap := s + fly
-			if a < zap and b >= zap:
-				flashes.append(zap)
+			for ps in passes(bt):
+				var fly := bt.duration * (ps.y - ps.x)
+				var from := s + bt.duration * ps.x
+				for k in n:
+					var hit := from + fly * float(k + 1) / float(n + 1)
+					if a < hit and b >= hit:
+						_stop = data.hit_stop
+				var zap := from + fly
+				if a < zap and b >= zap:
+					flashes.append(zap)
 		elif bt.kind == "evolve":
 			var flash := s + bt.duration * 0.55
 			if a < flash and b >= flash:
@@ -315,35 +339,85 @@ func _draw_monsters(alpha: float, hit: bool) -> void:
 
 
 ## Flies home -> each monster -> home, stringing them; then the string flashes and zaps them.
+## Form 1 finishes them; a dazzle leaves them dizzy; a relay hands a new string to the squad
+## mate, whose flight and zap finish them.
 func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 	var n := data.monsters.size()
-	var fly := data.fly_share
-	var home := data.home * size
-	var pts: Array[Vector2] = [home]
-	for m in n:
-		pts.append(_monster_pos(m) - Vector2(0, 10))
-	pts.append(home)
+	var ps := passes(b)
+	var pi := 0
+	for i in ps.size():
+		if k >= ps[i].x:
+			pi = i
+	var relay := pi == 1
+	var home := (data.ally_home if relay else data.home) * size
 	var form := form_at(t)
-	if k < fly:
-		var seg_f := k / fly * float(n + 1)
+	var fly := ps[pi]
+	var last := pi == ps.size() - 1
+	var dizzy := b.twist == "dazzle" or (b.twist == "relay" and (relay or k >= ps[0].y))
+	if relay:
+		_draw_beast(form, &"cheer", data.home * size, 0.0)
+	elif b.twist == "relay":
+		_draw_ally(data.ally_home * size, 0.0)  # waits for its turn
+	if k < fly.y:
+		var pts: Array[Vector2] = [home]
+		for m in n:
+			pts.append(_monster_pos(m) - Vector2(0, 10))
+		pts.append(home)
+		var seg_f := (k - fly.x) / (fly.y - fly.x) * float(n + 1)
 		var seg := mini(int(seg_f), n)
 		var p := pts[seg].lerp(pts[seg + 1], seg_f - float(seg))
 		_draw_monsters(1.0, false)
+		if relay:
+			_draw_dizzy(1.0)
 		_draw_string(p, seg)
 		for m in seg:
 			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((seg_f - float(m + 1)) * 2.0, 0.0, 1.0), ZAP, 14.0)
-		_draw_beast(form, &"ready", p, t * 14.0)
+		if relay:
+			_draw_ally(p, t * 14.0)
+		else:
+			_draw_beast(form, &"ready", p, t * 14.0)
+		return
+	var end := ps[pi + 1].x if not last else 1.0
+	var z := (k - fly.y) / maxf(end - fly.y, 0.001)
+	var finish := last and b.twist != "dazzle"
+	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0) if finish else 1.0, z < 0.45)
+	if dizzy and not finish:
+		_draw_dizzy(clampf((z - 0.2) / 0.2, 0.0, 1.0))
+	for m in n:
+		var p := _monster_pos(m) - Vector2(0, 10)
+		var r := 10.0 + 30.0 * _ease(clampf(z * 1.6, 0.0, 1.0))
+		draw_arc(p, r, 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(z * 1.3, 0.0, 1.0)), 3.0)
+		_draw_sparks(p, z, ZAP, 26.0)
+	if z < 0.25:
+		_draw_string(home, n)
+	if relay:
+		_draw_ally(home, 0.0)
 	else:
-		var z := (k - fly) / (1.0 - fly)
-		_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0), z < 0.45)
-		for m in n:
-			var p := _monster_pos(m) - Vector2(0, 10)
-			var r := 10.0 + 30.0 * _ease(clampf(z * 1.6, 0.0, 1.0))
-			draw_arc(p, r, 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(z * 1.3, 0.0, 1.0)), 3.0)
-			_draw_sparks(p, z, ZAP, 26.0)
-		if z < 0.25:
-			_draw_string(home, n)
 		_draw_beast(form, &"cheer", home, 0.0)
+
+
+## The relay's squad mate (Form 1, its ready pose while flying), feet on p.
+func _draw_ally(p: Vector2, spin: float) -> void:
+	var tex := data.relay_ally.anim_frame(&"ready" if spin != 0.0 else &"cheer", t)
+	if tex == null:
+		return
+	var sz := tex.get_size() * float(data.creature_scale)
+	draw_set_transform_matrix(_cam_xf * Transform2D(spin, p - Vector2(0, sz.y / 2.0)))
+	draw_texture_rect(tex, Rect2(-sz / 2.0, sz), false)
+	draw_set_transform_matrix(_cam_xf)
+
+
+## Dazzled: little gold stars circling over every monster's head.
+func _draw_dizzy(alpha: float) -> void:
+	if alpha <= 0.0:
+		return
+	for m in data.monsters.size():
+		var top := _monster_pos(m) - Vector2(0, 30)
+		for i in 3:
+			var a := t * 5.0 + TAU * i / 3.0
+			var p := (top + Vector2(cos(a) * 11.0, sin(a) * 4.0)).floor()
+			draw_rect(Rect2(p - Vector2(1, 3), Vector2(2, 6)), Color(UiKit.GOLD, alpha))
+			draw_rect(Rect2(p - Vector2(3, 1), Vector2(6, 2)), Color(UiKit.GOLD, alpha))
 
 
 ## The light string from the beast through the first `count` monsters (newest first), drawn

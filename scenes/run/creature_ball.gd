@@ -31,6 +31,10 @@ var quills_fired := 0
 var whirl_done := false
 ## Twinkledeer's String of Lights: monsters hit this launch, in order (zapped when it comes home).
 var strung: Array[Enemy] = []
+## Relay link (Twinkledeer Form 3): this ball carries a light string for that creature, up to
+## string_cap monsters; it flashes with that creature's damage when the ball comes home.
+var string_from: CreatureData = null
+var string_cap := 0
 ## Bubbles (Budhop): drawn as a bubble, pop when max_life runs out (0 = no limit).
 var is_bubble := false
 var max_life := 0.0

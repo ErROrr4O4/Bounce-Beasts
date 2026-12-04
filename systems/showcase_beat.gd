@@ -18,3 +18,8 @@ extends Resource
 @export var pose: StringName = &"idle"
 ## Big caption in the corner while the beat plays (empty: none).
 @export var caption: String = ""
+## Ability beats only: the evolved ability shown. dazzle (needs the form's ability tier 2): the
+## zap dazzles the monsters instead of finishing them. relay (tier 3): after its zap the squad
+## ally launches and carries a second string, which zaps when it comes home. A beat whose form
+## has no art or too low a tier is skipped, so the showcase never shows what the beast can't do.
+@export var twist: String = ""  # "", "dazzle" or "relay"

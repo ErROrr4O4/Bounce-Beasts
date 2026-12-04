@@ -14,7 +14,7 @@ var modifiers: Dictionary = {}  # StringName -> float
 var picked_upgrades: Array[StringName] = []
 var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0,
 	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0, "zaps": 0, "splits": 0,
-	"knockbacks": 0, "glows": 0, "quills": 0, "flashes": 0, "pierces": 0, "bubbles": 0, "whirls": 0, "strings": 0,
+	"knockbacks": 0, "glows": 0, "quills": 0, "flashes": 0, "pierces": 0, "bubbles": 0, "whirls": 0, "strings": 0, "dazzles": 0, "relays": 0,
 	"monster_splits": 0, "summons": 0, "blocked": 0}
 
 
@@ -55,6 +55,11 @@ func ability(c: CreatureData, key: String) -> float:
 func form_of(creature: CreatureData) -> int:
 	var i := squad.find(creature)
 	return forms[i] if i >= 0 else 1
+
+
+## Ability tier of a creature in this squad (its form's; 1 for form 1).
+func tier_of(creature: CreatureData) -> int:
+	return creature.ability_tier(form_of(creature))
 
 
 ## Art for a squad slot, in that slot's form.

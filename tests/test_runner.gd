@@ -42,6 +42,7 @@ const TESTS := [
 	"test_limited_events",
 	"test_energy_rules",
 	"test_string_of_lights",
+	"test_twinkledeer_forms",
 	"test_wave_mix",
 	"test_monster_behaviours",
 	"test_screens_fit",
@@ -61,7 +62,7 @@ const ABILITY_PARAMS := {
 	&"phase_pounce": ["pierce", "weak_time", "weak_mult"],
 	&"bubble_pop": ["every", "bubble_scale", "bubble_life", "bubble_damage", "pop_radius", "pop_damage"],
 	&"star_whirl": ["radius", "pull_speed", "duration", "squad_speed_aura"],
-	&"string_of_lights": ["share", "max_links"],
+	&"string_of_lights": ["share", "max_links", "dazzle_time", "relay_links"],
 }
 
 var passed := 0
@@ -1050,7 +1051,8 @@ func test_evolution_forms() -> bool:
 ## A run with the given squad and one monster parked at pos (marching stopped by a long stun
 ## only where a test wants it).
 ## Every limited event follows the recipe in docs/design/limited_events.md: its creature is only
-## in its own banner, hard pity always gives it, and the free path fits inside the event.
+## in its own banner (standard Legendaries drop there too), two hard pities always give it, and the
+## free path fits inside the event.
 ## Energy (economy draft): refills over time up to the cap; a lost run gives it back.
 func test_energy_rules() -> bool:
 	var e: EnergyRules = load("res://data/economy/energy.tres")
@@ -1078,27 +1080,33 @@ func test_limited_events() -> bool:
 		check(c != null and c.rarity == CreatureData.Rarity.LEGENDARY, "%s creature has the Legendary budget" % ev.id)
 		var b := ev.banner
 		check(b != null and b.featured.size() == 1 and b.featured[0] == ev.creature, "%s banner features only its creature" % ev.id)
-		check(b.featured_chance == 1.0, "%s banner: every top result is the event creature" % ev.id)
+		check(b.featured_chance > 0.0 and b.featured_chance < 1.0, "%s banner: standard Legendaries can drop too" % ev.id)
 		check(data.banners.has(b.id), "%s banner is loaded" % ev.id)
 		check(ev.length_days() >= 14, "%s runs at least 2 weeks (%d days)" % [ev.id, ev.length_days()])
-		# Free path: a daily player can buy enough tickets for hard pity before the event ends.
-		check(ev.ticket_cap >= b.hard_pity, "%s ticket cap reaches hard pity" % ev.id)
-		check(ev.ticket_price * b.hard_pity <= ev.daily_tokens * ev.length_days(),
-				"%s: hard pity is affordable free in %d days" % [ev.id, ev.length_days()])
+		# Free path: worst case is two hard pities (a standard Legendary, then the guaranteed one).
+		var worst := b.hard_pity * 2
+		check(ev.ticket_cap >= worst, "%s ticket cap reaches the worst case (%d)" % [ev.id, worst])
+		check(ev.ticket_price * worst <= ev.daily_tokens * ev.length_days(),
+				"%s: the worst case is affordable free in %d days" % [ev.id, ev.length_days()])
 		check(ev.coins_per_token > 0, "%s leftover tokens convert to Coins" % ev.id)
-		# The roll: every top result on this banner is the creature; hard pity always triggers.
+		# The roll: the creature always arrives within two hard pities; other Legendaries drop too.
 		var pool: Dictionary = data.pool_by_rarity(b)
+		check(pool[CreatureData.Rarity.LEGENDARY].size() > 1, "%s pool has standard Legendaries too" % ev.id)
 		var rng := RandomNumberGenerator.new()
-		for seed_value in 20:
+		var others := 0
+		for seed_value in 40:
 			rng.seed = seed_value
 			var st := Gacha.PityState.new()
-			var got: CreatureData = null
-			for i in b.hard_pity:
+			var got := false
+			for i in worst:
 				var p := Gacha.pull(b, pool, st, rng)
 				if p.rarity == CreatureData.Rarity.LEGENDARY:
-					got = p
-					break
-			check(got == c, "%s seed %d: the creature by hard pity" % [ev.id, seed_value])
+					if p == c:
+						got = true
+						break
+					others += 1
+			check(got, "%s seed %d: the creature within %d pulls" % [ev.id, seed_value, worst])
+		check(others > 0, "%s: some runs get a standard Legendary first" % ev.id)
 		rng.seed = 7
 		var st2 := Gacha.PityState.new()
 		var seen := false
@@ -1131,6 +1139,61 @@ func test_string_of_lights() -> bool:
 		run._batch2_on_hit(b, m)
 	check(b.strung.size() == cap, "the string holds at most %d monsters" % cap)
 	run.free()
+	return true
+
+
+## Evolved String of Lights: Form 1 only zaps; Form 2 also dazzles (through the control limit,
+## never pinning a monster, never a boss); Form 3 hands a new string to the next beast launched.
+func test_twinkledeer_forms() -> bool:
+	var c: CreatureData = data.creatures[&"twinkledeer"]
+	check(c.ability_tier(1) == 1 and c.ability_tier(2) == 2 and c.ability_tier(3) == 3, "forms 1-3 have tiers 1-3")
+	for form in [1, 2, 3]:
+		var run := await _ability_run([&"twinkledeer", &"jelly_slime", &"bolt_beetle"] as Array[StringName])
+		run.state.forms[0] = form
+		var m := _monster_at(run, Vector2(180, 200))
+		m.hp = 999
+		var b := _ball(run, c, Vector2(180, 500))
+		run._batch2_on_hit(b, m)
+		run._on_ball_returned(b)
+		check((m.stun_left > 0.0) == (form >= 2), "form %d: dazzle %s" % [form, "on" if form >= 2 else "off"])
+		check((run.relay_string == c) == (form >= 3), "form %d: relay %s" % [form, "armed" if form >= 3 else "off"])
+		if form == 2:
+			# Worst case: flashed again and again, the monster shakes it off and turns immune.
+			var immune := false
+			for i in 20:
+				var b2 := _ball(run, c, Vector2(180, 500))
+				run._batch2_on_hit(b2, m)
+				run._on_ball_returned(b2)
+				immune = immune or m.is_immune()
+				b2.free()
+			check(immune, "repeated dazzles reach the control limit")
+			var boss := _monster_at(run, Vector2(100, 200))
+			boss.is_boss = true
+			boss.hp = 999
+			var b3 := _ball(run, c, Vector2(180, 500))
+			run._batch2_on_hit(b3, boss)
+			run._on_ball_returned(b3)
+			check(boss.stun_left <= 0.0, "a boss is never dazzled")
+		if form == 3:
+			run.selected = 1
+			run.slot_state[1] = run.Slot.READY
+			run.launch()
+			var r: CreatureBall = run._balls.get_child(run._balls.get_child_count() - 1)
+			check(r.creature.id == &"jelly_slime" and r.string_from == c, "the next beast carries the deer's string")
+			check(run.relay_string == null, "the relay is used once")
+			var cap := int(c.param("relay_links"))
+			var hit: Array[Enemy] = []
+			for i in cap + 2:
+				var x := _monster_at(run, Vector2(40 + i * 40, 150))
+				x.hp = 999
+				hit.append(x)
+				run._on_hit_monster(r, x)
+			check(r.strung.size() == cap, "the relay string holds %d (%d)" % [cap, r.strung.size()])
+			var strings: int = run.state.stats.strings
+			run._on_ball_returned(r)
+			check(run.state.stats.strings == strings + 1 and hit[0].stun_left > 0.0, "it flashes and dazzles when that beast comes home")
+			check(run.relay_string == null, "a relay flash does not arm another relay")
+		run.free()
 	return true
 
 
@@ -1881,7 +1944,7 @@ func test_banner_showcase() -> bool:
 	check(sc.beats.size() == banner.showcase.beats.size(), "every beat plays when every form has art")
 	var seen := {}
 	var dt := 1.0 / 60.0
-	var steps := int(sc.loop_len / dt) + 30
+	var steps := int((sc.loop_len + 2.0) / dt)  # + hit-stops
 	var wrapped := false
 	var all_flashes: Array[float] = []
 	var clock := 0.0
@@ -1899,6 +1962,9 @@ func test_banner_showcase() -> bool:
 			known = 0
 		seen[sc.form_at(sc.t)] = true
 	check(seen.has(1) and seen.has(2) and seen.has(3), "the loop shows forms 1, 2 and 3")
+	var twists := sc.beats.map(func(bt: ShowcaseBeat) -> String: return "%s%d" % [bt.twist, bt.form])
+	check(twists.has("dazzle2") and twists.has("relay3"), "it shows the evolved abilities: Form 2 dazzle, Form 3 relay")
+	check(sc.passes(sc.beats[twists.find("relay3")]).size() == 2, "a relay beat has two flights (beast, then squad mate)")
 	check(wrapped, "and starts again")
 	var worst := 0
 	for f in all_flashes:
@@ -1919,9 +1985,20 @@ func test_banner_showcase() -> bool:
 	var plain := deer.duplicate() as CreatureData
 	plain.evolutions = []
 	var sc2 := BannerShowcase.make(banner.showcase, plain, Vector2(320, 244))
-	check(sc2.beats.all(func(b: ShowcaseBeat) -> bool: return b.kind != "evolve"), "no Form 2/3 art: no evolution is shown")
+	check(sc2.beats.all(func(b: ShowcaseBeat) -> bool: return b.form == 1), "no Form 2/3 art: no evolution or evolved ability is shown")
 	check((sc2.find_child("Pip2", true, false) as Button).disabled, "and its pips stay dark")
 	sc2.free()
+	# Forms with art but no evolved ability (tier 1): the evolutions play, the twists don't.
+	var weak := deer.duplicate() as CreatureData
+	weak.evolutions = []
+	for f: CreatureForm in deer.evolutions:
+		var g := f.duplicate() as CreatureForm
+		g.ability_tier = 1
+		weak.evolutions.append(g)
+	var sc3 := BannerShowcase.make(banner.showcase, weak, Vector2(320, 244))
+	check(sc3.beats.any(func(b: ShowcaseBeat) -> bool: return b.kind == "evolve")
+			and sc3.beats.all(func(b: ShowcaseBeat) -> bool: return b.twist == ""), "an ability a form lacks is never shown")
+	sc3.free()
 	# On the Summon tab.
 	var was_preview: bool = gd.event_preview
 	gd.event_preview = true
