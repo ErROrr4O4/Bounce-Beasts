@@ -605,7 +605,7 @@ func _damage(m: Enemy, dmg: int, combo: int, color := Color.WHITE) -> void:
 	dmg = maxi(1, roundi(dmg * m.damage_taken_mult()))
 	state.stats.damage += dmg
 	var c := color
-	if combo >= 4:
+	if combo >= cfg.combo_tiers[0]:
 		c = Color(1, 0.9, 0.4)
 	_float_text(m.position + Vector2(randf_range(-6, 6), -m.radius), str(dmg), c, 22 if dmg < 12 else 33)
 	m.take_damage(dmg)

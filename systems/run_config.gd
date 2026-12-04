@@ -31,13 +31,14 @@ extends Resource
 @export_group("Damage")
 ## Damage multiplier added per bounce of the same launch: dmg = base * (1 + bounces * step).
 @export var combo_step: float = 0.15
-## Bounce counts where a launch's damage takes a bigger step (the combo badge turns gold, fire,
-## rainbow at the same counts), and the extra multiplier each one gives on top of combo_step.
-@export var combo_tiers: PackedInt32Array = PackedInt32Array([8, 14, 20])
-@export var combo_tier_mult: PackedFloat32Array = PackedFloat32Array([1.2, 1.4, 2.0])
+## Bounce counts where a launch's damage takes a bigger step, and the extra multiplier each one
+## gives on top of combo_step. The combo badge appears at the first and turns gold, fire and
+## rainbow at the next ones.
+@export var combo_tiers: PackedInt32Array = PackedInt32Array([4, 8, 14, 20])
+@export var combo_tier_mult: PackedFloat32Array = PackedFloat32Array([1.2, 1.4, 1.7, 2.0])
 
 
-## Combo tier for a bounce count: 0 below the first threshold, then 1, 2, 3.
+## Combo tier for a bounce count: 0 below the first threshold, then 1, 2, 3, 4.
 func combo_tier(bounces: int) -> int:
 	var k := 0
 	for th in combo_tiers:

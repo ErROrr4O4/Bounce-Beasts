@@ -32,9 +32,9 @@ func setup(f: FeelConfig, rc: RunConfig) -> void:
 	visible = false
 
 
-## Tier for a combo count: -1 hidden, 0..3 by the run's combo damage tiers.
+## Look for a combo count: -1 hidden, then 0..3 (cream, gold, fire, rainbow), one per damage tier.
 func tier_of(n: int) -> int:
-	return -1 if n < feel.combo_show_at else run_cfg.combo_tier(n)
+	return mini(run_cfg.combo_tier(n), 4) - 1
 
 
 func show_combo(n: int, now: float) -> void:
@@ -129,8 +129,8 @@ func _draw() -> void:
 			_star(sp[0], 3.0, c)
 		else:
 			draw_rect(Rect2((sp[0] as Vector2).round(), Vector2(2, 2)), c)
-	# Damage line under the plate from tier 1 until the badge hides: the bonus this combo deals.
-	if tier >= 1:
+	# Damage line under the plate while the badge shows: the bonus this combo deals.
+	if tier >= 0:
 		var tag := "x%s DAMAGE" % String.num(run_cfg.combo_tier_bonus(combo), 2)
 		var tp := Vector2(4, H + 16)
 		draw_string_outline(font, tp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, UiKit.OUTLINE)

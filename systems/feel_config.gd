@@ -58,8 +58,7 @@ extends Resource
 @export var blink_time: float = 0.12
 
 @export_group("Combo badge")
-## The "xN BOUNCE" badge shows from this many bounces, for combo_hold seconds after the last.
-@export var combo_show_at: int = 4
+## The "xN BOUNCE" badge shows from the first combo tier (RunConfig) for this long after the last.
 @export var combo_hold: float = 1.0
 
 @export_group("Sound")
