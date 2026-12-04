@@ -456,11 +456,23 @@ func test_hub_tabs_and_back() -> bool:
 	check(hub.stack[0].find_child("Stage3", true, false) != null, "with its stages")
 	var bd: TextureRect = hub.find_child("Backdrop", true, false)
 	check(bd != null and bd.texture == gd.worlds[1].hub_art, "the home backdrop follows the world")
-	var found_name := false
-	for l in hub.pages[&"play"].find_children("*", "Label", true, false):
-		if (l as Label).text.contains("MUSHROOM FOREST"):
-			found_name = (l as Label).get_parent().size.x >= 216.0 and (l as Label).get_parent().size.x <= 360.0
-	check(found_name, "the Play page names World 2 on a ribbon that fits it")
+	var plate: Control = hub.pages[&"play"].find_child("WorldPlate", true, false)
+	var named := false
+	if plate:
+		for l in plate.find_children("*", "Label", true, false):
+			named = named or (l as Label).text.contains("MUSHROOM FOREST")
+	check(named, "the Play page names World 2 on its plate")
+	# The plate sits between the side buttons (owner 2026-12-04: it hid HOME BEAST).
+	var clear := plate != null
+	for side in ["Quests", "Favorite", "Settings", "Mail"]:
+		var sb: Control = hub.pages[&"play"].find_child(side, true, false)
+		if sb and plate:
+			var parts: Array[Node] = [sb]
+			parts.append_array(sb.find_children("*", "Label", true, false))
+			for part: Control in parts:
+				clear = clear and not part.get_global_rect().grow(-1).intersects(plate.get_global_rect())
+	check(clear and plate.get_global_rect().size.x < 220.0, "the world plate is small and clear of the side buttons")
+	check(plate != null and absf(plate.get_global_rect().get_center().x - 180.0) <= 1.0, "the world plate is centred")
 	(hub.stack[0].find_child("World1", true, false) as Button).pressed.emit()
 	check(gd.world == gd.worlds[0], "and back to World 1")
 	map = hub.stack[0]
@@ -646,6 +658,15 @@ func test_ui_skin() -> bool:
 		var pb := UiKit.panel(k)
 		check(pb.texture != null and pb.texture_margin_left * 2 < pb.texture.get_width(), "the %s panel art loads and its 9-slice margins fit" % k)
 	check(UiKit.card() is StyleBoxTexture, "cream cards use the parchment art")
+	# An event skin can bring its own panel art; missing files fall back to the base art.
+	var keep_skin := UiKit.skin
+	var sk := UiSkin.new()
+	sk.panel_dir = "res://assets/ui"
+	UiKit.skin = sk
+	check(UiKit.panel(&"wood").texture.resource_path == "res://assets/ui/panels/wood.png", "a skin without a file falls back to the base panel")
+	sk.panel_dir = "res://assets/ui/panels"
+	check(UiKit.panel(&"cream").texture.resource_path == "res://assets/ui/panels/cream.png", "a skin's own panel folder is used")
+	UiKit.skin = keep_skin
 	var std: BannerData = load("res://data/banners/standard.tres")
 	check(std.art != null and std.art.get_size() == Vector2(316, 186), "the standard banner has its painted scene at the summon frame's size")
 	# Buttons wear the painted plates (owner 2026-12-04), not flat boxes.

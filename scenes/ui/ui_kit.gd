@@ -56,7 +56,10 @@ static func card() -> StyleBox:
 ## the battle HUD). Content margins match the old flat boxes so layouts don't move.
 static func panel(kind: StringName) -> StyleBoxTexture:
 	var sb := StyleBoxTexture.new()
-	sb.texture = load(PANEL_DIR + String(kind) + ".png")
+	var path := PANEL_DIR + String(kind) + ".png"
+	if skin and skin.panel_dir != "" and ResourceLoader.exists(skin.panel_dir.path_join(String(kind) + ".png")):
+		path = skin.panel_dir.path_join(String(kind) + ".png")
+	sb.texture = load(path)
 	var m: int = {&"wood": 7, &"cream": 6, &"ribbon": 4, &"well": 7}.get(kind, 6)
 	sb.texture_margin_left = m
 	sb.texture_margin_right = m
@@ -267,7 +270,7 @@ static func ribbon(text: String, w := 220.0) -> Control:
 
 ## The ribbon plate: the painted red one, or a flat box in an event skin's own ribbon colour.
 static func ribbon_box() -> StyleBox:
-	if skin and skin.ribbon != RED:
+	if skin and skin.ribbon != RED and not (skin.panel_dir != "" and ResourceLoader.exists(skin.panel_dir.path_join("ribbon.png"))):
 		return box(skin.ribbon, skin.ribbon.darkened(0.35), 3, 4)
 	return panel(&"ribbon")
 

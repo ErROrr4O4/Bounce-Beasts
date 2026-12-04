@@ -44,6 +44,7 @@ var quiet := false
 @export var squad_ids: Array[StringName] = []
 
 var cfg: RunConfig
+var _board: StyleBox  # wood board behind the top and bottom HUD strips
 var biome: BiomeData
 var state: RunState
 var phase := Phase.PLAYING
@@ -118,6 +119,8 @@ func _ready() -> void:
 	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
 	defend_y = launcher.y - 34.0
 	RenderingServer.set_default_clear_color(UiKit.WOOD_DARK)
+	UiKit.skin = GameData.ui_skin()
+	_board = UiKit.panel(&"wood")
 	for i in state.squad.size():
 		slot_state.append(Slot.READY)
 		slot_cd.append(0.0)
@@ -1258,10 +1261,10 @@ func _close_overlay() -> void:
 
 func _draw() -> void:
 	# Wood strips above and below the arena (concept_11), the arena in a dark-edged wood frame.
-	draw_rect(Rect2(0, 0, view.x, TOP_Y - 4), UiKit.WOOD)
-	draw_rect(Rect2(0, TOP_Y - 6, view.x, 2), UiKit.EDGE)
-	draw_rect(Rect2(0, arena.end.y + 4, view.x, view.y - arena.end.y - 4), UiKit.WOOD)
-	draw_rect(Rect2(0, arena.end.y + 4, view.x, 2), UiKit.EDGE)
+	# Painted wood boards (UiKit.panel, so an event skin's own panel art shows here too).
+	draw_rect(Rect2(Vector2.ZERO, view), UiKit.WOOD_DARK)
+	draw_style_box(_board, Rect2(0, 0, view.x, TOP_Y - 2))
+	draw_style_box(_board, Rect2(0, arena.end.y + 2, view.x, view.y - arena.end.y - 2))
 	draw_rect(arena.grow(3), UiKit.OUTLINE)
 	# Floor from the world's theme: painted art if the world has it, else greybox colours.
 	if biome.background:

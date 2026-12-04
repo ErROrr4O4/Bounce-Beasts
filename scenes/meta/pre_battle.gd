@@ -69,7 +69,7 @@ func _ready() -> void:
 	bg.color = UiKit.WOOD_DARK
 	bg.size = Vector2(360, h)
 	add_child(bg)
-	UiKit.floor(self, cfg.biome, Rect2(8, 44, 344, h - 44), Color(0.55, 0.6, 0.7))
+	UiKit.floor(self, cfg.biome, Rect2(0, 44, 360, h - 44), Color(0.55, 0.6, 0.7))
 	# Header with a back button (top left, as everywhere).
 	var head := Panel.new()
 	head.add_theme_stylebox_override("panel", UiKit.panel(&"wood"))

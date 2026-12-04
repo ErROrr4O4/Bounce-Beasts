@@ -8,5 +8,8 @@ extends Resource
 @export_enum("none", "holly") var corners: String = "none"
 ## Snow caps along the top edge of framed panels.
 @export var snow := false
+## Folder with this skin's own panel art (wood.png, cream.png, ribbon.png, well.png, the same
+## shapes as assets/ui/panels/); a file the folder lacks falls back to the base art. Empty: base.
+@export_dir var panel_dir := ""
 ## Ribbon / banner colour for titles and the selected tab.
 @export var ribbon := Color("b03a2e")

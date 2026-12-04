@@ -272,9 +272,33 @@ func _play_page() -> Control:
 	page.add_child(_side_button("Quests", "quests", "DAILY QUEST", Vector2(10, y), _coming("Daily quests")))
 	# World name on a ribbon.
 	var world: WorldData = GameData.world
-	var rib := UiKit.ribbon("WORLD %d: %s" % [world.number, world.display_name.to_upper()], 216)
-	rib.position = Vector2((W - rib.size.x) / 2.0, 166)
+	# World name on a small wood plate, centred at the top under the currency bar (owner 2026-12-04).
+	var rib := PanelContainer.new()
+	rib.name = "WorldPlate"
+	var rsb := UiKit.panel(&"wood")
+	rsb.content_margin_left = 12
+	rsb.content_margin_right = 12
+	rsb.content_margin_top = 3
+	rsb.content_margin_bottom = 5
+	rib.add_theme_stylebox_override("panel", rsb)
+	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", -4)
+	var rn := UiKit.label("WORLD %d" % world.number, 11, UiKit.GOLD)
+	rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rv.add_child(rn)
+	var rl := UiKit.label(world.display_name.to_upper(), 16)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rv.add_child(rl)
+	rib.add_child(rv)
 	page.add_child(rib)
+	# Anchored to the page's centre and growing both ways, so it stays centred whatever width
+	# the text ends up at (top centre, under the gems).
+	rib.anchor_left = 0.5
+	rib.anchor_right = 0.5
+	rib.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	rib.offset_top = 6
+	UiKit.trim(rib)
 	# The favourite beast (or the squad leader), big, sitting in the clearing; tap it to pet it.
 	var fav := GameData.favorite_creature()
 	if fav:
@@ -462,6 +486,15 @@ func open_world_map() -> void:
 		on.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(on)
 		_anim.append([on, art, 0.0])
+	if tabs_h > 0.0:
+		# Same wood board as the header, so the strip matches the top of the screen.
+		var strip := Panel.new()
+		strip.name = "WorldStrip"
+		strip.add_theme_stylebox_override("panel", UiKit.panel(&"wood"))
+		strip.position = Vector2(0, H - tabs_h)
+		strip.size = Vector2(W, tabs_h)
+		screen.add_child(strip)
+		UiKit.trim(strip)
 	_world_tabs(screen, Rect2(0, 0, W, H))
 	head.move_to_front()
 	push(screen)
