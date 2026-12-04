@@ -1482,12 +1482,14 @@ func test_home_pet() -> bool:
 	var cfg := pet.cfg
 	pet.tap(Vector2(96, 192 * cfg.head_share * 0.5))
 	check(pet.mood == &"happy" and pet.pose == &"cheer", "a pat on the head makes it cheer")
+	check(pet.emote() == &"love", "a pat shows a heart bubble, not words")
 	check(pet.find_children("Heart*", "", false, false).size() == cfg.hearts_per_pat, "and hearts float up")
 	pet.tap(Vector2(96, 180))
 	check(pet.mood == &"happy" and pet.pats.size() == 1, "a tap on the body is a boop, not a pat")
 	for i in cfg.annoy_pats:
 		pet.pat()
 	check(pet.mood == &"annoyed" and pet.pose == &"hit", "too many pats in a row annoy it")
+	check(pet.emote() == &"grumpy", "an annoyed beast puffs, it doesn't talk")
 	check((pet.find_child("AngerMark", false, false) as Control).visible, "with an anger mark")
 	for i in 20:
 		pet.pat()
@@ -1497,6 +1499,10 @@ func test_home_pet() -> bool:
 	pet._process(cfg.annoy_window + 0.1)
 	pet.pat()
 	check(pet.mood == &"happy", "and enjoys a pat again after a rest")
+	await create_timer(0.5).timeout
+	pet.pat()
+	await create_timer(minf(1.2, cfg.bubble_time * 0.6)).timeout
+	check(pet.emote() in [&"love", &"purr"], "the bubble stays up well after a second pat (an old fade can't hide it)")
 	pet.free()
 	# The picker: only forms with art; the choice is saved.
 	var was_path: String = gd.prefs_path

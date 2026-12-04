@@ -22,6 +22,9 @@ extends Resource
 @export var hop_min: float = 4.0
 @export var hop_max: float = 8.0
 @export var hop_height: float = 10.0
+## The emote bubble stays bubble_time seconds after the last tap, then fades over bubble_fade.
+@export var bubble_time: float = 2.2
+@export var bubble_fade: float = 0.5
 ## Annoyed shake: pixels and seconds.
 @export var shake_px: float = 4.0
 @export var shake_time: float = 0.3
