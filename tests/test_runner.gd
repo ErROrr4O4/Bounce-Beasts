@@ -42,6 +42,7 @@ const TESTS := [
 	"test_string_of_lights",
 	"test_wave_mix",
 	"test_monster_behaviours",
+	"test_screens_fit",
 ]
 
 ## Every ability the run implements and the ability_params keys it reads.
@@ -1275,4 +1276,34 @@ func test_monster_behaviours() -> bool:
 	check(run._wave_total() == total + 3, "summons count toward the wave")
 	check(run.monsters().filter(func(e: Enemy) -> bool: return e.art == piece).size() == 3, "it plants 3")
 	run.free()
+	return true
+
+
+## Nothing on the stage map or pre-battle runs off the 360-wide screen, for every world and
+## stage (a TextureRect keeps its texture's size unless told not to; long monster rows wrap).
+func test_screens_fit() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var was: WorldData = gd.world
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	for w: WorldData in gd.worlds:
+		gd.world = w
+		hub.open_world_map()
+		await process_frame
+		for c in hub.stack[0].find_children("*", "Control", true, false):
+			var r: Rect2 = (c as Control).get_global_rect()
+			if (c as Control).is_visible_in_tree() and r.size.x > 0.0:
+				check(r.position.x >= -0.5 and r.end.x <= 360.5, "map %d: %s fits the width (%.0f..%.0f)" % [w.number, c.name, r.position.x, r.end.x])
+		hub.pop()
+		for st in w.stages:
+			hub.open_prebattle(st)
+			await process_frame
+			await process_frame
+			var row: Control = hub.stack[0].find_child("Monsters", true, false)
+			var r := row.get_global_rect()
+			check(r.position.x >= 0.0 and r.end.x <= 360.0, "%s: monster row fits (%.0f..%.0f)" % [st.id, r.position.x, r.end.x])
+			hub.pop()
+	gd.world = was
+	hub.free()
 	return true

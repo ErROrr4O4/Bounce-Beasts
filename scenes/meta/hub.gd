@@ -156,6 +156,7 @@ func _build_backdrop() -> void:
 		var art := TextureRect.new()
 		art.name = "Backdrop"
 		art.texture = world.hub_art
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		art.clip_contents = true
 		var ah := minf(world.hub_art.get_height(), H - BAR_H + 10.0)
@@ -324,6 +325,8 @@ func open_world_map() -> void:
 	if world.map_art:
 		var art := TextureRect.new()
 		art.texture = world.map_art
+		# Ignore the texture's size, or the rect grows to it and the map spills off screen.
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		art.clip_contents = true
 		art.position = frame.position + Vector2(6, 6)

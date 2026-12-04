@@ -91,3 +91,5 @@ candidates for the owner to pick, as with batch 2.
   (and `w2_s2`, `w2_s3`). First batches showed the boss's HP barely matters: runs are lost to
   leaks while the crowd marches, so the levers are crowd size, spawn spacing and summons.
 - Art: PixelLab, about 115 generations (backdrops 75, monsters and bosses 40, poses about 20).
+- Final 3-stage balance (bot, 100 runs each, 2026-12-04): Spore Hollow 32%, Capstone Path 32%,
+  Rotcap's Ring 27%.

@@ -107,12 +107,16 @@ func _ready() -> void:
 	var waves := cfg.waves.size()
 	col.add_child(_section("MONSTERS  ·  %d WAVES%s" % [waves, " + BOSS" if found.boss else ""]))
 	var row := HBoxContainer.new()
+	row.name = "Monsters"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 4)
+	# Tiles narrow when a stage has many monster kinds, so the row never runs off screen.
+	var kinds: int = found.monsters.size() + (1 if found.boss else 0)
+	var tw := minf(68.0, floorf((328.0 - 4.0 * (kinds - 1)) / maxi(kinds, 1)))
 	for m: MonsterData in found.monsters:
-		row.add_child(_tile(m.icon(), m.display_name, Color("8f73c0"), false))
+		row.add_child(_tile(m.icon(), m.display_name, Color("8f73c0"), false, "", tw))
 	if found.boss:
-		row.add_child(_tile(found.boss.icon(), found.boss.display_name, UiKit.GOLD, true))
+		row.add_child(_tile(found.boss.icon(), found.boss.display_name, UiKit.GOLD, true, "", tw))
 	col.add_child(row)
 
 	col.add_child(_section("YOUR TEAM  ·  launches in this order"))
@@ -261,23 +265,26 @@ func _section(text: String) -> Label:
 	return l
 
 
-func _tile(tex: Texture2D, label_text: String, accent: Color, boss: bool, extra := "") -> Control:
+func _tile(tex: Texture2D, label_text: String, accent: Color, boss: bool, extra := "", tw := 68.0) -> Control:
 	var t := Panel.new()
-	t.custom_minimum_size = Vector2(68, 74)
+	t.custom_minimum_size = Vector2(tw, 74)
+	t.clip_contents = false
 	t.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD.lerp(accent, 0.18), accent.darkened(0.1), 3 if boss else 2, 6))
 	var pic := UiKit.pic(tex, 1)
-	pic.size = Vector2(68, 50)
+	pic.custom_minimum_size = Vector2.ZERO  # a 96 px boss shrinks into the tile instead of widening it
+	pic.size = Vector2(tw, 50)
 	pic.position = Vector2(0, 2)
 	t.add_child(pic)
 	var l := UiKit.label(label_text, 11)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.size = Vector2(68, 16)
+	l.size = Vector2(tw, 16)
 	l.position = Vector2(0, 54)
+	l.clip_text = true
 	t.add_child(l)
 	if extra != "":
 		var e := UiKit.label(extra, 11, accent.lightened(0.3))
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		e.size = Vector2(68, 16)
+		e.size = Vector2(tw, 16)
 		e.position = Vector2(0, 70)
 		t.add_child(e)
 	if boss:
@@ -285,6 +292,6 @@ func _tile(tex: Texture2D, label_text: String, accent: Color, boss: bool, extra 
 		var chip := PanelContainer.new()
 		chip.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.GOLD, 0, 4))
 		chip.add_child(tag)
-		chip.position = Vector2(16, -8)
+		chip.position = Vector2(tw / 2.0 - 18.0, -8)
 		t.add_child(chip)
 	return t
