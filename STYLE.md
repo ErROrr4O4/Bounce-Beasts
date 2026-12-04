@@ -15,13 +15,13 @@ copy the concept's placeholder name ("Forest Clash"); the game is Bounce Beasts.
 ## UI (built: `scenes/ui/ui_kit.gd`, `assets/ui/theme.tres`)
 | Piece | Look | Colours |
 |---|---|---|
-| Buttons | Painted plates (`assets/ui/buttons/`: wood, gold, green, red; PixelLab) drawn as 9-slices by `UiKit.plate()`, so every size keeps its rim, corners and bottom bevel; pressed = darker and the text drops 3 px, disabled = greyed. Gold is the one main action. Custom-coloured buttons (upgrade cards) stay flat boxes in their creature's colour | |
+| Buttons | Painted plates (`assets/ui/buttons/`: wood, light wood for the selected tab, gold, green, red; PixelLab) drawn as 9-slices by `UiKit.plate()`, so every size keeps its rim, corners and bottom bevel; pressed = darker and the text drops 3 px, disabled = greyed. Gold is the one main action. Custom-coloured buttons (upgrade cards) stay flat boxes in their creature's colour | |
 | Danger zone (battle) | The world's barricade on the defence line (`BiomeData.danger_art`, default `ui/danger_fence.png`: slanted stakes, rails, red-and-white ribbons, tiled across the arena) with a red glow above it that rises and pulses as the lowest monster closes in, and a red flash when one breaks through (`feel.tres` "Danger zone") | |
 | Panels, tab bar | Brown wood, light wood rim, thicker bottom edge (bevel), rounded 6 px corners, dark outer edge | wood `#7a4128`, dark wood `#4e2418`, rim `#b07444`, outline `#2a0e06` |
 | Cards, lists, odds, quests | Cream parchment inside the wood, tan rim, dark-brown text | cream `#f3dfb5`, rim `#d9a877`, ink `#5a2c1c` |
 | Text | Lilita One, cream-white with a dark-brown outline (labels 3 px, buttons 6 px); titles gold `#ffd84a`. Lilita One has letters, digits and basic punctuation only (· ~ … are fine): symbols such as ★ ✔ ♥ → are drawn as icons (`assets/ui/icons/`), never typed into text; `test_text_fits_font` fails the build otherwise | text `#fff4e0` |
 | Action colours | Green = confirm / level up `#4f8a3c`; red = summon / danger and ribbons `#b03a2e`; gold = the one main action (PLAY) | |
-| Selected tab | Lighter cream-wood, raised 8 px, bigger label | `#c99a62` |
+| Selected tab | The light wood plate (`buttons/wood_light.png`, the wood plate recoloured), raised 8 px, bigger label; other tabs and the home side buttons use the wood plate | `#c99a62` |
 | Currency bar | Dark wood chips: icon left, number right (Coins, Gems, Energy) | |
 | Icons | PixelLab 32 px objects shown at 1x (`assets/ui/icons/`): thick dark-brown outline, soft 2-tone shading, warm colours, front view. Batch them in one `create_1_direction_object` (64 candidates for 10 generations) with concept crops as style images; only the back arrow and small star are still 16 px code-drawn | |
 | Hub backdrop | The world's painted clearing (`WorldData.hub_art`, W1 `backgrounds/w1_hub.png`) over peach-to-gold sky bands for tall phones | `#f5c08a` to `#fde4b6` |

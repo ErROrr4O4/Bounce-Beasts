@@ -7,6 +7,7 @@ extends RefCounted
 const WOOD := Color("7a4128")        # panels, buttons
 const WOOD_DARK := Color("4e2418")   # bars, wells, pressed
 const EDGE := Color("b07444")        # light wood rim
+const WOOD_LIGHT := Color("c99a62")  # selected tab
 const OUTLINE := Color("2a0e06")     # text outline, outer edge
 const CREAM := Color("f3dfb5")       # cards and inner panels
 const CREAM_DARK := Color("d9a877")  # card rim
@@ -121,6 +122,8 @@ static func plate(fill: Color, state := &"normal") -> StyleBoxTexture:
 	var kind := ""
 	if fill == WOOD or fill == WOOD_DARK:
 		kind = "wood"
+	elif fill == WOOD_LIGHT:
+		kind = "wood_light"
 	elif fill == GOLD or fill == GOLD_DARK:
 		kind = "gold"
 	elif fill == GREEN:

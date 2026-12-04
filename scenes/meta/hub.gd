@@ -122,10 +122,10 @@ func _build_tab_bar() -> void:
 ## Every tab is a wood button; the selected one is lighter cream-wood, raised and bigger.
 func _style_tab(b: Button, on: bool) -> void:
 	var base_y := H - BAR_H + 8
-	var fill := Color("c99a62") if on else UiKit.WOOD
-	var border := UiKit.CREAM if on else UiKit.EDGE
-	for s in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(s, UiKit.box(fill, border, 3, 6))
+	var fill := UiKit.WOOD_LIGHT if on else UiKit.WOOD
+	for s in [&"normal", &"hover", &"pressed"]:
+		b.add_theme_stylebox_override(s, UiKit.plate(fill, s))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var l: Label = b.get_node("Label")
 	l.add_theme_font_size_override("font_size", 16 if on else 11)
 	l.add_theme_color_override("font_color", UiKit.TEXT if on else Color(UiKit.TEXT, 0.8))
@@ -208,8 +208,9 @@ func _side_button(id: String, icon_name: String, caption: String, at: Vector2, a
 	b.focus_mode = Control.FOCUS_NONE
 	b.position = at
 	b.size = Vector2(52, 48)
-	for s in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(s, UiKit.box(UiKit.WOOD if s != "pressed" else UiKit.WOOD_DARK, UiKit.EDGE, 3, 8))
+	for s in [&"normal", &"hover", &"pressed"]:
+		b.add_theme_stylebox_override(s, UiKit.plate(UiKit.WOOD, s))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var ic := UiKit.icon_pic(icon_name, 32)
 	ic.size = Vector2(32, 32)
 	ic.position = Vector2(10, 6)
