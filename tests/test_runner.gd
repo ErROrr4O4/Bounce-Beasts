@@ -576,7 +576,7 @@ func test_results_screen() -> bool:
 
 
 ## The meadow's painted floor covers the whole arena at 1:1, and the title screen shows the
-## logo, the starters (animated) and a Play button.
+## sign, its beasts and monsters (animated) and starts on a tap anywhere.
 func test_meadow_and_title() -> bool:
 	var cfg: RunConfig = load("res://data/run/run_config.tres")
 	var bg := cfg.biome.background
@@ -586,14 +586,36 @@ func test_meadow_and_title() -> bool:
 	await physics_frame
 	check(bg.get_width() >= run.arena.size.x and bg.get_height() >= run.arena.size.y, "floor art covers the arena 1:1 (%s vs %s)" % [bg.get_size(), run.arena.size])
 	run.free()
+	# Title (owner concept_13): backdrop, sign, beasts facing monsters, tap anywhere to start.
 	var boot: Node = load("res://scenes/boot/boot.tscn").instantiate()
 	root.add_child(boot)
 	await process_frame
-	check(boot._starters.size() == cfg.squad.size(), "the title screen shows every starter")
-	var f0: Texture2D = boot._starters[0].texture
+	var title: TitleData = boot.data
+	check(title.backdrop != null and title.plaque != null, "the title screen has its backdrop and sign art")
+	check(boot._beasts.size() == title.beasts.size() and boot._beasts.size() > 0, "every title beast is a real creature (%d of %d)" % [boot._beasts.size(), title.beasts.size()])
+	check(boot._monsters.size() == title.monsters.size() and boot._monsters.size() > 0, "the title shows its Gloom monsters")
+	check(boot.find_child("Play", true, false) == null, "no Play button: the whole screen is the start button")
+	var f0: Texture2D = boot._beasts[0].texture
 	await create_timer(0.4).timeout
-	check(boot._starters[0].texture != f0, "the starters idle-animate on the title screen")
-	check(boot.FLOOR_RECT.size == Vector2(344, 526), "title floor lines up with the run arena")
+	check(boot._beasts[0].texture != f0, "the beasts idle-animate on the title screen")
+	var plate: Control = boot.find_child("TapToStart", true, false)
+	var logo: Control = boot.find_child("Logo", true, false)
+	var screen := Rect2(Vector2.ZERO, Vector2(360, 640))
+	check(plate != null and screen.encloses(plate.get_global_rect()), "TAP TO START sits on screen")
+	check(logo != null and screen.grow(8).encloses(logo.get_global_rect()), "the sign sits on screen")
+	for r: TextureRect in boot._beasts + boot._monsters:
+		check(not r.get_global_rect().intersects(plate.get_global_rect()), "%s stands clear of TAP TO START" % r.name)
+		check(not r.get_global_rect().intersects(logo.get_global_rect().grow(-8)), "%s stands clear of the sign" % r.name)
+	# A tap on an empty bit of grass starts the game (once).
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = Vector2(180, 300)
+	boot._gui_input(tap)
+	check(boot.started, "a tap anywhere starts the game")
+	check(boot.find_child("Fade", true, false) != null, "starting fades out to the hub")
+	boot._gui_input(tap)
+	check(boot.find_children("Fade", "", true, false).size() == 1, "a second tap does not start twice")
 	boot.free()
 	return true
 
