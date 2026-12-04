@@ -1,7 +1,6 @@
 # Save system (Phase 3, step 1)
 
-Status: draft 2026-12-04, revised after a fresh-eyes review (8 gaps fixed); waiting for owner
-decisions (end of this doc). Skill: `save-systems`.
+Status: decided 2026-12-04 (fresh-eyes review: 8 gaps fixed; owner decisions at the end). Skill: `save-systems`.
 
 Everything in Phase 3 sits on this: owned beasts, levels, stars, forms, currencies, pity, energy,
 stage clears. Today only the home beast and stage clears survive a restart (`user://prefs.cfg`);
@@ -80,7 +79,8 @@ and cleared with its result, and a load that finds it still set refunds the ener
 Owns the three starters as the story gives them (Emberkit after W1-1, Dewdrop after W1-2,
 Sparkbug after W1-3; `progression.md` section 1), squad = owned starters, full energy, the free
 starting wallet from the economy draft (`data/economy/`). Until W1-1 is cleared the squad is
-Emberkit alone (or the three starters on loan; owner decision Q3).
+the three starters **on loan**: all three launch from W1-1, and each joins for good at its
+story stage (owner, Q3).
 
 Playtests keep "own everything": a **playtest switch** (`-- all` / `?all`, like `?event`) fills
 the collection in memory only and never writes it to the save.
@@ -110,7 +110,7 @@ dropped with shards refunded; clock-backwards energy; prefs.cfg import; playtest
 written; a grant is on disk before its animation starts.
 
 ## Later (not in this step)
-- **Cloud save** (owner decision Q1): Google Play Games Saved Games (Android) or our own server.
+- **Cloud save** (owner, Q1): Google Play Games Saved Games, added in Phase 5.
   Local first; the JSON is already the cloud payload.
 - **Paid purchases** need a receipt check and a server; out of scope until the shop is built.
 
@@ -118,12 +118,8 @@ written; a grant is on disk before its animation starts.
 `BannerData.duplicate_shards` is 5/10/25/60, `progression.md` says 5/10/20/40. One of them is
 stale; fixed with the shards step (the pacing simulation used the doc's numbers).
 
-## Decisions for the owner
-- **Q1 Cloud save.** Local only now, add Play Games Saved Games in Phase 5 (recommended), or
-  decide a server now?
-- **Q2 Playtesters' progress.** Keep their stage clears and home beast when the save arrives
-  (recommended), or start everyone fresh?
-- **Q3 First run.** A brand-new player's first stage: Emberkit alone (story says it is found at
-  W1-1) or the three starters on loan for W1-1 to W1-3 (recommended: 3 beasts teach the relay)?
-- **Q4 Clock changes.** Accept that moving the phone clock forward gives energy (recommended for
-  offline-first), or block it?
+## Owner decisions (2026-12-04)
+- **Q1 Cloud save:** local only now; Google Play Games Saved Games in Phase 5. No server yet.
+- **Q2 Playtesters' progress:** kept; the first launch imports `prefs.cfg`.
+- **Q3 First run:** the three starters on loan from W1-1; each joins for good at its story stage.
+- **Q4 Clock changes:** accepted; moving the clock forward gives energy, backwards never does.
