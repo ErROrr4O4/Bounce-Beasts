@@ -1,6 +1,6 @@
 # Limited banner showcase
 
-Status: proposal 2026-12-04, waiting for the owner's go. Skills: `gacha-economy` (honest odds, no
+Status: owner said go 2026-12-04; fresh-eyes review (8 gaps) answered in "Decisions after review" below, which wins over the text above it. Skills: `gacha-economy` (honest odds, no
 fake urgency), `mobile-meta-ui`, `game-feel`.
 
 The limited banner plays a short hype loop of its beast inside the banner frame: its ability, then
@@ -65,3 +65,35 @@ with the app.
 
 Evolve flash, light rays and sparks are drawn in code or with pixelfx (`data/fx/`), no extra
 generations.
+
+## Decisions after review (2026-12-04)
+1. **One clock, UTC.** `GameData.today()` returns the UTC date (as `save.md` already says). An
+   event ends at `end_date + 1 day, 00:00 UTC` (`EventData.end_unix()`), so its last day is
+   whole everywhere. The card says "Last day 4 Jan (ends 5 Jan, 00:00 UTC)".
+2. **Preview.** While an event is shown only because of `events_always_on` / `-- event` (today is
+   outside its dates), the chip says "PREVIEW" with the dates ("15 Dec - 4 Jan"), never a
+   countdown. Running: "Ends in 11d 04h"; under 24 h "Ends in 5h 12m" in red.
+3. **Effects.** The showcase is a re-enactment drawn by `scenes/meta/banner_showcase.gd`
+   (`BannerShowcase`) with the run's own look: `CreatureBall.BULB_COLORS` and the same wire and
+   bulb drawing, gold zap rings like `run.gd` `_string_flash`, the creature's pose strips and the
+   Gloom monsters' sprites. No damage numbers (they depend on level and upgrades) and no sound
+   (the Summon tab is silent).
+4. **Only what exists.** The Form 2 twist beat is dropped until the twist is built. An evolve
+   beat whose form has no art (`has_form_art`) is skipped and its pip stays dark; a creature with
+   only Form 1 shows intro, ability and pose.
+5. **Size.** Limited banner block: frame 336x260, showcase area 320x244 inside it (the backdrop
+   is cropped to that), buttons below. A Control with `clip_contents`, drawn in `_draw` with
+   `draw_set_transform` for zoom and pan; no SubViewport, no Camera2D.
+6. **Reduce flashing** is a new saved setting (`settings.reduce_flashing`, default off, a
+   Settings toggle). On: white flashes become a soft gold tint. The showcase flashes only on the
+   zap and on each evolution (at most 3 in any second, a test counts them); hits make sparks,
+   not flashes. The run and the summon reveal adopt it later.
+7. **Stops when unseen.** It advances and redraws only while visible in the tree, on screen
+   inside the Summon scroll, with nothing pushed on the hub stack and the app focused
+   (`NOTIFICATION_APPLICATION_FOCUS_OUT/IN`). It redraws at most 30 times a second.
+8. **Data.** `systems/showcase_data.gd` (`ShowcaseData`): `backdrop`, `monsters:
+   Array[MonsterData]`, `monster_spots: PackedVector2Array` (0-1 of the area), `beats:
+   Array[ShowcaseBeat]`, `fade_time`, `flash_time`, `hit_stop`, `shake`, `max_fps`.
+   `systems/showcase_beat.gd` (`ShowcaseBeat`): `kind` (intro / ability / evolve / pose), `form`,
+   `duration`, `zoom_from`, `zoom_to`, `focus` (0-1 of the area), `pose`, `caption`.
+   `BannerData.showcase: ShowcaseData` (null: the plain banner). All timings live there.

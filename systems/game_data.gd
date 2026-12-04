@@ -44,9 +44,15 @@ var event_preview := false
 var show_fps := false
 
 
-## Today as "YYYY-MM-DD" (local time).
+## Today as "YYYY-MM-DD" in UTC: the one clock for everything saved and every event
+## (docs/design/save.md "Time and energy").
 func today() -> String:
-	return Time.get_date_string_from_system()
+	return Time.get_date_string_from_system(true)
+
+
+## True while an event is shown only as a preview (events_always_on / "-- event") outside its dates.
+func event_is_preview(ev: EventData) -> bool:
+	return ev != null and not ev.is_running(today())
 
 
 ## The limited event running today, or null. With event_preview, the first event.
@@ -66,6 +72,14 @@ var sound_on := true:
 	set(v):
 		sound_on = v
 		AudioServer.set_bus_mute(0, not v)
+		save_now()
+
+
+## Reduce flashing (saved): white flashes become a soft tint (WCAG 2.3.1). Used by the banner
+## showcase; the run and the summon reveal adopt it later.
+var reduce_flashing := false:
+	set(v):
+		reduce_flashing = v
 		save_now()
 
 
@@ -136,7 +150,7 @@ func capture() -> Dictionary:
 		"energy": energy,
 		"stages": {"cleared": done},
 		"home": {"favorite": String(favorite), "favorite_form": favorite_form, "hub_tab": String(hub_tab)},
-		"settings": {"sound": sound_on},
+		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing},
 		"stats": stats,
 	}
 
@@ -173,6 +187,7 @@ func apply(d: Dictionary) -> void:
 	favorite = StringName(home.get("favorite", ""))
 	favorite_form = clampi(int(home.get("favorite_form", 1)), 1, 3)
 	sound_on = bool((d.get("settings", {}) as Dictionary).get("sound", true))
+	reduce_flashing = bool((d.get("settings", {}) as Dictionary).get("reduce_flashing", false))
 	_refresh_owned()
 	var sq: Array[StringName] = []
 	for id: String in d.get("squad", []):

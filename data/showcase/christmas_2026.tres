@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="ShowcaseData" format=3]
+
+[ext_resource type="Script" path="res://systems/showcase_data.gd" id="1_sd"]
+[ext_resource type="Script" path="res://systems/showcase_beat.gd" id="2_sb"]
+[ext_resource type="Texture2D" path="res://assets/banners/twinkle_night_stage.png" id="3_bg"]
+[ext_resource type="Resource" path="res://data/monsters/gloomlet.tres" id="m1"]
+[ext_resource type="Resource" path="res://data/monsters/murkbat.tres" id="m2"]
+[ext_resource type="Resource" path="res://data/monsters/shadebeetle.tres" id="m3"]
+
+[sub_resource type="Resource" id="b_intro"]
+script = ExtResource("2_sb")
+kind = "intro"
+form = 1
+duration = 1.6
+zoom_from = 1.3
+zoom_to = 1.0
+focus = Vector2(0.36, 0.8)
+pose = &"idle"
+caption = ""
+
+[sub_resource type="Resource" id="b_ability"]
+script = ExtResource("2_sb")
+kind = "ability"
+form = 1
+duration = 3.2
+zoom_from = 1.0
+zoom_to = 1.0
+focus = Vector2(0.5, 0.55)
+pose = &"ready"
+caption = "STRING OF LIGHTS"
+
+[sub_resource type="Resource" id="b_evo2"]
+script = ExtResource("2_sb")
+kind = "evolve"
+form = 2
+duration = 2.8
+zoom_from = 1.0
+zoom_to = 2.0
+focus = Vector2(0.36, 0.8)
+pose = &"cheer"
+caption = "EVOLVES!"
+
+[sub_resource type="Resource" id="b_evo3"]
+script = ExtResource("2_sb")
+kind = "evolve"
+form = 3
+duration = 3.4
+zoom_from = 2.0
+zoom_to = 1.0
+focus = Vector2(0.36, 0.8)
+pose = &"cheer"
+caption = "FINAL FORM"
+
+[sub_resource type="Resource" id="b_pose"]
+script = ExtResource("2_sb")
+kind = "pose"
+form = 3
+duration = 2.4
+zoom_from = 1.5
+zoom_to = 1.3
+focus = Vector2(0.36, 0.82)
+pose = &"cheer"
+caption = ""
+
+[resource]
+script = ExtResource("1_sd")
+backdrop = ExtResource("3_bg")
+monsters = Array[Resource]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3")])
+monster_spots = PackedVector2Array(0.58, 0.62, 0.75, 0.46, 0.88, 0.7)
+home = Vector2(0.36, 0.93)
+beats = Array[Resource]([SubResource("b_intro"), SubResource("b_ability"), SubResource("b_evo2"), SubResource("b_evo3"), SubResource("b_pose")])
+creature_scale = 2
+monster_scale = 1
+fade_time = 0.35
+flash_time = 0.18
+hit_stop = 0.06
+shake = 4.0
+fly_share = 0.7
+ray_count = 12
+max_fps = 30.0

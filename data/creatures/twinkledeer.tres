@@ -11,6 +11,100 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_anim_hit.png" id="anim_f1_hit"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_anim_cheer.png" id="anim_f1_cheer"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_anim_ability.png" id="anim_f1_ability"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form2.png" id="spr_f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form2_ready.png" id="rdy_f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form2_anim_idle.png" id="anim_f2_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form2_anim_ready.png" id="anim_f2_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form2_anim_hit.png" id="anim_f2_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form2_anim_cheer.png" id="anim_f2_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form2_anim_ability.png" id="anim_f2_ability"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form3.png" id="spr_f3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form3_ready.png" id="rdy_f3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form3_anim_idle.png" id="anim_f3_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form3_anim_ready.png" id="anim_f3_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form3_anim_hit.png" id="anim_f3_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form3_anim_cheer.png" id="anim_f3_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer_form3_anim_ability.png" id="anim_f3_ability"]
+
+[sub_resource type="Resource" id="Pose_f3_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("anim_f3_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f3_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("anim_f3_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f3_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("anim_f3_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f3_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("anim_f3_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f3_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("anim_f3_ability")
+frames = 9
+fps = 12.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f2_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("anim_f2_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f2_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("anim_f2_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f2_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("anim_f2_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f2_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("anim_f2_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f2_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("anim_f2_ability")
+frames = 9
+fps = 12.0
+loop = false
 
 [sub_resource type="Resource" id="Pose_f1_idle"]
 script = ExtResource("4_pa")
@@ -55,18 +149,24 @@ loop = false
 [sub_resource type="Resource" id="Form_2"]
 script = ExtResource("6_cf")
 display_name = "Tinselbuck"
-description = "Form 2 (art and twist come with evolution in Phase 3)."
+description = "Its antlers carry a whole string of lights now. (Its twist comes with evolution in Phase 3.)"
 damage_bonus = 1
 radius_scale = 1.1
 ability_tier = 2
+sprite = ExtResource("spr_f2")
+ready_sprite = ExtResource("rdy_f2")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_f2_idle"), SubResource("Pose_f2_ready"), SubResource("Pose_f2_hit"), SubResource("Pose_f2_cheer"), SubResource("Pose_f2_ability")])
 
 [sub_resource type="Resource" id="Form_3"]
 script = ExtResource("6_cf")
 display_name = "Yulestag"
-description = "Form 3 (art and relay link come with evolution in Phase 3)."
+description = "A grown stag crowned in fairy lights. (Its relay link comes with evolution in Phase 3.)"
 damage_bonus = 2
 radius_scale = 1.2
 ability_tier = 3
+sprite = ExtResource("spr_f3")
+ready_sprite = ExtResource("rdy_f3")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_f3_idle"), SubResource("Pose_f3_ready"), SubResource("Pose_f3_hit"), SubResource("Pose_f3_cheer"), SubResource("Pose_f3_ability")])
 
 [resource]
 script = ExtResource("1_cd")

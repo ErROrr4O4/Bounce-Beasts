@@ -1,11 +1,18 @@
 [gd_resource type="Resource" script_class="BannerData" format=3]
 
 [ext_resource type="Script" path="res://systems/banner_data.gd" id="1_bd"]
+[ext_resource type="Texture2D" path="res://assets/banners/twinkle_night_name.png" id="2_name"]
+[ext_resource type="Texture2D" path="res://assets/ui/summon/plate_ice.png" id="3_p1"]
+[ext_resource type="Texture2D" path="res://assets/ui/summon/plate_festive.png" id="4_p10"]
+[ext_resource type="Resource" path="res://data/showcase/christmas_2026.tres" id="5_show"]
 
 [resource]
 script = ExtResource("1_bd")
 id = &"christmas_2026"
 display_name = "Twinkle Night"
+name_art = ExtResource("2_name")
+button_art = Array[Texture2D]([ExtResource("3_p1"), ExtResource("4_p10")])
+showcase = ExtResource("5_show")
 base_rates = PackedFloat32Array(0.58, 0.3, 0.1, 0.02)
 soft_pity_start = 50
 soft_pity_step = 0.06

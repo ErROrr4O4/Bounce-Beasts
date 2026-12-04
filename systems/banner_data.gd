@@ -8,6 +8,8 @@ extends Resource
 @export var art: Texture2D
 ## The banner's name as painted art (a sign); none: the name is typed in the title font.
 @export var name_art: Texture2D
+## Limited banners: the looping showcase of the beast's ability and forms (null: a still banner).
+@export var showcase: ShowcaseData
 ## Painted plates for the 1x and multi summon buttons; none: the red and gold UI plates.
 @export var button_art: Array[Texture2D] = []
 ## Base odds per rarity, indexed by CreatureData.Rarity. Must sum to 1.0.

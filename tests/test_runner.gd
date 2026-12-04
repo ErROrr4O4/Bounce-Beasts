@@ -4,7 +4,7 @@
 extends SceneTree
 
 const TESTS := [
-	"test_save_system", "test_summon", "test_flight_look",
+	"test_save_system", "test_summon", "test_banner_showcase", "test_flight_look",
 	"test_danger_zone",
 	"test_hub_tabs_and_back",
 	"test_prebattle_and_world",
@@ -1861,3 +1861,86 @@ func test_summon() -> bool:
 	gd.save_now()
 	return true
 
+## Limited banner showcase (docs/design/banner_showcase.md): honest timer, only existing forms,
+## at most 3 flashes a second, stops when unseen, Reduce flashing saved.
+func test_banner_showcase() -> bool:
+	var gd := root.get_node("GameData")
+	var ev: EventData = gd.events.values()[0]
+	check(gd.today() == Time.get_date_string_from_system(true), "one clock: today is the UTC date")
+	var end := ev.end_unix()
+	check(Time.get_datetime_string_from_unix_time(end).begins_with("2027-01-05T00:00"), "the event ends the day after its last day, 00:00 UTC")
+	check(ev.timer_text(end - 11 * 86400 - 4 * 3600, false) == ["Ends in 11d 04h", false], "timer: days and hours")
+	check(ev.timer_text(end - 5 * 3600 - 12 * 60, false) == ["Ends in 5h 12m", true], "timer: under a day it is urgent")
+	check(ev.timer_text(end + 10, false)[0] == "Ended", "timer: ended")
+	check(ev.timer_text(0, true)[0] == "PREVIEW  15 Dec - 4 Jan", "outside its dates the chip says PREVIEW, never a countdown")
+	var banner: BannerData = ev.banner
+	var deer: CreatureData = gd.creatures[ev.creature]
+	check(banner.showcase != null and deer.has_form_art(2) and deer.has_form_art(3), "Twinkle Night has its showcase and all three forms")
+	var sc := BannerShowcase.make(banner.showcase, deer, Vector2(320, 244))
+	root.add_child(sc)
+	check(sc.beats.size() == banner.showcase.beats.size(), "every beat plays when every form has art")
+	var seen := {}
+	var dt := 1.0 / 60.0
+	var steps := int(sc.loop_len / dt) + 30
+	var wrapped := false
+	var all_flashes: Array[float] = []
+	var clock := 0.0
+	var known := 0
+	for i in steps:
+		var before := sc.t
+		sc.step(dt)
+		clock += dt
+		if sc.flashes.size() > known:
+			for k in range(known, sc.flashes.size()):
+				all_flashes.append(clock)
+		known = sc.flashes.size()
+		if sc.t < before:
+			wrapped = true
+			known = 0
+		seen[sc.form_at(sc.t)] = true
+	check(seen.has(1) and seen.has(2) and seen.has(3), "the loop shows forms 1, 2 and 3")
+	check(wrapped, "and starts again")
+	var worst := 0
+	for f in all_flashes:
+		worst = maxi(worst, all_flashes.filter(func(g: float) -> bool: return g >= f and g < f + 1.0).size())
+	check(all_flashes.size() >= 3 and worst <= 3, "at most 3 flashes in any second (%d flashes, worst %d)" % [all_flashes.size(), worst])
+	sc.t = 5.0
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	sc._gui_input(tap)
+	check(sc.t == 0.0, "a tap replays from the start")
+	sc.jump_to_form(3)
+	check(sc.form_at(sc.t + 2.0) == 3, "a pip jumps to its form")
+	sc.uncovered = func() -> bool: return false
+	check(not sc.active(), "covered by a pushed screen: it stops")
+	sc.free()
+	# A beast with only Form 1 art: the evolve beats are skipped and pips 2-3 stay dark.
+	var plain := deer.duplicate() as CreatureData
+	plain.evolutions = []
+	var sc2 := BannerShowcase.make(banner.showcase, plain, Vector2(320, 244))
+	check(sc2.beats.all(func(b: ShowcaseBeat) -> bool: return b.kind != "evolve"), "no Form 2/3 art: no evolution is shown")
+	check((sc2.find_child("Pip2", true, false) as Button).disabled, "and its pips stay dark")
+	sc2.free()
+	# On the Summon tab.
+	var was_preview: bool = gd.event_preview
+	gd.event_preview = true
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	var page: Control = hub.pages[&"summon"]
+	var block: Control = page.find_child("Banner_%s" % banner.id, true, false)
+	check(block != null and block.find_child("Showcase", true, false) is BannerShowcase, "the limited banner plays its showcase")
+	var timer: Label = block.find_child("Timer", true, false) if block else null
+	var expect: String = ev.timer_text(int(Time.get_unix_time_from_system()), gd.event_is_preview(ev))[0]
+	check(timer != null and timer.text == expect, "with its timer (%s)" % expect)
+	check(block != null and block.find_child("LimitedBadge", true, false) != null and block.find_child("BannerName", true, false) != null, "its painted name and LIMITED badge")
+	hub.open_settings()
+	var flash: Button = hub.stack[0].find_child("Flashing", true, false)
+	var was_flash: bool = gd.reduce_flashing
+	flash.pressed.emit()
+	check(gd.reduce_flashing != was_flash and gd.capture()["settings"]["reduce_flashing"] == gd.reduce_flashing, "Reduce flashing is a saved setting")
+	gd.reduce_flashing = was_flash
+	hub.free()
+	gd.event_preview = was_preview
+	return true

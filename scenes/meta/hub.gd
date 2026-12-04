@@ -758,45 +758,42 @@ func _summon_page() -> Control:
 ## and odds. Returns the function that refreshes its pity line.
 func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Callable:
 	var w := W - 24
-	# The picture inside a painted 9-slice frame, the summon buttons on their plates below it.
+	var ev: EventData = event if event and event.banner == banner else null
+	var show: ShowcaseData = banner.showcase
+	var fc: CreatureData = GameData.creatures.get(banner.featured[0]) if not banner.featured.is_empty() else null
+	var frame_h := 260.0 if show and fc else 196.0
+	# The picture (or the showcase) inside a painted 9-slice frame, the summon buttons on their
+	# plates below it.
 	var block := Control.new()
 	block.name = "Banner_%s" % banner.id
-	block.custom_minimum_size = Vector2(w, 252)
+	block.custom_minimum_size = Vector2(w, frame_h + 56)
 	list.add_child(block)
 	var frame := Control.new()
 	frame.name = "Frame"
-	frame.size = Vector2(w, 196)
+	frame.size = Vector2(w, frame_h)
 	frame.clip_contents = true
 	block.add_child(frame)
-	var sky: Control
-	if banner.art:
-		sky = UiKit.pic(banner.art, 1)
-		sky.name = "BannerArt"
-		(sky as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if show and fc:
+		var sc := BannerShowcase.make(show, fc, frame.size - Vector2(16, 16))
+		sc.position = Vector2(8, 8)
+		sc.uncovered = func() -> bool: return stack.is_empty()
+		frame.add_child(sc)
 	else:
-		sky = ColorRect.new()
-		(sky as ColorRect).color = Color("3d5f9a") if limited else Color("6f9a4a")
-	sky.position = Vector2(8, 8)
-	sky.size = frame.size - Vector2(16, 16)
-	sky.custom_minimum_size = Vector2.ZERO
-	sky.clip_contents = true
-	frame.add_child(sky)
-	if banner.name_art:
-		var sign := UiKit.pic(banner.name_art, 1)
-		sign.name = "BannerName"
-		sign.position = Vector2(14, 12)
-		sign.size = banner.name_art.get_size()
-		frame.add_child(sign)
-	else:
-		var title := UiKit.title(banner.display_name.to_upper(), 33)
-		title.position = Vector2(14, 18)
-		title.size = Vector2(170, 80)
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		frame.add_child(title)
-	if not banner.featured.is_empty():
-		var c: CreatureData = GameData.creatures.get(banner.featured[0])
-		if c:
-			var art := c.art(1)
+		var sky: Control
+		if banner.art:
+			sky = UiKit.pic(banner.art, 1)
+			sky.name = "BannerArt"
+			(sky as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		else:
+			sky = ColorRect.new()
+			(sky as ColorRect).color = Color("3d5f9a") if limited else Color("6f9a4a")
+		sky.position = Vector2(8, 8)
+		sky.size = frame.size - Vector2(16, 16)
+		sky.custom_minimum_size = Vector2.ZERO
+		sky.clip_contents = true
+		frame.add_child(sky)
+		if fc:
+			var art := fc.art(1)
 			var pic := UiKit.pic(art.icon(), 3)
 			pic.size = Vector2(144, 144)
 			pic.position = Vector2(w - 160, 30)
@@ -811,6 +808,55 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 	border.size = frame.size
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(border)
+	var top := 12.0
+	if banner.name_art:
+		var sign := UiKit.pic(banner.name_art, 1)
+		sign.name = "BannerName"
+		sign.position = Vector2(12, top)
+		sign.size = banner.name_art.get_size()
+		frame.add_child(sign)
+		top += banner.name_art.get_height()
+	else:
+		var title := UiKit.title(banner.display_name.to_upper(), 33)
+		title.position = Vector2(14, 18)
+		title.size = Vector2(170, 80)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		frame.add_child(title)
+		top = 98.0
+	if limited:
+		var badge := PanelContainer.new()
+		badge.name = "LimitedBadge"
+		badge.add_theme_stylebox_override("panel", UiKit.box(Color("7a3c8c", 0.92), UiKit.OUTLINE, 2, 6))
+		badge.position = Vector2(16, top + 2)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(UiKit.label("LIMITED %s" % UiKit.RARITY_NAMES[UiKit.RARITY_NAMES.size() - 1].to_upper(), 11))
+		frame.add_child(badge)
+	var timer_l: Label
+	if ev:
+		var chip := PanelContainer.new()
+		chip.name = "TimerChip"
+		chip.add_theme_stylebox_override("panel", UiKit.panel(&"well"))
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		timer_l = UiKit.label("", 16)
+		timer_l.name = "Timer"
+		chip.add_child(timer_l)
+		frame.add_child(chip)
+		chip.position = Vector2(w - 12 - 150, 12)
+		chip.size = Vector2(150, 30)
+		timer_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		timer_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var tick := func() -> void:
+			var preview := GameData.event_is_preview(ev)
+			var tt: Array = ev.timer_text(int(Time.get_unix_time_from_system()), preview)
+			timer_l.text = tt[0]
+			timer_l.add_theme_font_size_override("font_size", 11 if preview else 16)
+			timer_l.add_theme_color_override("font_color", Color("ff6a5a") if tt[1] else UiKit.TEXT)
+		tick.call()
+		var clock := Timer.new()
+		clock.wait_time = 1.0
+		clock.autostart = true
+		clock.timeout.connect(tick)
+		frame.add_child(clock)
 	UiKit.trim(frame)
 	for i in 2:
 		var n := 1 if i == 0 else banner.multi_count
@@ -821,7 +867,7 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 		else:
 			b = UiKit.button("%dx SUMMON" % n, 50, [UiKit.RED, UiKit.GOLD_DARK][i], 16)
 		b.name = "Summon%d" % n
-		b.position = Vector2(2 + i * (w / 2.0 + 2), 200)
+		b.position = Vector2(2 + i * (w / 2.0 + 2), frame_h + 4)
 		b.size = Vector2(w / 2.0 - 4, 50)
 		b.pressed.connect(summon.bind(banner, n))
 		block.add_child(b)
@@ -839,10 +885,19 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 	pity_l.custom_minimum_size = Vector2(w - 40, 0)
 	pity_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(pity_l)
-	for line in [odds.strip_edges(),
+	var featured_line := "Every beast you already have gives shards for its stars."
+	if fc and banner.featured_chance >= 1.0:
+		featured_line = "Every Legendary here is %s." % fc.display_name
+	elif fc:
+		featured_line = "Featured: %d%% of Legendaries; miss once and the next is featured." % roundi(banner.featured_chance * 100.0)
+	var lines := [odds.strip_edges(),
 			"With pity, Legendaries come at %.2f%% overall. Chance rises from pull %d; certain by pull %d. Pity carries over to the next %s banner." % [
 				Gacha.effective_top_rate(banner) * 100.0, banner.soft_pity_start, banner.hard_pity, banner.pity_group],
-			"Featured: %d%% of Legendaries; miss once and the next is featured." % roundi(banner.featured_chance * 100.0) if not banner.featured.is_empty() else "Every beast you already have gives shards for its stars."]:
+			featured_line]
+	if ev:
+		var after := Time.get_date_string_from_unix_time(ev.end_unix())
+		lines.append("Last day %s (ends %s, 00:00 UTC)." % [EventData.short_date(ev.end_date), EventData.short_date(after)])
+	for line in lines:
 		var l := UiKit.label(line, 11, UiKit.INK, 0)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(w - 40, 0)
@@ -1171,6 +1226,14 @@ func open_settings() -> void:
 		GameData.sound_on = not GameData.sound_on
 		label_it.call())
 	box.add_child(sound)
+	var flash := UiKit.button("", 48)
+	flash.name = "Flashing"
+	var flash_label := func() -> void: flash.text = "Flashing: %s" % ("REDUCED" if GameData.reduce_flashing else "FULL")
+	flash_label.call()
+	flash.pressed.connect(func() -> void:
+		GameData.reduce_flashing = not GameData.reduce_flashing
+		flash_label.call())
+	box.add_child(flash)
 	if GameData.testing_tools_shown():
 		var t := UiKit.label("Testing (until launch)", 11)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

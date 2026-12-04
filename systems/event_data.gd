@@ -33,6 +33,35 @@ func is_running(today: String) -> bool:
 	return today >= start_date and today <= end_date
 
 
+## The event's first moment and its end (the day after end_date, 00:00 UTC), unix seconds.
+func start_unix() -> int:
+	return int(Time.get_unix_time_from_datetime_string(start_date))
+
+
+func end_unix() -> int:
+	return int(Time.get_unix_time_from_datetime_string(end_date)) + 86400
+
+
+## The banner timer: "Ends in 11d 04h", "Ends in 5h 12m" (urgent, under a day), "Ended", or
+## "PREVIEW 15 Dec - 4 Jan" when it is shown outside its dates. Returns [text, urgent].
+func timer_text(now: int, preview: bool) -> Array:
+	if preview:
+		return ["PREVIEW  %s - %s" % [short_date(start_date), short_date(end_date)], false]
+	var left := end_unix() - now
+	if left <= 0:
+		return ["Ended", false]
+	if left < 86400:
+		return ["Ends in %dh %02dm" % [left / 3600, (left % 3600) / 60], true]
+	return ["Ends in %dd %02dh" % [left / 86400, (left % 86400) / 3600], false]
+
+
+## "2027-01-04" -> "4 Jan".
+static func short_date(date: String) -> String:
+	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	var p := date.split("-")
+	return "%d %s" % [int(p[2]), months[int(p[1]) - 1]] if p.size() == 3 else date
+
+
 ## Days the event runs, start and end included.
 func length_days() -> int:
 	var a := Time.get_unix_time_from_datetime_string(start_date)
