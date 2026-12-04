@@ -6,7 +6,7 @@
 script = ExtResource("1_ud")
 id = &"big_bubbles"
 display_name = "Big Bubbles"
-description = "{creature}'s bubbles pop 24 px wider."
+description = "{creature}'s bubbles pop {pct} wider."
 modifier = &"budhop.pop_radius"
 amount = 24.0
 creature = &"budhop"

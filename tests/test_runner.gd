@@ -4,6 +4,7 @@
 extends SceneTree
 
 const TESTS := [
+	"test_flight_look",
 	"test_danger_zone",
 	"test_hub_tabs_and_back",
 	"test_prebattle_and_world",
@@ -660,6 +661,16 @@ func test_meadow_and_title() -> bool:
 ## The project theme and pixel font are in use everywhere, including text drawn in code, and
 ## the frame counter never shows in recorded clips.
 func test_ui_skin() -> bool:
+	# Upgrade cards speak in percentages, never pixels (owner 2026-12-04).
+	var gd0: Node = root.get_node("GameData")
+	for f in DirAccess.get_files_at("res://data/upgrades"):
+		if f.ends_with(".tres"):
+			var up: UpgradeData = load("res://data/upgrades/" + f)
+			var cd: CreatureData = gd0.creatures.get(up.creature)
+			var txt := up.card_text("X", up.base_value(cd))
+			check(not txt.contains(" px") and not txt.contains("{"), "%s's card shows no raw pixels or placeholders: %s" % [up.id, txt])
+	var bb: UpgradeData = load("res://data/upgrades/big_bubbles.tres")
+	check(bb.card_text("Budhop", bb.base_value(gd0.creatures[&"budhop"])) == "Budhop's bubbles pop 50% wider.", "a size upgrade shows its share of the base")
 	var theme_path: String = ProjectSettings.get_setting("gui/theme/custom", "")
 	var theme: Theme = load(theme_path) if theme_path != "" else null
 	check(theme != null and theme.default_font != null, "the project theme sets the pixel font")
@@ -702,6 +713,39 @@ func test_ui_skin() -> bool:
 
 ## The danger zone (owner 2026-12-04): every world draws its barricade art on the defence line,
 ## the red glow rises as monsters close in, and a monster breaking through flashes it.
+## Flying beasts look bigger with a rarity trail (looks only: the hit circle stays the same), a
+## combo milestone shouts, and a boss KO flashes and slows time.
+func test_flight_look() -> bool:
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 3
+	root.add_child(run)
+	await physics_frame
+	var f: FeelConfig = run.cfg.feel
+	check(f.flight_art_scale > 1.0, "beasts are drawn bigger in flight")
+	var c: CreatureData = run.state.squad[0]
+	var b: CreatureBall = run._spawn_ball(c, run.launcher, Vector2.UP, 1.0, false)
+	var shape := (b.get_child(0) as CollisionShape2D).shape as CircleShape2D if b.get_child(0) is CollisionShape2D else null
+	for ch in b.get_children():
+		if ch is CollisionShape2D:
+			shape = (ch as CollisionShape2D).shape
+	check(shape != null and is_equal_approx(shape.radius, run.cfg.creature_radius * c.form_radius_scale(run.state.form_of(c))), "the hit circle is unchanged by the bigger look")
+	for i in 4:
+		b._process(0.016)
+	check(b._trail.size() >= 2, "it leaves a trail")
+	var gd: Node = root.get_node("GameData")
+	check(b.rarity_color() == (Color("fff4e0") if c.rarity == 0 else UiKit.RARITY_COLORS[c.rarity]), "the trail is in its rarity colour")
+	b.free()
+	var tiers: PackedInt32Array = run.cfg.combo_tiers
+	run._show_combo(tiers[f.combo_shout_tier])
+	check(run._hud.find_child("Shout", true, false) != null, "a big combo milestone shouts in the arena")
+	run._boss_ko()
+	check(run._hud.find_child("KoFlash", true, false) != null and Engine.time_scale < 1.0, "a boss KO flashes and slows time")
+	await create_timer(f.boss_ko_slowmo + 0.1, true, false, true).timeout
+	check(is_equal_approx(Engine.time_scale, 1.0), "time comes back to normal after the KO")
+	run.free()
+	return true
+
+
 func test_danger_zone() -> bool:
 	for path in ["res://data/biomes/meadow.tres", "res://data/biomes/mushroom.tres"]:
 		check((load(path) as BiomeData).danger_art != null, "%s has barricade art" % path.get_file())

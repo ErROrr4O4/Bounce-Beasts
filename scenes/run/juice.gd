@@ -34,6 +34,18 @@ func hit_stop(duration: float) -> void:
 		Engine.time_scale = 1.0
 
 
+## Slow motion for a big moment (boss KO): like hit_stop but at a chosen time scale.
+func slow_mo(duration: float, scale: float) -> void:
+	if duration <= 0.0 or not is_inside_tree():
+		return
+	_stop_id += 1
+	var my_id := _stop_id
+	Engine.time_scale = scale
+	await get_tree().create_timer(duration, true, false, true).timeout
+	if my_id == _stop_id:
+		Engine.time_scale = 1.0
+
+
 func is_stopped() -> bool:
 	return Engine.time_scale < 1.0
 

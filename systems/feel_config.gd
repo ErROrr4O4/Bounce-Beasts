@@ -38,6 +38,27 @@ extends Resource
 @export var aim_tremble: float = 0.04
 @export var aim_tremble_speed: float = 30.0
 
+@export_group("Flight look")
+## Beasts are drawn this much bigger while they fly (their hit circle stays the same, so this is
+## looks only and never changes balance).
+@export var flight_art_scale: float = 1.5
+## A trail behind every flying beast in its rarity colour: points kept, width (px) and alpha.
+@export var trail_points: int = 10
+@export var trail_width: float = 7.0
+@export var trail_alpha: float = 0.55
+## A soft glow behind Rare and better beasts while they fly (alpha per rarity step).
+@export var rarity_glow_alpha: float = 0.16
+
+@export_group("Big moments")
+## From this combo badge tier on (0 = 4 bounces, 1 = 8, 2 = 14, 3 = 20 with RunConfig's
+## combo_tiers) a big "xN COMBO!" shout pops in the middle of the arena when the tier is reached.
+@export var combo_shout_tier: int = 2
+@export var combo_shout_time: float = 0.9
+## Boss KO: a white flash and slow motion.
+@export var boss_ko_flash: float = 0.7
+@export var boss_ko_slowmo: float = 0.9
+@export var boss_ko_time_scale: float = 0.3
+
 @export_group("Alive (idle animation)")
 ## Breathing: vertical scale +- this at this speed (squad slots, launcher, monsters).
 @export var breathe: float = 0.05

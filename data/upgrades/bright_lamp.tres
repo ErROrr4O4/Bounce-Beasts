@@ -6,7 +6,7 @@
 script = ExtResource("1_ud")
 id = &"bright_lamp"
 display_name = "Bright Lamp"
-description = "{creature}'s flash reaches 16 px further."
+description = "{creature}'s flash reaches {pct} further."
 modifier = &"hootlet.radius"
 amount = 16.0
 creature = &"hootlet"

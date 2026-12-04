@@ -269,8 +269,10 @@ func _on_monster_died(m: Enemy) -> void:
 		FxSprite.spawn(_fx, look.death_fx, m.position + Vector2(0, m.radius * 0.9))
 	juice.add_trauma(f.boss_kill_trauma if m.is_boss else f.kill_trauma)
 	sfx.play(&"boss_kill" if m.is_boss else &"kill")
-	if not juice.is_stopped() and not quiet:
-		juice.hit_stop(f.boss_kill_stop if m.is_boss else f.kill_stop)
+	if m.is_boss and not quiet:
+		_boss_ko()
+	elif not juice.is_stopped() and not quiet:
+		juice.hit_stop(f.kill_stop)
 	if m.burn_left > 0.0:  # is_burning() is false once dead
 		_spread_fire(m)
 	if look and look.split and phase == Phase.PLAYING:
@@ -901,7 +903,7 @@ func _upgrade_card(u: UpgradeData) -> Button:
 	var title := _ink(_label(Vector2(74, 18), 16, b), UiKit.INK)
 	title.text = u.display_name
 	var info := _ink(_label(Vector2(74, 38), 11, b), UiKit.INK.lightened(0.15))
-	info.text = u.card_text(cname)
+	info.text = u.card_text(cname, u.base_value(state.squad[slot]) if slot >= 0 else 0.0)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.size = Vector2(view.x - 60 - 82, 30)
 	return b
@@ -1219,6 +1221,45 @@ func _refresh_slots() -> void:
 
 func _show_combo(combo: int) -> void:
 	_combo.show_combo(combo, run_time)
+	var f := cfg.feel
+	# Shout exactly on a milestone count (14, 20, ...), never again mid-streak.
+	var at := cfg.combo_tiers.find(combo)
+	if not quiet and at >= f.combo_shout_tier:
+		_shout("x%d COMBO!" % combo, f.combo_shout_time)
+
+
+## A big gold word that pops in the middle of the arena and fades (combo milestones, boss KO).
+func _shout(text: String, time: float) -> void:
+	var l := UiKit.label(text, 44, UiKit.GOLD, 10)
+	l.name = "Shout"
+	l.add_theme_color_override("font_outline_color", UiKit.OUTLINE)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(view.x, 60)
+	l.position = Vector2(0, arena.get_center().y - 60)
+	l.pivot_offset = l.size / 2.0
+	l.scale = Vector2(0.3, 0.3)
+	_hud.add_child(l)
+	var tw := l.create_tween().set_ignore_time_scale(true)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(time * 0.6)
+	tw.tween_property(l, "modulate:a", 0.0, time * 0.4)
+	tw.tween_callback(l.queue_free)
+
+
+## Boss down: a white flash, slow motion and a KO! shout.
+func _boss_ko() -> void:
+	var f := cfg.feel
+	juice.slow_mo(f.boss_ko_slowmo, f.boss_ko_time_scale)
+	var flash := ColorRect.new()
+	flash.name = "KoFlash"
+	flash.color = Color(1, 1, 1, f.boss_ko_flash)
+	flash.size = view
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(flash)
+	var tw := flash.create_tween().set_ignore_time_scale(true)
+	tw.tween_property(flash, "color:a", 0.0, 0.35)
+	tw.tween_callback(flash.queue_free)
+	_shout("K.O.!", f.boss_ko_slowmo + 0.4)
 
 
 func _float_text(pos: Vector2, text: String, color: Color, font_size: int) -> void:

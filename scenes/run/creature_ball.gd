@@ -56,6 +56,8 @@ var _since_hit := 99.0
 ## Launch stretch / hit squash, springs back to 1.
 var pop := Vector2.ONE
 var _pop_tw: Tween
+## Recent positions (global) for the rarity-coloured trail.
+var _trail: PackedVector2Array = []
 
 
 func setup(c: CreatureData, r: float, spd: float, cfg: RunConfig, home_pos: Vector2) -> void:
@@ -176,11 +178,44 @@ func _process(delta: float) -> void:
 	_since_hit += delta
 	if _flash > 0.0:
 		_flash -= delta
+	if feel and creature and not is_bubble:
+		_trail.append(global_position)
+		if _trail.size() > feel.trail_points:
+			_trail.remove_at(0)
 	queue_redraw()
+
+
+## Trail and glow colour: the creature's rarity colour (Common a soft cream).
+func rarity_color() -> Color:
+	if creature == null:
+		return Color.WHITE
+	return Color("fff4e0") if creature.rarity == 0 else UiKit.RARITY_COLORS[clampi(creature.rarity, 0, 3)]
+
+
+func _draw_trail() -> void:
+	if feel == null or _trail.size() < 2:
+		return
+	var c := rarity_color()
+	var n := _trail.size()
+	for i in range(1, n):
+		var k := float(i) / n
+		var a := to_local(_trail[i - 1])
+		var b := to_local(_trail[i])
+		draw_line(a, b, Color(c, feel.trail_alpha * k), maxf(1.0, feel.trail_width * k * art_scale))
+	# Rare and better: a soft glow around the body; Legendary twinkles along the trail.
+	var r := creature.rarity
+	if r >= 1:
+		for i in 3:
+			draw_circle(Vector2.ZERO, radius * (1.3 + i * 0.35) * art_scale, Color(c, feel.rarity_glow_alpha * r / (i + 1.0)))
+	if r >= 3 and int(_life * 20.0) % 2 == 0:
+		var p := to_local(_trail[0]) + Vector2(sin(_life * 13.0), cos(_life * 11.0)) * 4.0
+		draw_rect(Rect2(p - Vector2(2, 0), Vector2(5, 1)), Color("fff7c8"))
+		draw_rect(Rect2(p - Vector2(0, 2), Vector2(1, 5)), Color("fff7c8"))
 
 
 func _draw() -> void:
 	_draw_light_string()
+	_draw_trail()
 	# Shadow, body, outline, initial.
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
 	if is_bubble:
@@ -198,7 +233,8 @@ func _draw() -> void:
 	if tex:
 		# Ready pose spinning clockwise, centred on the body; flashes bright on a hit.
 		var pulse := 1.0 + (feel.flight_pulse * sin(_life * feel.flight_pulse_speed) if feel else 0.0)
-		draw_set_transform(Vector2.ZERO, _spin, pop * pulse * art_scale)
+		var big := feel.flight_art_scale if feel else 1.0
+		draw_set_transform(Vector2.ZERO, _spin, pop * pulse * art_scale * big)
 		draw_texture(tex, (-tex.get_size() / 2.0).round(), Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
 		draw_set_transform(Vector2.ZERO)
 		return
