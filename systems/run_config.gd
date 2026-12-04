@@ -30,7 +30,7 @@ extends Resource
 
 @export_group("Damage")
 ## Damage multiplier added per bounce of the same launch: dmg = base * (1 + bounces * step).
-@export var combo_step: float = 0.15
+@export var combo_step: float = 0.12
 ## Bounce counts where a launch's damage takes a bigger step, and the extra multiplier each one
 ## gives on top of combo_step. The combo badge appears at the first and turns gold, fire and
 ## rainbow at the next ones.
