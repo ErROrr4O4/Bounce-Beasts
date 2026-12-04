@@ -434,6 +434,12 @@ func test_hub_tabs_and_back() -> bool:
 	root.add_child(hub)
 	await process_frame
 	check(hub.current == &"play", "the hub opens on the Play tab")
+	# Event trim (holly, snow) sits on its own panel and never over popups (owner 2026-12-04:
+	# the PLAY button's holly showed through the Settings popup).
+	await process_frame
+	var trims := hub.find_children("Trim", "", true, false)
+	check(not trims.is_empty() and trims.all(func(t: Control) -> bool: return t.z_index == 0 and t.get_index() == t.get_parent().get_child_count() - 1),
+			"event trim draws as its panel's last child, with no z_index that lifts it over popups")
 	check(hub.tab_buttons.size() == 5 and hub.pages.has(&"event"), "an event running: five tabs with Event")
 	check(UiKit.skin.id == &"christmas", "the Christmas event trims the UI")
 	for chip in ["Chip_coin", "Chip_gem", "Chip_energy"]:

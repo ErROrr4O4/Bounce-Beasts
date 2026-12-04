@@ -316,7 +316,9 @@ class _Trim extends Control:
 		if skin.corners == "holly":
 			_holly = UiKit.icon("holly")
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		z_index = 1
+		# Drawn on top of its panel by being its last child, never by z_index: a z_index would
+		# also lift it over popups and screens opened above the panel.
+		get_parent().move_child.call_deferred(self, -1)
 
 	func _draw() -> void:
 		var w := size.x
