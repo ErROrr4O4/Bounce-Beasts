@@ -915,6 +915,8 @@ func _game_over(won: bool) -> void:
 	run_ended.emit(won, s)
 	if bot:
 		return
+	if won and GameData.current_stage:
+		GameData.mark_cleared(GameData.current_stage.id)
 	_show_results(won, s)
 
 

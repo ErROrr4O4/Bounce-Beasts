@@ -23,7 +23,7 @@ copy the concept's placeholder name ("Forest Clash"); the game is Bounce Beasts.
 | Currency bar | Dark wood chips: icon left, number right (Coins, Gems, Energy) | |
 | Icons | PixelLab 32 px objects shown at 1x (`assets/ui/icons/`): thick dark-brown outline, soft 2-tone shading, warm colours, front view. Batch them in one `create_1_direction_object` (64 candidates for 10 generations) with concept crops as style images; only the back arrow and small star are still 16 px code-drawn | |
 | Hub backdrop | The world's painted clearing (`WorldData.hub_art`, W1 `backgrounds/w1_hub.png`) over peach-to-gold sky bands for tall phones | `#f5c08a` to `#fde4b6` |
-| Stage map | Parchment map (`WorldData.map_art`) in a wood frame under a "SELECT STAGE" ribbon; wood discs with cream numbers on a dark dotted path, current stage green with the team leader on it, locked ones dimmed with a lock | |
+| Stage map | A tall painted map of the world (`WorldData.map_art`, 384×688, colourful terrain with the road painted in, the world boss's lair at the top) that scrolls up and down under the wood header; 10 wood discs with cream numbers sit on the road at `map_stops`, names on cream tags beside them; current stage green with the favourite beast beside it, cleared ones gold-rimmed with a tick, boss stages show their boss over the disc with a red MINI BOSS (stage 5) or WORLD BOSS (stage 10, red disc) plate; world tabs along the bottom | |
 
 **Event skins (owner decision 2026-12-04):** the wood look is the base all year. A limited event
 brings a `UiSkin` (`data/skins/*.tres`, set on its `EventData`) that adds trim while the event

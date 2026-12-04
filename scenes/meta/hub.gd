@@ -303,9 +303,9 @@ func _leader() -> CreatureData:
 	return GameData.creatures.get(squad[0]) if not squad.is_empty() else null
 
 
-## Stage select (pushed from PLAY), as in concept_08: a parchment map in a wood frame under a
-## "SELECT STAGE" ribbon; wooden stage discs on a dotted path winding up from stage 1 at the
-## bottom; the current stage is green with the team leader standing on it.
+## Stage select (pushed from PLAY): a tall painted map of the world that scrolls up and down,
+## stage 1 at the bottom, stage 10 at the top; wooden stage discs on the painted road, the
+## current stage green with the team leader beside it, boss stages badged with their boss.
 func open_world_map() -> void:
 	var screen := Control.new()
 	screen.name = "WorldMap"
@@ -315,49 +315,70 @@ func open_world_map() -> void:
 	bg.size = Vector2(W, H)
 	screen.add_child(bg)
 	var head := _header(screen, "WORLD %d: %s" % [world.number, world.display_name.to_upper()])
-	var frame := Rect2(8, 54, W - 16, H - 62)
-	var board := Panel.new()
-	board.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 6, 8))
-	board.position = frame.position
-	board.size = frame.size
-	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(board)
+	# The world tabs take the bottom strip when there is more than one world.
+	var tabs_h := 56.0 if GameData.worlds.size() > 1 else 0.0
+	var scroll := ScrollContainer.new()
+	scroll.name = "MapScroll"
+	scroll.position = Vector2(0, 46)
+	scroll.size = Vector2(W, H - 46 - tabs_h)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	screen.add_child(scroll)
+	var map_h := maxf(world.map_art.get_height() if world.map_art else 0.0, scroll.size.y)
+	var content := Control.new()
+	content.name = "MapContent"
+	content.custom_minimum_size = Vector2(W, map_h)
+	content.mouse_filter = Control.MOUSE_FILTER_PASS
+	scroll.add_child(content)
 	if world.map_art:
 		var art := TextureRect.new()
+		art.name = "MapArt"
 		art.texture = world.map_art
-		# Ignore the texture's size, or the rect grows to it and the map spills off screen.
+		# Ignore the texture's size, or the rect grows to it and the map spills off screen;
+		# a map wider than the screen is cropped evenly on both sides.
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		art.clip_contents = true
-		art.position = frame.position + Vector2(6, 6)
-		art.size = frame.size - Vector2(12, 12)
+		art.size = Vector2(W, map_h)
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		screen.add_child(art)
-	var rib := UiKit.ribbon("SELECT STAGE", 200)
-	rib.position = Vector2((W - 200) / 2.0, frame.position.y - 6)
-	screen.add_child(rib)
-	# The world tabs take the bottom strip when there is more than one world.
-	var tabs_h := 56.0 if GameData.worlds.size() > 1 else 0.0
-	var pts := map_points(world.planned_stages, Rect2(frame.position + Vector2(0, 70), frame.size - Vector2(0, 130 + tabs_h)))
-	var path := _Dots.new()
-	path.points = pts
-	path.size = Vector2(W, H)
-	screen.add_child(path)
+		content.add_child(art)
+	var pts := stage_points(world, Vector2(W, map_h))
+	if world.map_stops.is_empty():
+		var path := _Dots.new()
+		path.points = pts
+		path.size = Vector2(W, map_h)
+		content.add_child(path)
 	for i in pts.size():
-		screen.add_child(_stage_node(i, pts[i]))
-	_world_tabs(screen, frame)
-	var leader := _leader()
-	if leader:
-		var art := leader.art(_form(world.stages[0].config))
+		content.add_child(_stage_node(i, pts[i]))
+	var cur := current_stage()
+	var leader := GameData.favorite_creature()
+	if leader and cur < pts.size():
+		var art := leader.art(GameData.favorite_form if GameData.owned.has(GameData.favorite) else _form(world.stages[0].config))
 		var on := UiKit.pic(art.icon(), 1)
 		on.name = "Leader"
 		on.size = Vector2(48, 48)
-		on.position = pts[current_stage()] + Vector2(-24, -66)
+		# Beside the disc, on the side away from its name tag.
+		on.position = pts[cur] + Vector2(-74.0 if _tag_right(pts[cur]) else 26.0, -34)
 		on.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		screen.add_child(on)
+		content.add_child(on)
 		_anim.append([on, art, 0.0])
+	_world_tabs(screen, Rect2(0, 0, W, H))
 	head.move_to_front()
 	push(screen)
+	# Start with the current stage in view.
+	scroll.scroll_vertical = int(clampf(pts[cur].y - scroll.size.y * 0.6, 0.0, map_h - scroll.size.y)) if cur < pts.size() else int(map_h)
+
+
+## Stage disc centres in map content pixels: the world's painted stops (a map wider than the
+## screen is cropped evenly on both sides), else a wave winding up the map.
+static func stage_points(world: WorldData, area: Vector2) -> Array[Vector2]:
+	if world.map_stops.is_empty():
+		return map_points(world.planned_stages, Rect2(Vector2(0, 70), area - Vector2(0, 130)))
+	var crop: float = ((world.map_art.get_width() if world.map_art else W) - W) / 2.0
+	var pts: Array[Vector2] = []
+	for p in world.map_stops:
+		pts.append(Vector2(p.x - crop, p.y))
+	return pts
 
 
 ## One tab per world along the bottom of the map; the shown world is green.
@@ -372,7 +393,7 @@ func _world_tabs(screen: Control, frame: Rect2) -> void:
 		var b := UiKit.button("WORLD %d" % wd.number, 40, UiKit.GREEN if wd == GameData.world else UiKit.WOOD, 16)
 		b.name = "World%d" % wd.number
 		b.focus_mode = Control.FOCUS_NONE
-		b.position = Vector2(x + i * (w + 8.0), frame.end.y - 52)
+		b.position = Vector2(x + i * (w + 8.0), frame.end.y - 48)
 		b.size = Vector2(w, 40)
 		b.pressed.connect(show_world.bind(wd))
 		screen.add_child(b)
@@ -400,9 +421,13 @@ func show_world(wd: WorldData) -> void:
 	open_world_map()
 
 
-## Index of the stage to play next: the last playable one until save tracks clears (Phase 3).
+## Index of the stage to play next: the first one not cleared yet (the last one once all are).
 static func current_stage() -> int:
-	return maxi(GameData.world.stages.size() - 1, 0)
+	var stages := GameData.world.stages
+	for i in stages.size():
+		if not GameData.cleared.has(stages[i].id):
+			return i
+	return maxi(stages.size() - 1, 0)
 
 
 ## Stage disc centres, stage 1 at the bottom, winding left and right up the map in a gentle wave.
@@ -432,55 +457,117 @@ func _header(screen: Control, text: String) -> Control:
 	back.add_child(arrow)
 	back.pressed.connect(pop)
 	head.add_child(back)
+	# Between the back button and the right edge; a long title drops to the next text size.
 	var l := UiKit.label(text, 22, UiKit.GOLD, 6)
+	if l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x > W - 100.0:
+		l.add_theme_font_size_override("font_size", 16)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.size = Vector2(W, 40)
-	l.position.y = 4
+	l.size = Vector2(W - 96.0, 40)
+	l.position = Vector2(48, 4)
 	head.add_child(l)
 	UiKit.trim(head)
 	return head
 
 
-## A stage disc: wood with a cream number; green for the stage to play next; dim with a lock
-## for stages not built yet (tapping says so). Stage name on a small cream tag below.
+## Stage name tags go on the side of the disc with more room.
+static func _tag_right(at: Vector2) -> bool:
+	return at.x < W / 2.0
+
+
+## A stage disc: wood with a cream number, its name on a cream tag beside it; green for the
+## stage to play next, gold-rimmed with a tick once cleared; dim with a lock for stages not
+## built yet (tapping says so). A boss stage shows its boss over the disc, the final boss
+## bigger and on a red disc.
 func _stage_node(i: int, at: Vector2) -> Control:
 	var world: WorldData = GameData.world
 	var open := i < world.stages.size()
-	var current_node := i == current_stage()
+	var stage: StageData = world.stages[i] if open else null
+	var current_node := open and i == current_stage()
+	var done := open and GameData.cleared.has(stage.id)
+	var rank := stage.boss_rank if open else 0
 	var b := Button.new()
 	b.name = "Stage%d" % (i + 1)
 	b.focus_mode = Control.FOCUS_NONE
-	b.size = Vector2(52, 52)
+	b.size = Vector2(44, 44)
 	b.position = at - b.size / 2.0
 	b.pivot_offset = b.size / 2.0
-	var fill := UiKit.GREEN if current_node else (UiKit.WOOD if open else Color("9c7a5c"))
-	for s in ["normal", "hover", "pressed", "focus"]:
-		var box := UiKit.box(fill, UiKit.OUTLINE, 3, 26)
-		box.border_width_bottom = 6
-		b.add_theme_stylebox_override(s, box)
+	var fill := UiKit.GREEN if current_node else (UiKit.RED if rank == 2 else (UiKit.WOOD if open else Color("9c7a5c")))
+	for st in ["normal", "hover", "pressed", "focus"]:
+		var box := UiKit.box(fill, UiKit.GOLD if done else UiKit.OUTLINE, 3, 22)
+		box.border_width_bottom = 5
+		b.add_theme_stylebox_override(st, box)
 	b.text = "%d" % (i + 1)
 	b.add_theme_font_size_override("font_size", 22)
+	var right := _tag_right(at)
 	if open:
 		var tag := PanelContainer.new()
+		tag.name = "Tag"
 		tag.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 2, 4))
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.position = Vector2(-34, 56)
-		tag.custom_minimum_size = Vector2(120, 0)
-		var name_l := UiKit.label(world.stages[i].display_name, 11, UiKit.INK, 0)
+		var name_l := UiKit.label(stage.display_name, 11, UiKit.INK, 0)
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag.add_child(name_l)
+		tag.custom_minimum_size = Vector2(0, 18)
 		b.add_child(tag)
-		b.pressed.connect(open_prebattle.bind(world.stages[i]))
+		# Containers size on the next frame; the font width gives the size now.
+		var tw := name_l.get_theme_font("font").get_string_size(stage.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
+		tag.position = Vector2(48, 13) if right else Vector2(-4 - tw, 13)
+		tag.size = Vector2(tw, 18)
+		if done:
+			var tick := UiKit.label("✔", 11, UiKit.GOLD, 3)
+			tick.position = Vector2(30, -6)
+			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(tick)
+		if rank > 0:
+			_boss_badge(b, stage, rank, right)
+		b.pressed.connect(open_prebattle.bind(stage))
 	else:
 		b.modulate = Color(1, 1, 1, 0.85)
-		var lk := UiKit.icon_pic("lock", 32)
-		lk.position = Vector2(30, 26)
+		var lk := UiKit.icon_pic("lock", 24)
+		lk.position = Vector2(26, 24)
 		b.add_child(lk)
 		b.pressed.connect(func() -> void:
 			UiKit.toast(self, "Stage %d-%d is coming soon!" % [world.number, i + 1]))
 	if current_node:
 		_pulse = b
 	return b
+
+
+## The stage's boss standing behind the disc with a MINI BOSS / BOSS plate under its name tag.
+func _boss_badge(b: Button, stage: StageData, rank: int, right: bool) -> void:
+	var boss := stage_boss(stage)
+	if boss:
+		var px := 40.0 if rank == 1 else 56.0
+		var face := UiKit.pic(boss.icon(), 1)
+		face.name = "Boss"
+		face.custom_minimum_size = Vector2.ZERO
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.size = Vector2(px, px)
+		face.position = Vector2(22 - px / 2.0, -px + 8)
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(face)
+		b.move_child(face, 0)
+	var plate := PanelContainer.new()
+	plate.name = "BossPlate"
+	plate.add_theme_stylebox_override("panel", UiKit.box(UiKit.RED, UiKit.OUTLINE, 2, 4))
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var text := "MINI BOSS" if rank == 1 else "WORLD BOSS"
+	var l := UiKit.label(text, 11, UiKit.GOLD, 2)
+	plate.add_child(l)
+	var w := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
+	plate.position = Vector2(48, 33) if right else Vector2(-4 - w, 33)
+	plate.size = Vector2(w, 16)
+	b.add_child(plate)
+
+
+## The boss that ends a stage (its last boss wave's monster), or null.
+static func stage_boss(stage: StageData) -> MonsterData:
+	for w in range(stage.config.waves.size() - 1, -1, -1):
+		var wd: WaveData = stage.config.waves[w]
+		if wd.boss and wd.boss_monster:
+			return wd.boss_monster
+	return null
 
 
 ## Summon tab: the featured banner (the event's while one runs), odds always shown. Pulling

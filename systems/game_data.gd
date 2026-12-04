@@ -61,6 +61,57 @@ var sound_on := true:
 		AudioServer.set_bus_mute(0, not v)
 
 
+## Small local prefs until the full save (Phase 3): the favourite beast on the home screen,
+## its form, and the stages cleared (the map's current stage is the first one not cleared).
+var prefs_path := "user://prefs.cfg"
+var favorite: StringName = &""
+var favorite_form := 1
+var cleared: Dictionary = {}  # stage id -> true
+
+
+func load_prefs() -> void:
+	favorite = &""
+	favorite_form = 1
+	cleared.clear()
+	var cf := ConfigFile.new()
+	if cf.load(prefs_path) != OK:
+		return
+	favorite = StringName(cf.get_value("home", "favorite", ""))
+	favorite_form = int(cf.get_value("home", "favorite_form", 1))
+	for id: String in cf.get_value("stages", "cleared", PackedStringArray()):
+		cleared[StringName(id)] = true
+
+
+func save_prefs() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("home", "favorite", String(favorite))
+	cf.set_value("home", "favorite_form", favorite_form)
+	var ids := PackedStringArray()
+	for id: StringName in cleared:
+		ids.append(String(id))
+	cf.set_value("stages", "cleared", ids)
+	cf.save(prefs_path)
+
+
+func mark_cleared(id: StringName) -> void:
+	cleared[id] = true
+	save_prefs()
+
+
+func set_favorite(id: StringName, form: int) -> void:
+	favorite = id
+	favorite_form = form
+	save_prefs()
+
+
+## The creature shown on the home screen: the favourite if still owned, else the squad leader.
+func favorite_creature() -> CreatureData:
+	if owned.has(favorite):
+		return creatures.get(favorite)
+	var sq := squad_for(world.stages[0].config)
+	return creatures.get(sq[0]) if not sq.is_empty() else null
+
+
 func _init() -> void:
 	reload()
 	for p in WORLD_PATHS:
@@ -73,6 +124,7 @@ const FONT_SIZES := [11, 16, 22, 33, 44]
 
 
 func _ready() -> void:
+	load_prefs()
 	# Playtest: "-- event" on the command line or "?event" in the web URL shows the event now.
 	if "event" in OS.get_cmdline_user_args():
 		event_preview = true
