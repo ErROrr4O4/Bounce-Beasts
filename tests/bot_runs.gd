@@ -5,6 +5,8 @@
 ##   ... --script res://tests/bot_runs.gd -- 100 pebblepup,jelly_slime,bolt_beetle
 ## Optional stage (any later argument "stage=<id>", from data/stages/<id>.tres), default World 1:
 ##   ... --script res://tests/bot_runs.gd -- 100 stage=w2_s1
+## Try a boss HP multiplier without editing the stage (sets RunConfig.boss_hp_scale for the batch):
+##   ... --script res://tests/bot_runs.gd -- 100 stage=w1_s5 boss_hp=0.5
 extends SceneTree
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -28,8 +30,11 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		runs = int(args[0])
+	var boss_hp := -1.0
 	for a in args.slice(1):
-		if a.begins_with("stage="):
+		if a.begins_with("boss_hp="):
+			boss_hp = float(a.trim_prefix("boss_hp="))
+		elif a.begins_with("stage="):
 			stage = load("res://data/stages/%s.tres" % a.trim_prefix("stage="))
 			print("Stage: %s" % stage.display_name)
 		else:
@@ -39,6 +44,10 @@ func _initialize() -> void:
 	# Autoloads are only reachable once the tree runs.
 	await process_frame
 	root.get_node("GameData").current_stage = stage
+	if boss_hp > 0.0:
+		var bcfg: RunConfig = stage.config if stage else load("res://data/run/run_config.tres")
+		bcfg.boss_hp_scale = boss_hp
+		print("boss_hp_scale = %.2f" % boss_hp)
 	var failed := 0
 	for i in runs:
 		var r: Variant = await _play(1000 + i)

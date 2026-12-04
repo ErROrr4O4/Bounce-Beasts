@@ -53,12 +53,18 @@ Bot win rates move ±5-10 points between 60-run batches, so read them as bands.
 | 2 | 54 % | 1.53 | 53 % (60 runs) | 1.15 |
 | 3 | 40 % (60 runs) | 1.35 | 39 % | 1.24 |
 | 4 | 35 % (60 runs) | 1.05 | 35 % (60 runs) | 0.94 |
-| 5 (mini boss) | 29 % | 1.07 | 33 % | 0.94 |
+| 5 (mini boss) | 31 % (boss_hp_scale 0.82) | 1.07 | 33 % (boss_hp_scale 0.61) | 0.94 |
 | 6 | 32 % | 1.4 | 27 % | 1.01 |
 | 7 | 32 % (60 runs) | 1.04 | 29 % | 1.0 |
 | 8 | 30 % | 0.86 | 29 % | 1.01 |
 | 9 | 27 % | 0.83 | 22 % | 0.805 |
-| 10 (world boss) | 28 % (CLAUDE.md run) | 1.0 | 28 % (60 runs) | 0.97 |
+| 10 (world boss) | 31 % (boss_hp_scale 0.72) | 1.0 | 28 % (boss_hp_scale 0.86) | 0.97 |
+
+**Bosses must be beaten (owner 2026-12-04).** A boss that reaches the defence line ends the run in
+defeat, even with HP left. Before this, the bot "won" boss stages by surviving the boss's leak (it
+killed the World 1 boss in about 1 run in 40). Each boss stage now has `RunConfig.boss_hp_scale`
+(boss HP only, on top of `hp_scale`), tuned so the bot wins 25-33 % by a real KO. Try values without
+editing files: `bot_runs.gd -- 100 stage=w1_s5 boss_hp=0.8`.
 
 W2-9 is a step function around 0.80: HP rounds to whole points, so 0.80 gave 40 % and 0.81 / 0.805
 gave 22 %. Left at 22 % (a hair under the band); fix with the mix (one fewer Murkbat in the last

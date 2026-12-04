@@ -36,6 +36,7 @@
 
 [resource]
 script = ExtResource("1_rc")
+boss_hp_scale = 0.72
 biome = ExtResource("1_meadow")
 feel = ExtResource("1_feel")
 waves = Array[ExtResource("1_wd")]([ExtResource("2_wave_1"), ExtResource("3_wave_2"), ExtResource("4_wave_3"), ExtResource("5_wave_4"), ExtResource("6_wave_5")])

@@ -56,7 +56,7 @@ PDF "Gacha Market Research and Game Concept".
 - **Phase 1 Greybox (≈2 wks)** ✅ owner playtested 2026-12-03: keep, move on (`docs/phase1_brief.md`).
   Playtest link: https://errorr4o4.github.io/bounce-beasts/ (built by `.github/workflows/web.yml`
   on every push). Bot balance check: `godot --headless --path . --fixed-fps 60 --script res://tests/bot_runs.gd -- 100`.
-  Target win rate 25-33% (28% on 2026-12-03, with the monster entrance rush; 28% on 2026-12-04 with combo damage milestones x1.2/x1.4/x1.7/x2 at 4/8/14/20 bounces and +12% per bounce). Before that date the bot played on a square
+  Target win rate 25-33% (31% on 2026-12-04 after the rule "a boss that reaches the line is a defeat", boss HP x0.72 via `RunConfig.boss_hp_scale`; earlier numbers counted runs that survived the boss leaking). Before that date the bot played on a square
   640×640 arena (headless window + `expand`), so older balance numbers are void; a test now checks
   the run sees the 360-wide phone screen.
   Scope: bottom launch, walls + monsters only, real-time waves, squad slots, 3 placeholder
