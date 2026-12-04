@@ -414,12 +414,17 @@ func test_hub_tabs_and_back() -> bool:
 	check(UiKit.skin.id == &"christmas", "the Christmas event trims the UI")
 	for chip in ["Chip_coin", "Chip_gem", "Chip_bolt"]:
 		check(hub.find_child(chip, true, false) != null, "the top bar shows %s" % chip)
-	hub.show_tab(&"roster")
-	check(hub.pages[&"roster"].visible and not hub.pages[&"play"].visible, "a tab shows only its page")
+	hub.show_tab(&"beasts")
+	check(hub.pages[&"beasts"].visible and not hub.pages[&"play"].visible, "a tab shows only its page")
 	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(hub.current == &"play", "back from another tab goes to Play")
 	hub.open_world_map()
-	check(hub.stack.size() == 1 and hub.stack[0].find_child("Stage1", true, false) != null, "PLAY opens the world map")
+	var map: Control = hub.stack[0]
+	check(hub.stack.size() == 1 and map.find_child("Stage1", true, false) != null, "PLAY opens the stage map")
+	check(map.find_child("Stage%d" % gd.world.planned_stages, true, false) != null, "the map shows every planned stage")
+	check(map.find_child("Leader", true, false) != null, "the team leader stands on the current stage")
+	var pts: Array[Vector2] = hub.map_points(5, Rect2(8, 120, 344, 450))
+	check(pts[0].y > pts[4].y and pts.all(func(p: Vector2) -> bool: return p.x >= 8 and p.x <= 352), "stage 1 is at the bottom and the path stays on the map")
 	hub.open_prebattle(gd.world.stages[0])
 	check(hub.stack.size() == 2, "pre-battle is pushed on the stack")
 	hub._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
@@ -966,7 +971,8 @@ func test_batch2_abilities() -> bool:
 	return true
 
 
-## The squad the player picks on the Squad tab is the squad the next run uses.
+## The Beasts tab lists the owned beasts (no team setting there); the team is picked on the
+## pre-battle screen from owned beasts, and START uses and remembers it.
 func test_chosen_squad() -> bool:
 	var cfg: RunConfig = load("res://data/run/run_config.tres")
 	var s := RunState.new(cfg, data.creatures, 1, [&"zipwing", &"budhop", &"ember_fox"] as Array[StringName])
@@ -978,24 +984,40 @@ func test_chosen_squad() -> bool:
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
-	hub.show_tab(&"roster")
-	var grid: GridContainer = hub.pages[&"roster"].find_child("Beasts", true, false)
-	check(grid.get_child_count() == gd.creatures.size(), "the Roster tab lists every beast (%d)" % grid.get_child_count())
-	hub.squad_slot = 1
+	hub.show_tab(&"beasts")
+	var grid: GridContainer = hub.pages[&"beasts"].find_child("Grid", true, false)
+	check(grid.get_child_count() == gd.owned.size(), "the Beasts tab lists every owned beast (%d)" % grid.get_child_count())
 	hub.open_beast(gd.creatures[&"zipwing"])
-	var put: Button = hub.stack[0].find_child("Put", true, false)
-	put.pressed.emit()
-	check(gd.squad.size() == 3 and gd.squad[1] == &"zipwing", "a beast goes into the picked slot (%s)" % [gd.squad])
-	check(hub.stack.is_empty(), "the beast popup closes")
-	var first: StringName = gd.squad[0]
-	hub.put_in_squad(first, 1)
-	check(gd.squad[1] == first and gd.squad[0] == &"zipwing", "a beast already in the squad swaps places")
-	var pre := PreBattle.make(gd.world.stages[0], gd.world, gd.creatures, 1, func() -> void: pass, func() -> void: pass,
-			gd.squad_for(gd.world.stages[0].config))
-	check(pre.squad_ids[0] == &"zipwing", "pre-battle shows the chosen squad")
-	pre.free()
-	await process_frame
+	check(hub.stack[0].find_child("LevelUp", true, false) != null and hub.stack[0].find_child("Evolve", true, false) != null,
+			"a beast's page has level up and evolve")
+	hub.pop()
 	hub.free()
+	# Pre-battle: only owned beasts, team in tap order, START needs a full team.
+	var have: Array[StringName] = [&"ember_fox", &"zipwing", &"budhop", &"pebblepup"]
+	var started := []
+	var stage: StageData = gd.world.stages[0]
+	var pre := PreBattle.make(stage, gd.world, gd.creatures, 1, func(team: Array[StringName]) -> void: started.append(team), func() -> void: pass,
+			[&"jelly_slime", &"zipwing"] as Array[StringName], have)
+	check(pre.squad_ids == ([&"zipwing"] as Array[StringName]), "a remembered team keeps only owned beasts (%s)" % [pre.squad_ids])
+	root.add_child(pre)
+	await process_frame
+	await process_frame
+	var beasts: GridContainer = pre.find_child("Beasts", true, false)
+	check(beasts.get_child_count() == have.size(), "pre-battle lists only owned beasts")
+	var start_btn: Button = pre.find_child("Start", true, false)
+	check(start_btn.disabled, "START waits for a full team")
+	pre.pick(&"budhop")
+	pre.pick(&"ember_fox")
+	check(pre.squad_ids == ([&"zipwing", &"budhop", &"ember_fox"] as Array[StringName]) and not start_btn.disabled,
+			"tapped beasts fill the slots in order")
+	pre.pick(&"pebblepup")
+	check(pre.squad_ids.size() == 3, "a full team takes no fourth beast")
+	pre.pick(&"budhop")
+	check(pre.squad_ids == ([&"zipwing", &"ember_fox"] as Array[StringName]) and start_btn.disabled, "tapping a team beast takes it out")
+	pre.pick(&"pebblepup")
+	pre.start()
+	check(started.size() == 1 and started[0] == ([&"zipwing", &"ember_fox", &"pebblepup"] as Array[StringName]), "START hands over the team")
+	pre.free()
 	gd.squad = [] as Array[StringName]
 	return true
 

@@ -20,6 +20,9 @@ var current_stage: StageData
 ## The player's squad in launch order (creature ids). Empty: the run config's squad.
 ## Kept for the session until saves exist (Phase 3).
 var squad: Array[StringName] = []
+## Creatures the player owns (the Beasts tab and the pre-battle team pick list only these).
+## shortcut: every creature is owned for playtests; save (Phase 3) fills it from starters and pulls.
+var owned: Array[StringName] = []
 ## The squad the next run uses: the player's pick, else the config's.
 func squad_for(cfg: RunConfig) -> Array[StringName]:
 	return squad if not squad.is_empty() else cfg.squad
@@ -90,6 +93,7 @@ func reload() -> void:
 	for res in _load_dir(CREATURE_DIR):
 		if res is CreatureData:
 			creatures[res.id] = res
+	owned.assign(creatures.keys())
 	for res in _load_dir(BANNER_DIR):
 		if res is BannerData:
 			banners[res.id] = res

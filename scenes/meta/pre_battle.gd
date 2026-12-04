@@ -1,5 +1,7 @@
-## Pre-battle screen (pushed from the Battle tab): what the stage throws at you, your squad,
-## and START. Everything shown is read from the stage's own run config.
+## Pre-battle screen (pushed from the stage map): what the stage throws at you, the team pick
+## and START. The team is chosen here from the beasts the player owns: tap a beast to add it to
+## the next free slot (launch order = slot order), tap a team slot to take it out. START needs a
+## full team and hands it to on_start(team), which remembers it for next time. Monsters and team size come from the stage's config.
 class_name PreBattle
 extends Control
 
@@ -7,16 +9,25 @@ var stage: StageData
 var world: WorldData
 var creatures: Dictionary   # id -> CreatureData (GameData.creatures)
 var form := 1
-## The squad that will launch, in order (GameData.squad_for(config)).
+## The team that will launch, in order. Starts as the last team used (or the config's).
 var squad_ids: Array[StringName] = []
+## Beasts the player can pick from (GameData.owned).
+var owned: Array[StringName] = []
 var on_start: Callable
+var _team_row: HBoxContainer
+var _grid: GridContainer
+var _start: Button
 var on_back: Callable
 
 
 static func make(s: StageData, w: WorldData, all: Dictionary, f: int, start: Callable, back: Callable,
-		squad: Array[StringName] = []) -> PreBattle:
+		squad: Array[StringName] = [], have: Array[StringName] = []) -> PreBattle:
 	var p := PreBattle.new()
-	p.squad_ids = squad if not squad.is_empty() else s.config.squad
+	p.owned = have if not have.is_empty() else Array(all.keys(), TYPE_STRING_NAME, "", null)
+	var first := squad if not squad.is_empty() else s.config.squad
+	for id in first:
+		if p.owned.has(id) and p.squad_ids.size() < s.config.squad.size():
+			p.squad_ids.append(id)
 	p.name = "PreBattle"
 	p.stage = s
 	p.world = w
@@ -69,12 +80,12 @@ func _ready() -> void:
 	head.add_child(title)
 
 	var col := VBoxContainer.new()
-	col.position = Vector2(16, 56)
+	col.position = Vector2(16, 50)
 	col.size = Vector2(328, 0)
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", 4)
 	add_child(col)
-	col.add_child(UiKit.title(stage.display_name, 33))
-	var blurb := UiKit.label(stage.blurb, 16)
+	col.add_child(UiKit.title(stage.display_name, 22))
+	var blurb := UiKit.label(stage.blurb, 11)
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	blurb.custom_minimum_size = Vector2(328, 0)
@@ -92,55 +103,176 @@ func _ready() -> void:
 		row.add_child(_tile(found.boss.icon(), found.boss.display_name, UiKit.GOLD, true))
 	col.add_child(row)
 
-	col.add_child(_section("YOUR SQUAD"))
-	var squad := HBoxContainer.new()
-	squad.alignment = BoxContainer.ALIGNMENT_CENTER
-	squad.add_theme_constant_override("separation", 6)
-	for id in squad_ids:
-		var c: CreatureData = creatures.get(id)
-		if c:
-			squad.add_child(_tile(c.art(form).icon(), c.form_name(form), c.placeholder_color, false, String(c.role).capitalize()))
-	col.add_child(squad)
+	col.add_child(_section("YOUR TEAM  ·  launches in this order"))
+	_team_row = HBoxContainer.new()
+	_team_row.name = "Team"
+	_team_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_team_row.add_theme_constant_override("separation", 8)
+	col.add_child(_team_row)
+	col.add_child(_section("YOUR BEASTS  ·  tap to add or remove"))
 
-	var start := UiKit.primary("START", 64)
-	start.name = "Start"
-	start.position = Vector2(50, h - 96)
-	start.size = Vector2(260, 64)
-	start.pressed.connect(func() -> void: on_start.call())
-	add_child(start)
-	start.grab_focus.call_deferred()
+	_start = UiKit.primary("START", 60)
+	_start.name = "Start"
+	_start.position = Vector2(50, h - 76)
+	_start.size = Vector2(260, 60)
+	_start.pressed.connect(start)
+	add_child(_start)
+
+	var scroll := ScrollContainer.new()
+	scroll.name = "BeastScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	_grid = GridContainer.new()
+	_grid.name = "Beasts"
+	_grid.columns = 5
+	_grid.add_theme_constant_override("h_separation", 4)
+	_grid.add_theme_constant_override("v_separation", 4)
+	scroll.add_child(_grid)
+	_refresh()
+	# The list fills the space between the headings and START, whatever the screen height.
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var top := col.position.y + col.get_combined_minimum_size().y + 4
+	scroll.position = Vector2(14, top)
+	scroll.size = Vector2(332, maxf(80.0, h - 84 - top))
+
+
+func team_size() -> int:
+	return stage.config.squad.size()
+
+
+## Tap on a beast: in the team -> out; otherwise into the next free slot.
+func pick(id: StringName) -> void:
+	if squad_ids.has(id):
+		squad_ids.erase(id)
+	elif squad_ids.size() < team_size():
+		squad_ids.append(id)
+	_refresh()
+
+
+func start() -> void:
+	if squad_ids.size() != team_size():
+		return
+	on_start.call(squad_ids.duplicate())
+
+
+func _refresh() -> void:
+	for n in _team_row.get_children() + _grid.get_children():
+		n.queue_free()
+	for i in team_size():
+		var c: CreatureData = creatures.get(squad_ids[i]) if i < squad_ids.size() else null
+		_team_row.add_child(_slot(c, i))
+	var list: Array[CreatureData] = []
+	for id in owned:
+		if creatures.has(id):
+			list.append(creatures[id])
+	list.sort_custom(func(x: CreatureData, y: CreatureData) -> bool:
+		return x.rarity > y.rarity if x.rarity != y.rarity else x.display_name < y.display_name)
+	for c in list:
+		_grid.add_child(_pick_tile(c))
+	var full := squad_ids.size() == team_size()
+	_start.disabled = not full
+	_start.text = "START" if full else "PICK %d MORE" % (team_size() - squad_ids.size())
+
+
+## A team slot: number, creature and name; empty slots are dashed cream. Tap to take it out.
+func _slot(c: CreatureData, i: int) -> Control:
+	var b := Button.new()
+	b.name = "Slot%d" % (i + 1)
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(92, 84)
+	var fill := UiKit.WOOD.lerp(c.placeholder_color, 0.15) if c else UiKit.WOOD_DARK
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, UiKit.box(fill, UiKit.GOLD if c else UiKit.EDGE, 3, 6))
+	var num := UiKit.label(str(i + 1), 16, UiKit.GOLD)
+	num.position = Vector2(6, 0)
+	b.add_child(num)
+	if c:
+		var pic := UiKit.pic(c.art(form).icon(), 1)
+		pic.size = Vector2(92, 56)
+		pic.position = Vector2(0, 4)
+		b.add_child(pic)
+		var n := UiKit.label(c.form_name(form), 11)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.size = Vector2(92, 16)
+		n.position = Vector2(0, 62)
+		b.add_child(n)
+		b.pressed.connect(pick.bind(c.id))
+	else:
+		var e := UiKit.label("empty", 11, Color(UiKit.TEXT, 0.6))
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		e.size = Vector2(92, 84)
+		e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.add_child(e)
+	return b
+
+
+## An owned beast to pick: cream card; once in the team it shows its slot number in gold.
+func _pick_tile(c: CreatureData) -> Control:
+	var b := Button.new()
+	b.name = String(c.id)
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(63, 70)
+	var at := squad_ids.find(c.id)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, UiKit.box(UiKit.CREAM, UiKit.GOLD if at >= 0 else UiKit.CREAM_DARK, 3, 4))
+	var pic := UiKit.pic(c.art(form).icon(), 1)
+	pic.size = Vector2(63, 50)
+	pic.position = Vector2(0, 2)
+	b.add_child(pic)
+	var n := UiKit.label(c.form_name(form), 11, UiKit.INK, 0)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.size = Vector2(63, 16)
+	n.position = Vector2(0, 52)
+	n.clip_text = true
+	b.add_child(n)
+	if at >= 0:
+		b.modulate = Color(0.75, 0.75, 0.75)
+		var badge := Panel.new()
+		badge.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.WOOD_DARK, 2, 10))
+		badge.position = Vector2(43, 2)
+		badge.size = Vector2(18, 18)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k := UiKit.label(str(at + 1), 11, UiKit.WOOD_DARK, 0)
+		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		k.size = Vector2(18, 18)
+		badge.add_child(k)
+		b.add_child(badge)
+	b.pressed.connect(pick.bind(c.id))
+	return b
 
 
 func _section(text: String) -> Label:
-	var l := UiKit.label(text, 16, Color("c9d6ea"))
+	var l := UiKit.label(text, 11, UiKit.CREAM)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
 
 func _tile(tex: Texture2D, label_text: String, accent: Color, boss: bool, extra := "") -> Control:
 	var t := Panel.new()
-	t.custom_minimum_size = Vector2(76, 98 if extra != "" else 88)
+	t.custom_minimum_size = Vector2(68, 74)
 	t.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD.lerp(accent, 0.18), accent.darkened(0.1), 3 if boss else 2, 6))
 	var pic := UiKit.pic(tex, 1)
-	pic.size = Vector2(76, 52)
-	pic.position = Vector2(0, 4)
+	pic.size = Vector2(68, 50)
+	pic.position = Vector2(0, 2)
 	t.add_child(pic)
 	var l := UiKit.label(label_text, 11)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.size = Vector2(76, 16)
-	l.position = Vector2(0, 58)
+	l.size = Vector2(68, 16)
+	l.position = Vector2(0, 54)
 	t.add_child(l)
 	if extra != "":
 		var e := UiKit.label(extra, 11, accent.lightened(0.3))
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		e.size = Vector2(76, 16)
-		e.position = Vector2(0, 74)
+		e.size = Vector2(68, 16)
+		e.position = Vector2(0, 70)
 		t.add_child(e)
 	if boss:
 		var tag := UiKit.label("BOSS", 11, UiKit.WOOD_DARK, 0)
 		var chip := PanelContainer.new()
 		chip.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.GOLD, 0, 4))
 		chip.add_child(tag)
-		chip.position = Vector2(20, -8)
+		chip.position = Vector2(16, -8)
 		t.add_child(chip)
 	return t

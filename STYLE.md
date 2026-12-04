@@ -21,7 +21,8 @@ copy the concept's placeholder name ("Forest Clash"); the game is Bounce Beasts.
 | Action colours | Green = confirm / level up `#4f8a3c`; red = summon / danger and ribbons `#b03a2e`; gold = the one main action (PLAY) | |
 | Selected tab | Lighter cream-wood, raised 8 px, bigger label | `#c99a62` |
 | Currency bar | Dark wood chips: icon left, number right (Coins, Gems, Energy) | |
-| Hub backdrop | Peach-to-gold sunset bands with pixel clouds above the world's meadow | `#f5c08a` to `#fde4b6` |
+| Hub backdrop | The world's painted clearing (`WorldData.hub_art`, W1 `backgrounds/w1_hub.png`) over peach-to-gold sky bands for tall phones | `#f5c08a` to `#fde4b6` |
+| Stage map | Parchment map (`WorldData.map_art`) in a wood frame under a "SELECT STAGE" ribbon; wood discs with cream numbers on a dark dotted path, current stage green with the team leader on it, locked ones dimmed with a lock | |
 
 **Event skins (owner decision 2026-12-04):** the wood look is the base all year. A limited event
 brings a `UiSkin` (`data/skins/*.tres`, set on its `EventData`) that adds trim while the event
@@ -61,7 +62,7 @@ runs: Christmas = holly sprigs with berries on panel corners, snow caps on frame
 ## Worlds (one `data/biomes/*.tres` each)
 | World | Mood | Floor | Notes |
 |---|---|---|---|
-| 1. Sunny Meadow (`meadow`) | Green, welcoming, bright | Grass `#6bad4a` with lighter patches `#78ba52` and dark tufts `#4c8533` | First world. Warm sun haze at the top. Monsters: meadow pests (bats, beetles, moles) in muted purples and browns. Floor art `assets/backgrounds/meadow.png` (344×526, the arena at 1:1, bushes along the top where monsters enter, flowers and pebbles at the walls, calm centre). |
+| 1. Sunny Meadow (`meadow`) | Green, welcoming, bright | Grass `#6bad4a` with lighter patches `#78ba52` and dark tufts `#4c8533` | First world. Warm sun haze at the top. Monsters: meadow pests (bats, beetles, moles) in muted purples and browns. Floor art `assets/backgrounds/meadow.png` (344×526, the arena at 1:1; redrawn 2026-12-04 from concept_11: pines with red berries and round autumn trees along the top where monsters enter, berry bushes and dirt patches at the walls, calm olive-green centre `#919245`). Map `w1_map.png`, home `w1_hub.png`. |
 | Later: Misty Dungeon (`dungeon`) | Dark, mysterious | Stone tiles `#1c272f` / `#212d35`, grid `#141d25` | Palette from the concept art. |
 
 ## Locked from the hero (Emberkit, restyled 2026-12-04)

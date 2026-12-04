@@ -10,3 +10,7 @@ extends Resource
 @export var stages: Array[StageData] = []
 ## Stage slots shown on the map, playable or not yet built (shown locked as "coming soon").
 @export var planned_stages: int = 5
+## Stage-select map backdrop (parchment, concept_08); the path and nodes are drawn over it.
+@export var map_art: Texture2D
+## Home screen backdrop while this world is current (sky, pines, clearing; concept_02).
+@export var hub_art: Texture2D

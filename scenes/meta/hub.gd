@@ -1,6 +1,6 @@
 ## Home hub (mobile-meta-ui), in the wood-and-cream look of the owner's concepts
 ## (docs/concept/concept_02_hub.jpg): currency bar (Coins, Gems, Energy), then five tabs:
-## Play (the default), Summon, Roster, Shop and Event (only while an event runs). A stack holds
+## Play (the default), Summon, Beasts (owned creatures), Shop and Event (only while an event runs). A stack holds
 ## pushed screens and popups. Back: closes the top of the stack; on another tab goes to Play;
 ## on Play asks to quit.
 extends Control
@@ -15,7 +15,7 @@ const BAR_H := 74.0
 const TABS := [
 	[&"play", "Play", "claws"],
 	[&"summon", "Summon", "egg"],
-	[&"roster", "Roster", "book"],
+	[&"beasts", "Beasts", "paw"],
 	[&"shop", "Shop", "bag"],
 	[&"event", "Event", "star"],
 ]
@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_child(page_area)
 	pages[&"play"] = _play_page()
 	pages[&"summon"] = _summon_page()
-	pages[&"roster"] = _squad_page()
+	pages[&"beasts"] = _beasts_page()
 	pages[&"shop"] = _soon_page("bag", "SHOP", "Summon tickets, cosmetics and the event shop. One price for everyone, and nothing you pay for ever expires.")
 	if event:
 		pages[&"event"] = _event_page()
@@ -140,12 +140,25 @@ func _style_tab(b: Button, on: bool) -> void:
 # ---------------------------------------------------------------- frame
 
 func _build_backdrop() -> void:
-	var biome: BiomeData = GameData.world.biome
-	# Warm sunset sky above the meadow (concept_02).
+	var world: WorldData = GameData.world
+	# Warm sunset sky above the meadow (concept_02); the world's painted backdrop over it,
+	# bottom-aligned so the clearing stays above the tab bar on tall phones.
 	var sky := _Sky.new()
 	sky.size = Vector2(W, H)
 	add_child(sky)
-	UiKit.floor(self, biome, Rect2(0, TOP_H + 150, W, H - TOP_H - 150 - BAR_H))
+	if world.hub_art:
+		var art := TextureRect.new()
+		art.name = "Backdrop"
+		art.texture = world.hub_art
+		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		art.clip_contents = true
+		var ah := minf(world.hub_art.get_height(), H - BAR_H + 10.0)
+		art.size = Vector2(W, ah)
+		art.position = Vector2(0, H - BAR_H + 10.0 - ah)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(art)
+	else:
+		UiKit.floor(self, world.biome, Rect2(0, TOP_H + 150, W, H - TOP_H - 150 - BAR_H))
 
 
 ## Currencies: Coins, Gems, Energy. Static counters; tapping one says where it comes from.
@@ -252,7 +265,7 @@ func _play_page() -> Control:
 	# World name on a ribbon.
 	var world: WorldData = GameData.world
 	var rib := UiKit.ribbon("WORLD %d: %s" % [world.number, world.display_name.to_upper()], 216)
-	rib.position = Vector2((W - 216) / 2.0, 120)
+	rib.position = Vector2((W - 216) / 2.0, 166)
 	page.add_child(rib)
 	# The squad leader, big, sitting in the meadow with a shadow.
 	if leader:
@@ -260,12 +273,12 @@ func _play_page() -> Control:
 		var shadow := ColorRect.new()
 		shadow.color = Color(0.1, 0.2, 0.05, 0.35)
 		shadow.size = Vector2(96, 14)
-		shadow.position = Vector2((W - 96) / 2.0, ph * 0.62 + 4)
+		shadow.position = Vector2((W - 96) / 2.0, ph * 0.72 + 4)
 		page.add_child(shadow)
 		var hero := UiKit.pic(art.icon(), 4)
 		hero.name = "Hero"
 		hero.size = Vector2(192, 192)
-		hero.position = Vector2((W - 192) / 2.0, ph * 0.62 - 180)
+		hero.position = Vector2((W - 192) / 2.0, ph * 0.72 - 180)
 		page.add_child(hero)
 		_anim.append([hero, art, 0.0])
 	var play := UiKit.primary("PLAY", 60)
@@ -283,7 +296,9 @@ func _leader() -> CreatureData:
 	return GameData.creatures.get(squad[0]) if not squad.is_empty() else null
 
 
-## World map (pushed from PLAY): the stage path, bottom (stage 1) to top, zigzagging.
+## Stage select (pushed from PLAY), as in concept_08: a parchment map in a wood frame under a
+## "SELECT STAGE" ribbon; wooden stage discs on a dotted path winding up from stage 1 at the
+## bottom; the current stage is green with the team leader standing on it.
 func open_world_map() -> void:
 	var screen := Control.new()
 	screen.name = "WorldMap"
@@ -292,27 +307,60 @@ func open_world_map() -> void:
 	bg.color = UiKit.WOOD_DARK
 	bg.size = Vector2(W, H)
 	screen.add_child(bg)
-	UiKit.floor(screen, world.biome, Rect2(8, 48, W - 16, H - 56))
-	var head := _header(screen, "WORLD %d" % world.number)
-	var sub := UiKit.label(world.display_name, 16)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 52)
-	sub.size = Vector2(W, 22)
-	screen.add_child(sub)
-	var n := world.planned_stages
-	var pts: Array[Vector2] = []
-	var low := H - 120.0
-	for i in n:
-		var y := low - i * ((low - 140.0) / maxf(n - 1, 1))
-		pts.append(Vector2(110.0 if i % 2 == 0 else 250.0, y))
+	var head := _header(screen, "WORLD %d: %s" % [world.number, world.display_name.to_upper()])
+	var frame := Rect2(8, 54, W - 16, H - 62)
+	var board := Panel.new()
+	board.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 6, 8))
+	board.position = frame.position
+	board.size = frame.size
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(board)
+	if world.map_art:
+		var art := TextureRect.new()
+		art.texture = world.map_art
+		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		art.clip_contents = true
+		art.position = frame.position + Vector2(6, 6)
+		art.size = frame.size - Vector2(12, 12)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		screen.add_child(art)
+	var rib := UiKit.ribbon("SELECT STAGE", 200)
+	rib.position = Vector2((W - 200) / 2.0, frame.position.y - 6)
+	screen.add_child(rib)
+	var pts := map_points(world.planned_stages, Rect2(frame.position + Vector2(0, 70), frame.size - Vector2(0, 130)))
 	var path := _Dots.new()
 	path.points = pts
 	path.size = Vector2(W, H)
 	screen.add_child(path)
-	for i in n:
+	for i in pts.size():
 		screen.add_child(_stage_node(i, pts[i]))
+	var leader := _leader()
+	if leader:
+		var art := leader.art(_form(world.stages[0].config))
+		var on := UiKit.pic(art.icon(), 1)
+		on.name = "Leader"
+		on.size = Vector2(48, 48)
+		on.position = pts[current_stage()] + Vector2(-24, -66)
+		on.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		screen.add_child(on)
+		_anim.append([on, art, 0.0])
 	head.move_to_front()
 	push(screen)
+
+
+## Index of the stage to play next: the last playable one until save tracks clears (Phase 3).
+static func current_stage() -> int:
+	return maxi(GameData.world.stages.size() - 1, 0)
+
+
+## Stage disc centres, stage 1 at the bottom, winding left and right up the map in a gentle wave.
+static func map_points(n: int, area: Rect2) -> Array[Vector2]:
+	var pts: Array[Vector2] = []
+	for i in n:
+		var k := float(i) / maxf(n - 1, 1)
+		var x := area.get_center().x + area.size.x * 0.3 * sin(k * PI * 2.2 + 0.4)
+		pts.append(Vector2(x, area.end.y - k * area.size.y).round())
+	return pts
 
 
 ## Wood header strip with a back button and a title; returns it.
@@ -341,33 +389,41 @@ func _header(screen: Control, text: String) -> Control:
 	return head
 
 
+## A stage disc: wood with a cream number; green for the stage to play next; dim with a lock
+## for stages not built yet (tapping says so). Stage name on a small cream tag below.
 func _stage_node(i: int, at: Vector2) -> Control:
 	var world: WorldData = GameData.world
 	var open := i < world.stages.size()
-	var current_node := i == 0
+	var current_node := i == current_stage()
 	var b := Button.new()
 	b.name = "Stage%d" % (i + 1)
 	b.focus_mode = Control.FOCUS_NONE
-	b.size = Vector2(56, 56)
+	b.size = Vector2(52, 52)
 	b.position = at - b.size / 2.0
 	b.pivot_offset = b.size / 2.0
-	var fill := Color("e0a92e") if current_node else (UiKit.WOOD if open else Color("5a4a40"))
-	var border := UiKit.GOLD if current_node else (UiKit.EDGE if open else Color("7a6a5e"))
+	var fill := UiKit.GREEN if current_node else (UiKit.WOOD if open else Color("9c7a5c"))
 	for s in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(s, UiKit.box(fill, border, 3, 28))
+		var box := UiKit.box(fill, UiKit.OUTLINE, 3, 26)
+		box.border_width_bottom = 6
+		b.add_theme_stylebox_override(s, box)
+	b.text = "%d" % (i + 1)
+	b.add_theme_font_size_override("font_size", 22)
 	if open:
-		b.text = "%d" % (i + 1)
-		b.add_theme_font_size_override("font_size", 22)
-		var name_l := UiKit.label(world.stages[i].display_name, 16)
-		name_l.position = Vector2(-52, 58)
-		name_l.size = Vector2(160, 20)
+		var tag := PanelContainer.new()
+		tag.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 2, 4))
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.position = Vector2(-34, 56)
+		tag.custom_minimum_size = Vector2(120, 0)
+		var name_l := UiKit.label(world.stages[i].display_name, 11, UiKit.INK, 0)
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_child(name_l)
+		tag.add_child(name_l)
+		b.add_child(tag)
 		b.pressed.connect(open_prebattle.bind(world.stages[i]))
 	else:
-		var lk := UiKit.pic(UiKit.icon("lock"), 2)
-		lk.size = Vector2(32, 32)
-		lk.position = Vector2(12, 12)
+		b.modulate = Color(1, 1, 1, 0.85)
+		var lk := UiKit.pic(UiKit.icon("lock"), 1)
+		lk.size = Vector2(16, 16)
+		lk.position = Vector2(36, 32)
 		b.add_child(lk)
 		b.pressed.connect(func() -> void:
 			UiKit.toast(self, "Stage %d-%d is coming soon!" % [world.number, i + 1]))
@@ -482,43 +538,31 @@ func _event_page() -> Control:
 	return page
 
 
-## Squad tab: the three launch slots on top, every beast below. Tap a slot to pick it, tap a
-## beast to see it and put it in that slot (a beast already in the squad swaps places).
-var squad_slot := 0
-var _squad_refresh: Callable
+var _beasts_refresh: Callable
 
 
-func _squad_page() -> Control:
+## Beasts tab: every creature the player owns, to look at and (with save) level up and evolve.
+## The team for a stage is picked on the pre-battle screen, from these.
+func _beasts_page() -> Control:
 	var page := Control.new()
-	page.name = "Squad"
+	page.name = "Beasts"
 	var ph := H - TOP_H - BAR_H
-	var rib := UiKit.ribbon("ROSTER", 180)
+	var rib := UiKit.ribbon("MY BEASTS", 180)
 	rib.position = Vector2((W - 180) / 2.0, 4)
 	page.add_child(rib)
-	var hint := UiKit.label("Your team launches in this order. Tap a slot, then a beast.", 11)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.position = Vector2(0, 42)
-	hint.size = Vector2(W, 16)
-	page.add_child(hint)
-	var slots := HBoxContainer.new()
-	slots.name = "Slots"
-	slots.alignment = BoxContainer.ALIGNMENT_CENTER
-	slots.add_theme_constant_override("separation", 10)
-	slots.position = Vector2(0, 62)
-	slots.size = Vector2(W, 120)
-	page.add_child(slots)
-	var all_title := UiKit.label("ALL BEASTS (%d)" % GameData.creatures.size(), 16)
-	all_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	all_title.position = Vector2(0, 190)
-	all_title.size = Vector2(W, 20)
-	page.add_child(all_title)
+	var count := UiKit.label("", 11)
+	count.name = "Count"
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.position = Vector2(0, 42)
+	count.size = Vector2(W, 16)
+	page.add_child(count)
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(12, 214)
-	scroll.size = Vector2(W - 24, ph - 214 - 52)
+	scroll.position = Vector2(12, 62)
+	scroll.size = Vector2(W - 24, ph - 62 - 52)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	page.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.name = "Beasts"
+	grid.name = "Grid"
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
@@ -529,69 +573,39 @@ func _squad_page() -> Control:
 	form_btn.size = Vector2(W - 120, 36)
 	form_btn.pressed.connect(func() -> void:
 		GameData.preview_form = _form(cfg) % 3 + 1
-		_squad_refresh.call())
+		_beasts_refresh.call())
 	page.add_child(form_btn)
-	_squad_refresh = func() -> void:
-		for n in slots.get_children() + grid.get_children():
+	_beasts_refresh = func() -> void:
+		for n in grid.get_children():
 			n.queue_free()
 		_anim = _anim.filter(func(e: Array) -> bool:
 			return is_instance_valid(e[0]) and not (e[0] as Node).is_queued_for_deletion())
 		var f := _form(cfg)
-		var squad := GameData.squad_for(cfg)
-		for i in squad.size():
-			slots.add_child(_squad_slot(GameData.creatures.get(squad[i]), f, i))
-		var all: Array = GameData.creatures.values()
-		all.sort_custom(func(x: CreatureData, y: CreatureData) -> bool:
-			return x.rarity > y.rarity if x.rarity != y.rarity else x.display_name < y.display_name)
-		for c: CreatureData in all:
-			grid.add_child(_beast_tile(c, f, squad.find(c.id)))
+		for c in owned_beasts():
+			grid.add_child(_beast_tile(c, f))
+		count.text = "%d of %d beasts found. Tap one to see it." % [GameData.owned.size(), GameData.creatures.size()]
 		form_btn.text = "Preview form: %d of 3 (playtest)" % f
-	_squad_refresh.call()
+	_beasts_refresh.call()
 	return page
+
+
+## Owned creatures, rarest first, then by name.
+static func owned_beasts() -> Array[CreatureData]:
+	var out: Array[CreatureData] = []
+	for id in GameData.owned:
+		if GameData.creatures.has(id):
+			out.append(GameData.creatures[id])
+	out.sort_custom(func(x: CreatureData, y: CreatureData) -> bool:
+		return x.rarity > y.rarity if x.rarity != y.rarity else x.display_name < y.display_name)
+	return out
 
 
 func _form(cfg: RunConfig) -> int:
 	return GameData.preview_form if GameData.preview_form > 0 else cfg.squad_forms[0]
 
 
-## One launch slot: number, idling creature, name and role. Gold border when selected.
-func _squad_slot(c: CreatureData, form: int, i: int) -> Control:
-	var b := Button.new()
-	b.name = "Slot%d" % (i + 1)
-	b.custom_minimum_size = Vector2(100, 120)
-	var accent := c.placeholder_color if c else UiKit.EDGE
-	var sel := i == squad_slot
-	var box := UiKit.box(UiKit.WOOD.lerp(accent, 0.12), UiKit.GOLD if sel else UiKit.EDGE, 4 if sel else 3, 6)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(st, box)
-	b.pressed.connect(func() -> void:
-		squad_slot = i
-		_squad_refresh.call())
-	var num := UiKit.label(str(i + 1), 16, UiKit.GOLD)
-	num.position = Vector2(8, 2)
-	b.add_child(num)
-	if c:
-		var art := c.art(form)
-		var pic := UiKit.pic(art.icon(), 2)
-		pic.size = Vector2(100, 72)
-		pic.position = Vector2(0, 4)
-		b.add_child(pic)
-		_anim.append([pic, art, i * 0.37])
-		var n := UiKit.label(c.form_name(form), 16)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n.position = Vector2(0, 76)
-		n.size = Vector2(100, 20)
-		b.add_child(n)
-		var r := UiKit.label(String(c.role).capitalize(), 11, accent.lightened(0.3))
-		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		r.position = Vector2(0, 97)
-		r.size = Vector2(100, 16)
-		b.add_child(r)
-	return b
-
-
-## A beast in the collection grid, framed in its rarity colour; shows its slot if in the squad.
-func _beast_tile(c: CreatureData, form: int, in_slot: int) -> Control:
+## A beast in the collection grid: cream card, rarity stars, level, name.
+func _beast_tile(c: CreatureData, form: int) -> Control:
 	var b := Button.new()
 	b.name = String(c.id)
 	b.custom_minimum_size = Vector2(78, 92)
@@ -608,26 +622,19 @@ func _beast_tile(c: CreatureData, form: int, in_slot: int) -> Control:
 	var stars := UiKit.label("★".repeat(c.rarity + 1), 11, rc.darkened(0.2), 2)
 	stars.position = Vector2(6, 2)
 	b.add_child(stars)
+	var lv := UiKit.label("Lv 1", 11)
+	lv.position = Vector2(6, 52)
+	b.add_child(lv)
 	var n := UiKit.label(c.form_name(form), 11, UiKit.INK, 0)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.position = Vector2(0, 70)
 	n.size = Vector2(78, 16)
 	b.add_child(n)
-	if in_slot >= 0:
-		var badge := Panel.new()
-		badge.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD, UiKit.WOOD_DARK, 2, 10))
-		badge.position = Vector2(56, 4)
-		badge.size = Vector2(18, 18)
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var k := UiKit.label(str(in_slot + 1), 11, UiKit.WOOD_DARK, 0)
-		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		k.size = Vector2(18, 18)
-		badge.add_child(k)
-		b.add_child(badge)
 	return b
 
 
-## A beast's details, with a button to put it in the selected launch slot.
+## A beast's page: tags, the idling creature, its ability, and the power-up actions (level up,
+## evolve), which arrive with save in Phase 3.
 func open_beast(c: CreatureData) -> void:
 	var cfg: RunConfig = GameData.world.stages[0].config
 	var form := _form(cfg)
@@ -642,36 +649,27 @@ func open_beast(c: CreatureData) -> void:
 	pic.custom_minimum_size = Vector2(0, 150)
 	box.add_child(pic)
 	_anim.append([pic, art, 0.0])
+	var stats := UiKit.label("Level 1   ·   Form %d of 3   ·   Damage %d" % [form, c.base_damage], 16, UiKit.GOLD)
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(stats)
 	var desc := UiKit.label(c.description, 16, UiKit.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(W - 84, 0)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(desc)
-	var squad := GameData.squad_for(cfg)
-	var at := squad.find(c.id)
-	var put := UiKit.primary("IN SLOT %d" % (at + 1) if at == squad_slot else "PUT IN SLOT %d" % (squad_slot + 1), 52)
-	put.name = "Put"
-	put.disabled = at == squad_slot
-	put.pressed.connect(func() -> void:
-		put_in_squad(c.id, squad_slot)
-		pop()
-		_squad_refresh.call())
-	box.add_child(put)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for spec in [["LevelUp", "LEVEL UP", UiKit.GREEN, "Levelling up"], ["Evolve", "EVOLVE", UiKit.GOLD_DARK, "Evolving"]]:
+		var btn := UiKit.button(spec[1], 48, spec[2], 16)
+		btn.name = spec[0]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(_coming(spec[3] + " and power-ups"))
+		row.add_child(btn)
+	box.add_child(row)
 	var close := UiKit.button("Close", 40, UiKit.WOOD, 16)
 	close.pressed.connect(pop)
 	box.add_child(close)
-	(box.get_parent() as Control).position.y = maxf(40.0, (H - 560.0) / 2.0)
-
-
-## Puts a beast in a launch slot; if it was already in another slot the two swap places.
-func put_in_squad(id: StringName, slot: int) -> void:
-	var cfg: RunConfig = GameData.world.stages[0].config
-	var squad: Array[StringName] = GameData.squad_for(cfg).duplicate()
-	var was := squad.find(id)
-	if was >= 0:
-		squad[was] = squad[slot]
-	squad[slot] = id
-	GameData.squad = squad
+	(box.get_parent() as Control).position.y = maxf(40.0, (H - 600.0) / 2.0)
 
 
 func _soon_page(icon: String, title_text: String, text: String) -> Control:
@@ -720,7 +718,9 @@ func pop() -> void:
 
 func open_prebattle(stage: StageData) -> void:
 	push(PreBattle.make(stage, GameData.world, GameData.creatures, _form(stage.config),
-			func() -> void: start_stage(stage), pop, GameData.squad_for(stage.config)))
+			func(team: Array[StringName]) -> void:
+				GameData.squad = team
+				start_stage(stage), pop, GameData.squad_for(stage.config), GameData.owned))
 
 
 func start_stage(stage: StageData) -> void:
@@ -814,10 +814,10 @@ class _Dots extends Control:
 		for i in range(points.size() - 1):
 			var a := points[i]
 			var b := points[i + 1]
-			var steps := int(a.distance_to(b) / 12.0)
+			var steps := int(a.distance_to(b) / 14.0)
 			for k in range(1, steps):
 				var p := a.lerp(b, float(k) / steps)
-				draw_rect(Rect2(p.round() - Vector2(2, 2), Vector2(4, 4)), Color(1, 1, 1, 0.55))
+				draw_rect(Rect2(p.round() - Vector2(3, 3), Vector2(6, 6)), UiKit.OUTLINE)
 
 
 ## Warm sunset sky (concept_02): bands from peach at the top to pale gold at the horizon.
