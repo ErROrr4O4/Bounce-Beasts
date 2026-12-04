@@ -62,6 +62,10 @@ var spawned := 0
 var resolved := 0
 var spawn_timer := 0.0
 var boss_spawned := false
+## This wave's monsters in spawn order (WaveData.spawn_order).
+var _spawn_queue: Array[WaveGroup] = []
+## Monsters added mid-wave (split pieces, summons); the wave clears when they are gone too.
+var _extra := 0
 var wave_clear_pending := false
 var _bot_wait := 0.0
 var _tiles: Array[Vector2i] = []
@@ -161,6 +165,8 @@ func _start_wave() -> void:
 	resolved = 0
 	spawn_timer = 0.6
 	boss_spawned = false
+	_extra = 0
+	_spawn_queue = state.current_wave().spawn_order(state.rng)
 	wave_clear_pending = false
 	phase = Phase.PLAYING
 	selected = 0
@@ -172,24 +178,31 @@ func _start_wave() -> void:
 
 func _wave_total() -> int:
 	var w := state.current_wave()
-	return w.monster_count + (1 if w.boss else 0)
+	return _spawn_queue.size() + (1 if w.boss else 0) + _extra
 
 
-func _spawn_monster(boss: bool) -> void:
+## Spawns the wave's boss, or one monster of group g (default: the wave's first group) at the
+## top, or at `at` without the entrance rush (split pieces, summons).
+func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy:
 	var w := state.current_wave()
-	var r := w.boss_radius if boss else w.monster_radius
+	if not boss and g == null:
+		g = w.groups()[0]
+	var r := w.boss_radius if boss else g.radius
+	var wob := 6.0 if boss else g.wobble
 	var m := Enemy.new()
-	var margin := r + w.wobble + 4.0
-	m.position = Vector2(arena.get_center().x if boss else state.rng.randf_range(arena.position.x + margin,
-			arena.end.x - margin), arena.position.y + r + 4.0)
+	var margin := r + wob + 4.0
+	if at != Vector2.INF:
+		m.position = Vector2(clampf(at.x, arena.position.x + r, arena.end.x - r), clampf(at.y, arena.position.y + r, defend_y - r))
+	else:
+		m.position = Vector2(arena.get_center().x if boss else state.rng.randf_range(arena.position.x + margin,
+				arena.end.x - margin), arena.position.y + r + 4.0)
 	var speed_mult := maxf(0.2, 1.0 + state.mod(&"monster_speed_bonus"))
 	if boss:
-		m.setup(w.boss_hp, w.boss_attack, r, w.boss_speed * speed_mult, 6.0, true, defend_y, 0.0)
+		m.setup(w.boss_hp, w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
 	else:
-		m.setup(w.monster_hp, w.monster_attack, r, w.monster_speed * speed_mult, w.wobble, false, defend_y,
-				state.rng.randf() * TAU)
+		m.setup(g.hp, g.attack, r, g.speed * speed_mult, wob, false, defend_y, state.rng.randf() * TAU)
 	var depth := cfg.boss_entrance_depth if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
-	m.rush_until_y = arena.position.y + arena.size.y * depth
+	m.rush_until_y = arena.position.y + arena.size.y * depth if at == Vector2.INF else -INF
 	m.rush_speed = cfg.entrance_speed
 	m.rush_ease = cfg.entrance_ease
 	m.min_x = arena.position.x
@@ -199,11 +212,34 @@ func _spawn_monster(boss: bool) -> void:
 	m.control_limit = cfg.control_limit
 	m.control_immunity = cfg.control_immunity
 	m.control_decay = cfg.control_decay
-	m.art = w.boss_monster if boss else w.monster
+	m.art = w.boss_monster if boss else g.monster
 	m.died.connect(_on_monster_died)
 	m.reached_line.connect(_on_monster_reached)
 	m.burn_ticked.connect(_on_burn_tick)
+	m.summoned.connect(_on_summon)
 	_monsters.add_child(m)
+	return m
+
+
+## Adds count monsters of g on a fan around `center` mid-wave; they count toward the wave.
+func _spawn_around(g: WaveGroup, center: Vector2, dist: float) -> void:
+	_extra += g.count
+	for p in Enemy.fan(g.count, dist):
+		# Deferred: deaths arrive inside physics callbacks, where bodies can't be added.
+		(func() -> void:
+			if phase == Phase.PLAYING:
+				_spawn_monster(false, g, center + p)).call_deferred()
+
+
+## A boss's summon ring has charged: plant its monsters.
+func _on_summon(m: Enemy) -> void:
+	if phase != Phase.PLAYING:
+		return
+	var l := m.look()
+	state.stats.summons += 1
+	Fx.ring(_fx, m.position, m.radius + l.summon_spread, Color(0.85, 1.0, 0.6), 0.3)
+	sfx.play(&"chime", 0.3)
+	_spawn_around(l.summon, m.position, m.radius + l.summon_spread)
 
 
 func monsters() -> Array[Enemy]:
@@ -228,6 +264,9 @@ func _on_monster_died(m: Enemy) -> void:
 		juice.hit_stop(f.boss_kill_stop if m.is_boss else f.kill_stop)
 	if m.burn_left > 0.0:  # is_burning() is false once dead
 		_spread_fire(m)
+	if look and look.split and phase == Phase.PLAYING:
+		state.stats.monster_splits += 1
+		_spawn_around(look.split, m.position, m.radius * 0.6 + look.split.radius)
 	_check_wave_clear()
 
 
@@ -404,7 +443,13 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 	if ability == &"phase_pounce" and ball.just_pierced:
 		state.stats.pierces += 1
 		m.weaken(state.ability(ball.creature, "weak_time"), state.ability(ball.creature, "weak_mult"))
-	_damage(m, hit_damage(ball), ball.bounces)
+	var shield := m.shield_factor(ball.position)
+	if shield < 1.0:
+		state.stats.blocked += 1
+		Fx.ring(_fx, ball.position.lerp(m.position, 0.5), 8.0, Color(0.8, 0.8, 0.85), 0.15)
+		_damage(m, roundi(hit_damage(ball) * shield), 0, Color(0.7, 0.7, 0.75))
+	else:
+		_damage(m, hit_damage(ball), ball.bounces)
 	if ability == &"split" and not ball.has_split and not ball.is_split_child:
 		ball.has_split = true
 		_split.call_deferred(ball)
@@ -618,12 +663,12 @@ func _physics_process(delta: float) -> void:
 		return
 	run_time += delta
 	var w := state.current_wave()
-	if spawned < w.monster_count:
+	if spawned < _spawn_queue.size():
 		spawn_timer -= delta
 		if spawn_timer <= 0.0:
 			spawn_timer = w.spawn_interval
 			spawned += 1
-			_spawn_monster(false)
+			_spawn_monster(false, _spawn_queue[spawned - 1])
 	elif w.boss and not boss_spawned:
 		boss_spawned = true
 		_spawn_monster(true)

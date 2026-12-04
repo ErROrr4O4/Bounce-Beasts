@@ -14,7 +14,8 @@ var modifiers: Dictionary = {}  # StringName -> float
 var picked_upgrades: Array[StringName] = []
 var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0,
 	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0, "zaps": 0, "splits": 0,
-	"knockbacks": 0, "glows": 0, "quills": 0, "flashes": 0, "pierces": 0, "bubbles": 0, "whirls": 0, "strings": 0}
+	"knockbacks": 0, "glows": 0, "quills": 0, "flashes": 0, "pierces": 0, "bubbles": 0, "whirls": 0, "strings": 0,
+	"monster_splits": 0, "summons": 0, "blocked": 0}
 
 
 ## squad_ids: the player's chosen squad (GameData.squad); empty uses the config's squad.

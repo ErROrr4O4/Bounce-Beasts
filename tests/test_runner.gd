@@ -40,6 +40,8 @@ const TESTS := [
 	"test_limited_events",
 	"test_energy_rules",
 	"test_string_of_lights",
+	"test_wave_mix",
+	"test_monster_behaviours",
 ]
 
 ## Every ability the run implements and the ability_params keys it reads.
@@ -1097,5 +1099,136 @@ func test_control_limit() -> bool:
 	y = m.position.y
 	run._batch2_on_hit(p, m)
 	check(y - m.position.y < first, "repeated knockbacks push less (%.1f then %.1f)" % [first, y - m.position.y])
+	run.free()
+	return true
+
+
+## A wave can mix monster kinds: lead groups walk in first, every monster is spawned once, and
+## pre-battle lists each kind (and what it splits into).
+func test_wave_mix() -> bool:
+	var piece := MonsterData.new()
+	piece.id = &"piece"
+	var splitter := MonsterData.new()
+	splitter.id = &"splitter"
+	splitter.split = _group(piece, 2, 3)
+	var w := WaveData.new()
+	w.monster_count = 5
+	var lead := _group(splitter, 2, 10)
+	lead.lead = true
+	w.mix = [lead, _group(piece, 3, 4)] as Array[WaveGroup]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var order := w.spawn_order(rng)
+	check(order.size() == 10, "every monster of every group spawns (%d)" % order.size())
+	check(order[0] == lead and order[1] == lead, "lead group walks in first")
+	check(order.slice(2).count(lead) == 0, "and only first")
+	var one := WaveData.new()
+	one.monster_count = 4
+	var before := rng.state
+	check(one.spawn_order(rng).size() == 4 and rng.state == before, "a one-kind wave uses no random draws")
+	var cfg := RunConfig.new()
+	cfg.waves = [w] as Array[WaveData]
+	var found := PreBattle.monsters_of(cfg)
+	check(found.monsters.has(splitter) and found.monsters.has(piece) and found.monsters.size() == 2,
+			"pre-battle lists the mix and split pieces once (%d)" % found.monsters.size())
+	return true
+
+
+func _group(m: MonsterData, count: int, hp: int) -> WaveGroup:
+	var g := WaveGroup.new()
+	g.monster = m
+	g.count = count
+	g.hp = hp
+	g.radius = 8.0
+	g.wobble = 0.0
+	return g
+
+
+## World 2 behaviours (docs/design/world_2.md): split, shield from below, hop with a crouch that
+## control cancels, and boss summons; spawned monsters count toward clearing the wave.
+func test_monster_behaviours() -> bool:
+	var cr: Dictionary = data.creatures
+	var run: Node = await _ability_run([&"ember_fox", &"pebblepup", &"jelly_slime"] as Array[StringName])
+	for m in run.monsters():
+		m.queue_free()
+	run.set_physics_process(false)
+	await process_frame
+	var dt := 1.0 / 60.0
+	# Splitter: dies into its pieces, which count toward the wave.
+	var piece := MonsterData.new()
+	var look := MonsterData.new()
+	look.split = _group(piece, 2, 3)
+	var m := _monster_at(run, Vector2(180, 200))
+	m.art = look
+	var total: int = run._wave_total()
+	m.take_damage(9999)
+	check(run._wave_total() == total + 2, "a split adds its pieces to the wave (%d -> %d)" % [total, run._wave_total()])
+	await process_frame
+	var pieces: Array = run.monsters().filter(func(e: Enemy) -> bool: return e.art == piece)
+	check(pieces.size() == 2, "it bursts into 2 pieces (%d)" % pieces.size())
+	check(pieces.all(func(e: Enemy) -> bool: return e.hp == 3 and e.position.distance_to(Vector2(180, 200)) < 40.0),
+			"pieces have their own HP and land where it died")
+	for e in pieces:
+		e.free()
+	# Shield: hits from below deal shield_mult, from the side or above full damage.
+	var shell := MonsterData.new()
+	shell.shield_mult = 0.25
+	m = _monster_at(run, Vector2(180, 200))
+	m.art = shell
+	m.max_hp = 9999
+	m.hp = 9999
+	check(is_equal_approx(m.shield_factor(Vector2(180, 230)), 0.25), "a hit from below is blocked to 25%")
+	check(m.shield_factor(Vector2(150, 195)) == 1.0, "a hit from the side or above is full")
+	var b := _ball(run, cr[&"pebblepup"], Vector2(180, 222))
+	b.bounces = 0
+	var full: int = run.hit_damage(b)
+	run._on_hit_monster(b, m)
+	check(9999 - m.hp == maxi(1, roundi(full * 0.25)), "the run applies the shield (%d of %d)" % [9999 - m.hp, full])
+	b.free()
+	m.free()
+	# Hopper: crouches (marker shown), then hops hop_distance; a stun in the crouch cancels it.
+	var hop := MonsterData.new()
+	hop.hop_every = 1.0
+	hop.hop_warning = 0.5
+	hop.hop_distance = 48.0
+	m = _monster_at(run, Vector2(180, 100))
+	m.art = hop
+	m.speed = 0.0
+	m.set_physics_process(false)
+	for i in 36:
+		m._physics_process(dt)
+	check(m.is_crouching(), "it crouches before the hop")
+	for i in 40:
+		m._physics_process(dt)
+	check(is_equal_approx(m.position.y, 148.0), "then hops 48 px (%.1f)" % m.position.y)
+	for i in 36:
+		m._physics_process(dt)
+	check(m.is_crouching(), "crouching again")
+	m.stun(0.2)
+	for i in 30:
+		m._physics_process(dt)
+	check(is_equal_approx(m.position.y, 148.0) and not m.is_crouching(), "a stun in the crouch cancels the hop")
+	m.immune_left = 99.0
+	m._hop_t = 0.9
+	m.push(Vector2(0, -10))
+	check(m.is_crouching(), "an immune monster keeps its hop")
+	m.free()
+	# Summoner: its ring charges, then it plants its summons, which count toward the wave.
+	var boss := MonsterData.new()
+	boss.summon = _group(piece, 3, 5)
+	boss.summon_every = 1.0
+	boss.summon_warning = 0.5
+	m = _monster_at(run, Vector2(180, 120))
+	m.art = boss
+	m.set_physics_process(false)
+	total = run._wave_total()
+	for i in 36:
+		m._physics_process(dt)
+	check(m.is_charging_summon(), "the summon ring glows first")
+	for i in 30:
+		m._physics_process(dt)
+	await process_frame
+	check(run._wave_total() == total + 3, "summons count toward the wave")
+	check(run.monsters().filter(func(e: Enemy) -> bool: return e.art == piece).size() == 3, "it plants 3")
 	run.free()
 	return true

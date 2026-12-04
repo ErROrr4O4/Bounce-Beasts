@@ -43,11 +43,23 @@ static func monsters_of(cfg: RunConfig) -> Dictionary:
 	var list: Array[MonsterData] = []
 	var boss: MonsterData = null
 	for w in cfg.waves:
-		if w.monster and not list.has(w.monster):
-			list.append(w.monster)
+		for g in w.groups():
+			_add_monster(list, g.monster)
 		if w.boss and w.boss_monster:
 			boss = w.boss_monster
+			for g in [boss.split, boss.summon]:
+				if g:
+					_add_monster(list, g.monster)
 	return {"monsters": list, "boss": boss}
+
+
+## Adds m and what it splits into (Puffcap then Spore Puff), once each.
+static func _add_monster(list: Array[MonsterData], m: MonsterData) -> void:
+	if m == null or list.has(m):
+		return
+	list.append(m)
+	if m.split:
+		_add_monster(list, m.split.monster)
 
 
 func _ready() -> void:

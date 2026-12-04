@@ -5,6 +5,8 @@ extends StaticBody2D
 signal died(enemy: Enemy)
 signal reached_line(enemy: Enemy)
 signal burn_ticked(enemy: Enemy)
+## A summoner's ring has charged: the run plants its summons now.
+signal summoned(enemy: Enemy)
 
 var hp := 6
 var max_hp := 6
@@ -52,6 +54,11 @@ var art: CreatureArt
 ## Flames drawn on the body while burning (a looping FxData); null draws the greybox ring.
 var burn_fx: FxData
 var _since_hit := 99.0
+## Hopper: seconds into the hop cycle, and pixels of the current hop still to travel.
+var _hop_t := 0.0
+var _hop_left := 0.0
+## Summoner: seconds into the summon cycle.
+var _summon_t := 0.0
 
 
 func setup(health: int, atk: int, r: float, spd: float, wob: float, boss: bool, line_y: float,
@@ -101,6 +108,44 @@ func damage_taken_mult() -> float:
 func stun(duration: float) -> void:
 	if can_control():
 		stun_left = maxf(stun_left, duration)
+		_cancel_hop()
+
+
+## Behaviour (split, shield, hop, summon) comes with the look; null = a plain walker.
+func look() -> MonsterData:
+	return art as MonsterData
+
+
+## Damage share of a creature hit coming from `from`: shielded monsters block hits from below.
+func shield_factor(from: Vector2) -> float:
+	var l := look()
+	if l == null or l.shield_mult >= 1.0 or from.y <= position.y:
+		return 1.0
+	return l.shield_mult
+
+
+## Crouching before a hop (the landing marker shows).
+func is_crouching() -> bool:
+	var l := look()
+	return l != null and l.hop_every > 0.0 and not dead and _hop_left <= 0.0 \
+			and _hop_t >= l.hop_every - l.hop_warning
+
+
+func is_hopping() -> bool:
+	return _hop_left > 0.0 and not dead
+
+
+## A stun or knockback during the crouch makes it start the cycle over.
+func _cancel_hop() -> void:
+	if is_crouching():
+		_hop_t = 0.0
+
+
+## The summon ring is glowing.
+func is_charging_summon() -> bool:
+	var l := look()
+	return l != null and l.summon and l.summon_every > 0.0 and not dead \
+			and _summon_t >= l.summon_every - l.summon_warning
 
 
 ## False while it has shaken off control (or is dead): pulls, dazzles and knockbacks do nothing.
@@ -143,6 +188,8 @@ func is_stunned() -> bool:
 func push(offset: Vector2) -> void:
 	if dead:
 		return
+	if can_control():
+		_cancel_hop()
 	position += offset
 	position.y = maxf(position.y, -radius)
 	_base_x += offset.x
@@ -216,8 +263,13 @@ func _physics_process(delta: float) -> void:
 	if stun_left > 0.0:
 		stun_left = maxf(stun_left - delta, 0.0)
 	else:
-		position.y += current_speed() * delta
-		position.x = clampf(_base_x + sin(_t * 2.2 + _phase) * wobble, min_x + radius, max_x - radius)
+		_march(delta)
+	var l := look()
+	if l and l.summon and l.summon_every > 0.0:
+		_summon_t += delta
+		if _summon_t >= l.summon_every:
+			_summon_t = 0.0
+			summoned.emit(self)
 	if burn_left > 0.0:
 		burn_left -= delta
 		_tick += delta
@@ -228,6 +280,25 @@ func _physics_process(delta: float) -> void:
 		reached_line.emit(self)
 
 
+func _march(delta: float) -> void:
+	var l := look()
+	if _hop_left > 0.0:
+		var step := minf(_hop_left, l.hop_distance / maxf(l.hop_time, 0.01) * delta)
+		_hop_left -= step
+		position.y += step
+		return
+	if l and l.hop_every > 0.0:
+		_hop_t += delta
+		if _hop_t >= l.hop_every:
+			_hop_t = 0.0
+			_hop_left = l.hop_distance
+			return
+		if is_crouching():
+			return
+	position.y += current_speed() * delta
+	position.x = clampf(_base_x + sin(_t * 2.2 + _phase) * wobble, min_x + radius, max_x - radius)
+
+
 func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
@@ -236,7 +307,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var body := Color(0.42, 0.3, 0.55) if is_boss else Color(0.36, 0.27, 0.38)
+	var l := look()
+	var body := l.placeholder_color if l else (Color(0.42, 0.3, 0.55) if is_boss else Color(0.36, 0.27, 0.38))
 	if _flash > 0.0:
 		body = Color.WHITE
 	# Shadow stays on the ground; the body hovers and breathes above it.
@@ -251,6 +323,9 @@ func _draw() -> void:
 			breath = Vector2(1.0 - b * 0.5, 1.0 + b)
 		var every := anim.blink_every * (0.8 + 0.4 * fposmod(_phase, 1.0))
 		blink = fposmod(_t + _phase, every) < anim.blink_time
+	_draw_telegraphs(l)
+	if is_crouching():
+		breath *= Vector2(1.2, 0.8)
 	# A flat ellipse under the feet: shrinks a little as the body hovers up.
 	draw_set_transform(Vector2(0, radius * 0.9), 0.0, squash * Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, radius * 0.8 * (1.0 + hover * 0.03), Color(0, 0, 0, 0.25))
@@ -283,6 +358,14 @@ func _draw() -> void:
 			var a := _t * 5.0 + k * TAU / 3.0
 			var p := Vector2(cos(a) * radius * 0.8, -radius - 3.0 + sin(a) * 2.5)
 			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color(1.0, 0.92, 0.45))
+	if l and l.shield_mult < 1.0 and not (art and art.sprite):
+		# Greybox shield: a thick grey cap on the bottom half.
+		draw_arc(Vector2(0, hover), radius + 1.0, 0.25, PI - 0.25, 16, Color(0.75, 0.75, 0.8), 4.0)
+	if l and l.split and hp * 2 <= max_hp:
+		# Splitter about to burst: cracks across the cap.
+		var c := Color(1, 0.9, 0.95)
+		draw_polyline(PackedVector2Array([Vector2(-radius * 0.6, hover - radius * 0.3), Vector2(-radius * 0.2, hover),
+				Vector2(0.1 * radius, hover - radius * 0.4), Vector2(radius * 0.5, hover - radius * 0.1)]), c, 1.0)
 	# HP bar (does not hover).
 	draw_set_transform(Vector2.ZERO, 0.0, squash)
 	if hp < max_hp:
@@ -293,6 +376,34 @@ func _draw() -> void:
 	if is_boss:
 		draw_string(ThemeDB.fallback_font, Vector2(-radius, -radius - 6), str(hp), HORIZONTAL_ALIGNMENT_CENTER,
 				radius * 2.0, 11, Color.WHITE)
+
+
+## Hop landing marker and summon ring, on the ground (no squash, no hover).
+func _draw_telegraphs(l: MonsterData) -> void:
+	draw_set_transform(Vector2.ZERO)
+	if is_crouching():
+		var k := clampf((_hop_t - (l.hop_every - l.hop_warning)) / maxf(l.hop_warning, 0.01), 0.0, 1.0)
+		var at := Vector2(0, l.hop_distance + radius * 0.9)
+		var col := Color(1, 0.35, 0.3, 0.4 + 0.5 * k)
+		draw_set_transform(at, 0.0, Vector2(1.0, 0.4))
+		draw_arc(Vector2.ZERO, radius * (1.4 - 0.4 * k), 0.0, TAU, 20, col, 2.0)
+		draw_circle(Vector2.ZERO, radius * 0.3, col)
+		draw_set_transform(Vector2.ZERO)
+	if is_charging_summon():
+		var k := clampf((_summon_t - (l.summon_every - l.summon_warning)) / maxf(l.summon_warning, 0.01), 0.0, 1.0)
+		var r := radius + l.summon_spread
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0.85, 1.0, 0.6, 0.3 + 0.6 * k), 2.0 + 2.0 * k)
+		for p in fan(l.summon.count, r):
+			draw_circle(p, 2.0 + 3.0 * k, Color(0.85, 1.0, 0.6, 0.5 + 0.5 * k))
+
+
+## n points on a fan below the centre at distance r (where summons and split pieces land).
+static func fan(n: int, r: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in n:
+		var a := 0.0 if n == 1 else lerpf(-PI * 0.45, PI * 0.45, float(i) / (n - 1))
+		out.append(Vector2.DOWN.rotated(a) * r)
+	return out
 
 
 ## Sprite drawn with its feet on the shadow; the hit pose plays after a hit, idle otherwise.
