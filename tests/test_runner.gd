@@ -45,6 +45,7 @@ const TESTS := [
 	"test_screens_fit",
 	"test_home_pet",
 	"test_text_fits_font",
+	"test_map_nothing_overlaps",
 ]
 
 ## Every ability the run implements and the ability_params keys it reads.
@@ -1442,3 +1443,51 @@ func _collect_files(dir: String, out: Array[String]) -> void:
 			out.append(dir.path_join(f))
 	for d in DirAccess.get_directories_at(dir):
 		_collect_files(dir.path_join(d), out)
+
+
+## On every world's map, with the team standing on each stage in turn, no stage's disc, name
+## tag, boss plate or boss picture touches another stage's, a boss never hides its own disc or
+## labels, and the standing beast touches nothing.
+func test_map_nothing_overlaps() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var was_world: WorldData = gd.world
+	var was_cleared: Dictionary = gd.cleared.duplicate()
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	for w: WorldData in gd.worlds:
+		gd.world = w
+		var bad := []
+		for cur in w.stages.size():
+			gd.cleared.clear()
+			for k in cur:
+				gd.cleared[w.stages[k].id] = true
+			hub.open_world_map()
+			await process_frame  # containers settle to their real sizes
+			var map: Control = hub.stack[0]
+			var items := []  # [owner, part, Rect2]
+			for i in w.planned_stages:
+				var disc: Control = map.find_child("Stage%d" % (i + 1), true, false)
+				items.append([i, "disc", disc.get_global_rect()])
+				for part in ["Tag", "BossPlate", "Boss"]:
+					var c: Control = disc.find_child(part, false, false)
+					if c:
+						items.append([i, part, c.get_global_rect()])
+			var leader: Control = map.find_child("Leader", true, false)
+			if leader:
+				items.append([-1, "beast", leader.get_global_rect()])
+			for a in items.size():
+				for b in range(a + 1, items.size()):
+					var x: Array = items[a]
+					var y: Array = items[b]
+					var same: bool = x[0] == y[0]
+					if same and x[1] != "Boss" and y[1] != "Boss":
+						continue  # a disc and its own labels are laid out together
+					if (x[2] as Rect2).grow(-1.0).intersects((y[2] as Rect2).grow(-1.0)):
+						bad.append("%s of stage %d %s / %s of stage %d %s (beast on %d)" % [x[1], x[0] + 1, x[2], y[1], y[0] + 1, y[2], cur + 1])
+			hub.pop()
+		check(bad.is_empty(), "world %d map: nothing overlaps %s" % [w.number, bad])
+	gd.world = was_world
+	gd.cleared = was_cleared
+	hub.free()
+	return true

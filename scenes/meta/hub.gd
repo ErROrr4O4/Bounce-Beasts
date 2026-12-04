@@ -453,7 +453,10 @@ func open_world_map() -> void:
 		on.name = "Leader"
 		on.size = Vector2(48, 48)
 		# Beside the disc, on the side away from its name tag.
-		on.position = pts[cur] + Vector2(-74.0 if _tag_right(pts[cur]) else 26.0, -34)
+		# Beside the disc, on the side away from its name tag; past the boss on a boss stage.
+		var cur_stage: StageData = world.stages[cur]
+		var gap := 26.0 + (boss_px(cur_stage.boss_rank) + 4.0 if stage_boss(cur_stage) else 0.0)
+		on.position = pts[cur] + Vector2(-gap - 48.0 if _tag_right(pts[cur]) else gap, -26)
 		on.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(on)
 		_anim.append([on, art, 0.0])
@@ -586,19 +589,10 @@ func _stage_node(i: int, at: Vector2) -> Control:
 	b.add_theme_font_size_override("font_size", 22)
 	var right := _tag_right(at)
 	if open:
-		var tag := PanelContainer.new()
-		tag.name = "Tag"
-		tag.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 2, 4))
-		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var name_l := UiKit.label(stage.display_name, 11, UiKit.INK, 0)
-		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.add_child(name_l)
-		tag.custom_minimum_size = Vector2(0, 18)
+		var tag := _map_label("Tag", stage.display_name, UiKit.CREAM, UiKit.WOOD, UiKit.INK, 0)
 		b.add_child(tag)
-		# Containers size on the next frame; the font width gives the size now.
-		var tw := name_l.get_theme_font("font").get_string_size(stage.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
-		tag.position = Vector2(48, 13) if right else Vector2(-4 - tw, 13)
-		tag.size = Vector2(tw, 18)
+		# Centred on the disc's height, beside it.
+		tag.position = Vector2(48.0 if right else -4.0 - tag.size.x, 22.0 - tag.size.y / 2.0)
 		if done:
 			# Icons, not symbol characters: the UI font has no ✔ or ★ glyphs.
 			var star := UiKit.icon_pic("star", 16)
@@ -625,28 +619,45 @@ func _stage_node(i: int, at: Vector2) -> Control:
 func _boss_badge(b: Button, stage: StageData, rank: int, right: bool) -> void:
 	var boss := stage_boss(stage)
 	if boss:
-		var px := 40.0 if rank == 1 else 56.0
+		# Beside the disc on the side away from the name tag, centred on it, so the stages above
+		# and below never cover it (test_map_nothing_overlaps).
+		var px := boss_px(rank)
 		var face := UiKit.pic(boss.icon(), 1)
 		face.name = "Boss"
 		face.custom_minimum_size = Vector2.ZERO
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.size = Vector2(px, px)
-		face.position = Vector2(22 - px / 2.0, -px + 8)
+		face.position = Vector2(-4.0 - px if right else 48.0, 22.0 - px / 2.0)
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(face)
-		b.move_child(face, 0)
-	var plate := PanelContainer.new()
-	plate.name = "BossPlate"
-	plate.add_theme_stylebox_override("panel", UiKit.box(UiKit.RED, UiKit.OUTLINE, 2, 4))
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var text := "MINI BOSS" if rank == 1 else "WORLD BOSS"
-	var l := UiKit.label(text, 11, UiKit.GOLD, 2)
-	plate.add_child(l)
-	var w := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
-	plate.position = Vector2(48, 33) if right else Vector2(-4 - w, 33)
-	plate.size = Vector2(w, 16)
+	var plate := _map_label("BossPlate", "MINI BOSS" if rank == 1 else "WORLD BOSS", UiKit.RED, UiKit.OUTLINE, UiKit.GOLD, 2)
+	# Right under the name tag.
+	var tag: Control = b.find_child("Tag", false, false)
+	plate.position = Vector2(48.0 if right else -4.0 - plate.size.x, tag.position.y + tag.size.y + 1.0)
 	b.add_child(plate)
+
+
+## A small label plate on the map (stage name, boss plate), sized to its text now so the
+## layout and test_map_nothing_overlaps see its real size.
+func _map_label(id: String, text: String, fill: Color, border: Color, color: Color, outline: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = id
+	var sb := UiKit.box(fill, border, 2, 4)
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UiKit.label(text, 11, color, outline)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	p.size = p.get_combined_minimum_size()
+	return p
+
+
+## Size of a boss's picture on the map: mini boss smaller than the world boss.
+static func boss_px(rank: int) -> float:
+	return 40.0 if rank == 1 else 52.0
 
 
 ## The boss that ends a stage (its last boss wave's monster), or null.
