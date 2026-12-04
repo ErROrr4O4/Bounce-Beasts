@@ -17,7 +17,7 @@ copy the concept's placeholder name ("Forest Clash"); the game is Bounce Beasts.
 |---|---|---|
 | Panels, buttons, tab bar | Brown wood, light wood rim, thicker bottom edge (bevel), rounded 6 px corners, dark outer edge | wood `#7a4128`, dark wood `#4e2418`, rim `#b07444`, outline `#2a0e06` |
 | Cards, lists, odds, quests | Cream parchment inside the wood, tan rim, dark-brown text | cream `#f3dfb5`, rim `#d9a877`, ink `#5a2c1c` |
-| Text | Lilita One, cream-white with a dark-brown outline (labels 3 px, buttons 6 px); titles gold `#ffd84a` | text `#fff4e0` |
+| Text | Lilita One, cream-white with a dark-brown outline (labels 3 px, buttons 6 px); titles gold `#ffd84a`. Lilita One has letters, digits and basic punctuation only (· ~ … are fine): symbols such as ★ ✔ ♥ → are drawn as icons (`assets/ui/icons/`), never typed into text; `test_text_fits_font` fails the build otherwise | text `#fff4e0` |
 | Action colours | Green = confirm / level up `#4f8a3c`; red = summon / danger and ribbons `#b03a2e`; gold = the one main action (PLAY) | |
 | Selected tab | Lighter cream-wood, raised 8 px, bigger label | `#c99a62` |
 | Currency bar | Dark wood chips: icon left, number right (Coins, Gems, Energy) | |
