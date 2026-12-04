@@ -7,5 +7,5 @@
 script = ExtResource("1_sd")
 id = &"w2_s2"
 display_name = "Capstone Path"
-blurb = "A path of hard-capped mushrooms. Hits from below clink off their caps."
+blurb = "Shellcaps block hits from the front. Bounce off the walls and hit them from the sides or behind."
 config = ExtResource("2_cfg")

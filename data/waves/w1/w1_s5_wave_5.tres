@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
+[ext_resource type="Resource" path="res://data/monsters/broodmother.tres" id="m_broodmother"]
+[ext_resource type="Resource" path="res://data/monsters/gloomlet.tres" id="m_gloomlet"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Boss Wave"
+monster_count = 8
+spawn_interval = 1.0
+monster_hp = 34
+monster_attack = 5
+monster_speed = 17.2
+monster_radius = 13.0
+wobble = 10.0
+monster = ExtResource("m_gloomlet")
+boss = true
+boss_hp = 600
+boss_attack = 18
+boss_speed = 7.0
+boss_radius = 30.0
+boss_monster = ExtResource("m_broodmother")

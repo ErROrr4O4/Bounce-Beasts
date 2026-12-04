@@ -11,6 +11,9 @@ extends Resource
 ## shows a form; keep it at 1 for balance checks.
 @export var squad_forms: Array[int] = [1, 1, 1]
 @export var waves: Array[WaveData] = []
+## Multiplies every monster's and boss's HP in this stage (split pieces and summons too): the
+## last trim the bot balance makes per stage, after the wave mix is right.
+@export var hp_scale: float = 1.0
 @export var upgrade_pool: Array[UpgradeData] = []
 @export var upgrade_choices: int = 3
 

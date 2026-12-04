@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StageData" format=3]
+
+[ext_resource type="Script" path="res://systems/stage_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/stages/w1_s2_run.tres" id="2_cfg"]
+
+[resource]
+script = ExtResource("1_sd")
+id = &"w1_s2"
+display_name = "Bramble Path"
+blurb = "Murkbats flutter side to side. Bank your shots off the walls to catch them."
+config = ExtResource("2_cfg")

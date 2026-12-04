@@ -105,7 +105,8 @@ func _ready() -> void:
 
 	var found := monsters_of(cfg)
 	var waves := cfg.waves.size()
-	col.add_child(_section("MONSTERS  ·  %d WAVES%s" % [waves, " + BOSS" if found.boss else ""]))
+	var boss_word: String = ["BOSS", "MINI BOSS", "WORLD BOSS"][stage.boss_rank]
+	col.add_child(_section("MONSTERS  ·  %d WAVES%s" % [waves, (" + " + boss_word) if found.boss else ""]))
 	var row := HBoxContainer.new()
 	row.name = "Monsters"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

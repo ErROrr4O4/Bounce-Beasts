@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StageData" format=3]
+
+[ext_resource type="Script" path="res://systems/stage_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/stages/w2_s9_run.tres" id="2_cfg"]
+
+[resource]
+script = ExtResource("1_sd")
+id = &"w2_s9"
+display_name = "Spore Gate"
+blurb = "Every mushroom of the forest at the gate. Read the board before each shot."
+config = ExtResource("2_cfg")

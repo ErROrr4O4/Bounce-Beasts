@@ -1,22 +1,16 @@
 [gd_resource type="Resource" script_class="WaveData" format=3]
 
 [ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
-[ext_resource type="Resource" path="res://data/monsters/big_puffcap.tres" id="m_big_puffcap"]
 [ext_resource type="Resource" path="res://data/monsters/puffcap.tres" id="m_puffcap"]
 
 [resource]
 script = ExtResource("1_wd")
-display_name = "Boss Wave"
-monster_count = 12
-spawn_interval = 1.0
-monster_hp = 35
-monster_attack = 4
-monster_speed = 16.0
+display_name = "Final Wave"
+monster_count = 10
+spawn_interval = 0.95
+monster_hp = 26
+monster_attack = 5
+monster_speed = 17.7
 monster_radius = 14.0
 wobble = 6.0
 monster = ExtResource("m_puffcap")
-boss = true
-boss_hp = 850
-boss_attack = 20
-boss_speed = 7.0
-boss_monster = ExtResource("m_big_puffcap")

@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("1_sd")
 id = &"w2_s3"
-display_name = "Rotcap's Ring"
-blurb = "The heart of the forest. Old Rotcap waits in its ring of mushrooms."
+display_name = "Hopping Glade"
+blurb = "Hopspores crouch, then leap down the board. Watch for the landing marker and hit them first."
 config = ExtResource("2_cfg")

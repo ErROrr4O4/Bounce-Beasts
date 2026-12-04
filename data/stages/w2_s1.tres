@@ -7,5 +7,5 @@
 script = ExtResource("1_sd")
 id = &"w2_s1"
 display_name = "Spore Hollow"
-blurb = "Gloom has taken root in the hollow. Some mushrooms here burst when they pop."
+blurb = "Puffcaps burst into Spore Puffs when they pop. Keep bouncing to catch the pieces."
 config = ExtResource("2_cfg")

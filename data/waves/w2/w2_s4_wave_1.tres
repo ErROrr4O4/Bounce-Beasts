@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
+[ext_resource type="Resource" path="res://data/monsters/puffcap.tres" id="m_puffcap"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Wave 1"
+monster_count = 8
+spawn_interval = 1.15
+monster_hp = 22
+monster_attack = 3
+monster_speed = 14.5
+monster_radius = 14.0
+wobble = 6.0
+monster = ExtResource("m_puffcap")

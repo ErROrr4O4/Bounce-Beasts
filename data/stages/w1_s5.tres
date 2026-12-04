@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StageData" format=3]
+
+[ext_resource type="Script" path="res://systems/stage_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/stages/w1_s5_run.tres" id="2_cfg"]
+
+[resource]
+script = ExtResource("1_sd")
+id = &"w1_s5"
+display_name = "Brood Hollow"
+blurb = "Mini boss! The Broodmother hatches Gloomlets around herself. Clear her brood, then crack her shell."
+config = ExtResource("2_cfg")
+boss_rank = 1

@@ -6,9 +6,9 @@
 [resource]
 script = ExtResource("1_wd")
 display_name = "Wave 1"
-monster_count = 10
+monster_count = 8
 spawn_interval = 1.3
-monster_hp = 14
+monster_hp = 12
 monster_attack = 3
 monster_speed = 14.0
 monster_radius = 13.0

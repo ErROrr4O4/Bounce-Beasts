@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StageData" format=3]
+
+[ext_resource type="Script" path="res://systems/stage_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/stages/w1_s4_run.tres" id="2_cfg"]
+
+[resource]
+script = ExtResource("1_sd")
+id = &"w1_s4"
+display_name = "Old Bridge"
+blurb = "Shadebeetles are slow but tough and hit hard. Burn them down before they reach you."
+config = ExtResource("2_cfg")

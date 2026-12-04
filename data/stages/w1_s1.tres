@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="StageData" format=3]
 
 [ext_resource type="Script" path="res://systems/stage_data.gd" id="1_sd"]
-[ext_resource type="Resource" path="res://data/run/run_config.tres" id="2_cfg"]
+[ext_resource type="Resource" path="res://data/stages/w1_s1_run.tres" id="2_cfg"]
 
 [resource]
 script = ExtResource("1_sd")
 id = &"w1_s1"
 display_name = "Meadow Edge"
-blurb = "The Gloom is spilling out of the bushes. Hold the line for 5 waves and face the Gloom King."
+blurb = "Little Gloomlets are spilling out of the bushes. Flick your beasts up and bounce them off the walls!"
 config = ExtResource("2_cfg")

@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
+[ext_resource type="Script" path="res://systems/pose_anim.gd" id="2_pa"]
+[ext_resource type="Texture2D" path="res://assets/sprites/monsters/broodmother.png" id="spr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/monsters/broodmother_anim_idle.png" id="anim_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/monsters/broodmother_anim_hit.png" id="anim_hit"]
+[ext_resource type="Resource" path="res://data/fx/gloom_poof_boss.tres" id="3_fx"]
+[ext_resource type="Script" path="res://systems/wave_group.gd" id="g"]
+[ext_resource type="Resource" path="res://data/monsters/gloomlet.tres" id="m_gloomlet"]
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("2_pa")
+name = &"idle"
+sheet = ExtResource("anim_idle")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_hit"]
+script = ExtResource("2_pa")
+name = &"hit"
+sheet = ExtResource("anim_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Group_summon"]
+script = ExtResource("g")
+monster = ExtResource("m_gloomlet")
+count = 2
+hp = 24
+attack = 4
+speed = 15.0
+radius = 13.0
+wobble = 10.0
+
+[resource]
+script = ExtResource("1_md")
+id = &"broodmother"
+display_name = "Broodmother"
+description = "A huge Gloom beetle carrying its brood. It hatches Gloomlets around itself."
+tip = "The Broodmother hatches two Gloomlets every few seconds: clear the brood fast so they never pile up, then crack her shell."
+sprite = ExtResource("spr")
+anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
+death_fx = ExtResource("3_fx")
+placeholder_color = Color(0.42, 0.28, 0.5, 1)
+summon_every = 10.0
+summon_warning = 1.0
+summon_spread = 22.0
+summon = SubResource("Group_summon")

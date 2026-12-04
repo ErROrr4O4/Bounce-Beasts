@@ -198,9 +198,9 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 				arena.end.x - margin), arena.position.y + r + 4.0)
 	var speed_mult := maxf(0.2, 1.0 + state.mod(&"monster_speed_bonus"))
 	if boss:
-		m.setup(w.boss_hp, w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
+		m.setup(roundi(w.boss_hp * cfg.hp_scale), w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
 	else:
-		m.setup(g.hp, g.attack, r, g.speed * speed_mult, wob, false, defend_y, state.rng.randf() * TAU)
+		m.setup(maxi(1, roundi(g.hp * cfg.hp_scale)), g.attack, r, g.speed * speed_mult, wob, false, defend_y, state.rng.randf() * TAU)
 	var depth := cfg.boss_entrance_depth if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
 	m.rush_until_y = arena.position.y + arena.size.y * depth if at == Vector2.INF else -INF
 	m.rush_speed = cfg.entrance_speed

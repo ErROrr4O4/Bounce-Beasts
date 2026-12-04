@@ -6,11 +6,11 @@
 [resource]
 script = ExtResource("1_wd")
 display_name = "Wave 3"
-monster_count = 10
-spawn_interval = 1.0
-monster_hp = 26
+monster_count = 8
+spawn_interval = 1.05
+monster_hp = 20
 monster_attack = 4
-monster_speed = 15.5
+monster_speed = 16.1
 monster_radius = 14.0
 wobble = 6.0
 monster = ExtResource("m_puffcap")

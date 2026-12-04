@@ -7,23 +7,23 @@
 
 [sub_resource type="Resource" id="Mix_0"]
 script = ExtResource("g")
-monster = ExtResource("m_shellcap")
+monster = ExtResource("m_puffcap")
 count = 8
-hp = 34
-attack = 5
-speed = 15.0
+hp = 28
+attack = 4
+speed = 16.9
 radius = 14.0
-wobble = 4.0
+wobble = 6.0
 
 [resource]
 script = ExtResource("1_wd")
 display_name = "Wave 4"
 monster_count = 8
 spawn_interval = 0.85
-monster_hp = 32
+monster_hp = 30
 monster_attack = 4
-monster_speed = 16.0
+monster_speed = 15.9
 monster_radius = 14.0
-wobble = 6.0
-monster = ExtResource("m_puffcap")
+wobble = 4.0
+monster = ExtResource("m_shellcap")
 mix = Array[ExtResource("g")]([SubResource("Mix_0")])

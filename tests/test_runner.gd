@@ -491,30 +491,48 @@ func test_prebattle_and_world() -> bool:
 	check(world.stages.size() >= 1 and world.planned_stages >= world.stages.size(), "world 1 has playable and planned stages")
 	for st in world.stages:
 		check(st.config != null and st.display_name != "", "%s has a name and a run" % st.id)
-	var found := PreBattle.monsters_of(world.stages[0].config)
-	check(found.monsters.size() == 3, "stage 1 shows its 3 monster kinds (%d)" % found.monsters.size())
-	check(found.boss != null and found.boss.id == &"gloom_king", "and the Gloom King as boss")
-	for m: MonsterData in found.monsters + [found.boss]:
-		check(m.tip != "", "%s has a defeat tip" % m.display_name)
-	# World 2 (docs/design/world_2.md): 3 stages of 5 waves, each ending on its own boss, and
-	# each teaching its new monster (W2-1 splits, W2-2 shields, W2-3 hops and a summoning boss).
+	# Each world: 10 stages of 5 waves; a mini boss ends stage 5, the world boss stage 10, the
+	# rest end on a big final wave; every monster and boss has a defeat tip.
 	var w2: WorldData = load("res://data/stages/world_2.tres")
-	check(w2.stages.size() == 3 and w2.number == 2 and w2.biome != null, "World 2 has 3 stages and its biome")
-	var lessons := [&"puffcap", &"shellcap", &"hopspore"]
-	for i in w2.stages.size():
-		var cfg := w2.stages[i].config
-		check(cfg.waves.size() == 5 and cfg.waves[4].boss and cfg.biome == w2.biome, "%s: 5 waves, boss last, forest floor" % w2.stages[i].id)
-		var seen := PreBattle.monsters_of(cfg)
-		check(seen.boss != null and seen.boss.tip != "", "%s boss has a defeat tip" % w2.stages[i].id)
-		check(seen.monsters.any(func(m: MonsterData) -> bool: return m.id == lessons[i]), "%s teaches %s" % [w2.stages[i].id, lessons[i]])
-		for m: MonsterData in seen.monsters:
-			check(m.tip != "", "%s has a defeat tip" % m.id)
-	var rot: MonsterData = PreBattle.monsters_of(w2.stages[2].config).boss
+	var bosses := {1: [&"broodmother", &"gloom_king"], 2: [&"big_puffcap", &"old_rotcap"]}
+	for wd: WorldData in [world, w2]:
+		check(wd.stages.size() == 10 and wd.planned_stages == 10 and wd.map_stops.size() == 10, "world %d has 10 stages on its map" % wd.number)
+		var ids := {}
+		for i in wd.stages.size():
+			var st: StageData = wd.stages[i]
+			ids[st.id] = true
+			var cfg := st.config
+			var seen := PreBattle.monsters_of(cfg)
+			check(cfg.waves.size() == 5 and cfg.biome == wd.biome, "%s: 5 waves on the world's floor" % st.id)
+			var rank := 1 if i == 4 else (2 if i == 9 else 0)
+			check(st.boss_rank == rank and (seen.boss != null) == (rank > 0), "%s: boss rank %d" % [st.id, rank])
+			check(cfg.waves.slice(0, 4).all(func(w: WaveData) -> bool: return not w.boss), "%s: only the last wave can hold a boss" % st.id)
+			if rank > 0:
+				check(seen.boss.id == bosses[wd.number][rank - 1] and seen.boss.tip != "", "%s: %s with a tip" % [st.id, bosses[wd.number][rank - 1]])
+				check(hub_boss_ok(st, seen.boss), "%s: the map badges the same boss" % st.id)
+			for m: MonsterData in seen.monsters:
+				check(m.tip != "", "%s has a defeat tip" % m.id)
+		check(ids.size() == 10, "world %d stage ids are unique" % wd.number)
+	# What each early stage teaches (stage-wave-design: one new thing per stage).
+	var lessons := {&"w1_s2": &"murkbat", &"w1_s4": &"shadebeetle", &"w2_s1": &"puffcap", &"w2_s2": &"shellcap", &"w2_s3": &"hopspore"}
+	for wd: WorldData in [world, w2]:
+		for st in wd.stages:
+			if lessons.has(st.id):
+				var first: Array = PreBattle.monsters_of(st.config).monsters
+				check(first.any(func(m: MonsterData) -> bool: return m.id == lessons[st.id]), "%s teaches %s" % [st.id, lessons[st.id]])
+	var brood: MonsterData = PreBattle.monsters_of(world.stages[4].config).boss
+	check(brood.summon != null and brood.summon.monster.id == &"gloomlet" and brood.summon_every > 0.0, "the Broodmother hatches Gloomlets")
+	var rot: MonsterData = PreBattle.monsters_of(w2.stages[9].config).boss
 	check(rot.summon != null and rot.summon_every > 0.0 and rot.shield_mult < 1.0, "Old Rotcap summons and has a cap shield")
+	check(world.stages[9].config.resource_path == "res://data/run/run_config.tres", "World 1's last stage is the default balanced run")
 	for id in ["ember_fox", "jelly_slime", "bolt_beetle"]:
 		var c: CreatureData = load("res://data/creatures/%s.tres" % id)
 		check(c.role in [&"striker", &"splitter", &"controller", &"support"], "%s has a role" % id)
 	return true
+
+
+func hub_boss_ok(st: StageData, boss: MonsterData) -> bool:
+	return load("res://scenes/meta/hub.gd").stage_boss(st) == boss
 
 
 ## The meter fills smoothly to its target in UI time, counts whole numbers and signals at max.
