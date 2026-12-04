@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxtgukc6bjvhy"
-path="res://.godot/imported/egg.png-3d97db3b5f5f8dd4c5d8f234380b62a6.ctex"
+uid="uid://bxft5odqq7guy"
+path="res://.godot/imported/holly.png-e3aa3797e532c2aeaa540cd071bb6338.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/egg.png"
-dest_files=["res://.godot/imported/egg.png-3d97db3b5f5f8dd4c5d8f234380b62a6.ctex"]
+source_file="res://assets/ui/icons/holly.png"
+dest_files=["res://.godot/imported/holly.png-e3aa3797e532c2aeaa540cd071bb6338.ctex"]
 
 [params]
 

@@ -112,75 +112,6 @@ def heart():
 
 # ---- Hub icons (tab bar, top bar, stage nodes) ----
 
-def paw():
-    """Squad tab."""
-    img, d = canvas()
-    c = (0xf0, 0x9a, 0x4a, 255)
-    d.ellipse([3, 7, 12, 14], fill=c)
-    for box in ([1, 3, 4, 7], [5, 0, 8, 4], [9, 0, 12, 4], [12, 3, 15, 7]):
-        d.ellipse(box, fill=c)
-    return img
-
-
-def egg():
-    """Pulls tab: a creature egg with spots."""
-    img, d = canvas()
-    d.ellipse([3, 1, 12, 15], fill=(0xf4, 0xe6, 0xc8, 255))
-    return img
-
-
-def egg_details(img):
-    px = img.load()
-    for p in [(6, 5), (7, 5), (6, 6), (10, 9), (10, 10), (5, 11), (6, 11)]:
-        px[p] = (0x5f, 0xb8, 0xd8, 255)
-    return img
-
-
-def ball():
-    """Battle tab: a launched creature ball with speed lines."""
-    img, d = canvas()
-    d.ellipse([5, 2, 15, 12], fill=(0xff, 0xd8, 0x4a, 255))
-    for y, x0 in ((4, 0), (7, 1), (10, 2)):
-        d.line([(x0, y), (x0 + 3, y)], fill=(0xff, 0xf3, 0xa6, 255), width=1)
-    return img
-
-
-def book():
-    """Beasts tab: the creature book."""
-    img, d = canvas()
-    d.rectangle([2, 2, 13, 14], fill=(0x6a, 0x9e, 0xe0, 255))
-    d.rectangle([4, 4, 11, 7], fill=(0xf4, 0xe6, 0xc8, 255))
-    return img
-
-
-def bag():
-    """Shop tab."""
-    img, d = canvas()
-    c = (0x6b, 0xc0, 0x5a, 255)
-    d.rectangle([2, 6, 13, 14], fill=c)
-    d.arc([5, 1, 10, 9], 180, 360, fill=c, width=2)
-    return img
-
-
-def gear():
-    img, d = canvas()
-    c = (0xc8, 0xd2, 0xe0, 255)
-    for box in ([6, 0, 9, 15], [0, 6, 15, 9]):
-        d.rectangle(box, fill=c)
-    d.polygon([(2, 3), (3, 2), (13, 12), (12, 13)], fill=c)
-    d.polygon([(12, 2), (13, 3), (3, 13), (2, 12)], fill=c)
-    d.ellipse([2, 2, 13, 13], fill=c)
-    d.ellipse([5, 5, 10, 10], fill=(0, 0, 0, 0))
-    return img
-
-
-def lock():
-    img, d = canvas()
-    d.arc([4, 1, 11, 10], 180, 360, fill=(0xa8, 0xb4, 0xc8, 255), width=2)
-    d.rectangle([3, 6, 12, 14], fill=(0xe0, 0xb0, 0x40, 255))
-    return img
-
-
 def back():
     img, d = canvas()
     c = (0xf2, 0xf5, 0xfb, 255)
@@ -202,13 +133,6 @@ ICONS = {
     "berry": (berry, True),
     "snail": (snail, True),
     "heart": (heart, True),
-    "paw": (paw, True),
-    "egg": (egg, True),
-    "ball": (ball, True),
-    "book": (book, True),
-    "bag": (bag, True),
-    "gear": (gear, True),
-    "lock": (lock, True),
     "back": (back, False),
     "star": (star, True),
 }
@@ -221,8 +145,6 @@ def main():
         img = finish(fn(), shaded)
         if name == "snail":
             img = snail_details(img)
-        elif name == "egg":
-            img = egg_details(img)
         img.save(os.path.join(OUT, name + ".png"))
         made.append(img)
     if "--preview" in sys.argv:

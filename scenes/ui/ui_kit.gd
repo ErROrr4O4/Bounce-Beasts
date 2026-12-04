@@ -52,6 +52,15 @@ static func icon(name: String) -> Texture2D:
 	return load(ICON_DIR + name + ".png")
 
 
+## An icon shown about px pixels wide at a whole-number scale: 32 px PixelLab icons at 1x,
+## older 16 px code-drawn ones doubled, so both stay crisp.
+static func icon_pic(name: String, px := 32) -> TextureRect:
+	var tex := icon(name)
+	var r := pic(tex, maxi(1, px / maxi(1, tex.get_width())) if tex else 1)
+	r.size = Vector2(px, px)
+	return r
+
+
 ## A label with the theme outline; size from GameData.FONT_SIZES.
 static func label(text: String, size := 16, color := TEXT, outline := 3) -> Label:
 	var l := Label.new()
@@ -164,15 +173,14 @@ static func chip(icon_name: String, text: String, w := 108.0) -> Control:
 	p.custom_minimum_size = Vector2(w, 28)
 	p.size = Vector2(w, 28)
 	p.add_theme_stylebox_override("panel", box(WOOD_DARK, OUTLINE, 2, 8))
-	var ic := pic(icon(icon_name), 1)
-	ic.size = Vector2(24, 24)
-	ic.position = Vector2(2, 2)
+	var ic := icon_pic(icon_name, 32)
+	ic.position = Vector2(-6, -2)
 	p.add_child(ic)
 	var l := label(text, 16)
 	l.name = "Value"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.position = Vector2(26, 2)
-	l.size = Vector2(w - 32, 22)
+	l.position = Vector2(28, 2)
+	l.size = Vector2(w - 34, 22)
 	p.add_child(l)
 	return p
 
@@ -205,10 +213,14 @@ static func trim(target: Control) -> void:
 ## Holly sprigs on the top corners and a snow cap along the top edge, drawn in pixels.
 class _Trim extends Control:
 	var skin: UiSkin
+	var _holly: Texture2D   # loaded before the first draw: a texture loaded inside _draw shows white
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if skin.corners == "holly":
+			_holly = UiKit.icon("holly")
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		z_index = 1
 
 	func _draw() -> void:
@@ -223,18 +235,7 @@ class _Trim extends Control:
 				x += 6.0
 				i += 1
 		if skin.corners == "holly":
-			for at in [Vector2(-4, -8), Vector2(w - 24, -8)]:
-				_holly(at)
-
-	## Two leaves and three berries in 2x2 "pixels" (26x18 px) so it reads at phone size.
-	func _holly(o: Vector2) -> void:
-		var px := func(x: int, y: int, w: int, h: int, c: Color) -> void:
-			draw_rect(Rect2(o + Vector2(x, y) * 2.0, Vector2(w, h) * 2.0), c)
-		for lx in [0, 7]:
-			px.call(lx, 3, 7, 5, UiKit.OUTLINE)
-			px.call(lx + 1, 4, 5, 3, skin.leaf)
-			px.call(lx + 1, 6, 5, 1, skin.leaf_dark)
-		for b in [Vector2i(4, 0), Vector2i(7, 0), Vector2i(5, 3)]:
-			px.call(b.x, b.y, 3, 3, UiKit.OUTLINE)
-			px.call(b.x, b.y, 2, 2, skin.berry)
-			px.call(b.x, b.y, 1, 1, Color("ffb0a0"))
+			draw_texture(_holly, Vector2(-6, -12))
+			draw_set_transform(Vector2(w + 6, -12), 0.0, Vector2(-1, 1))   # mirrored on the right
+			draw_texture(_holly, Vector2.ZERO)
+			draw_set_transform(Vector2.ZERO)

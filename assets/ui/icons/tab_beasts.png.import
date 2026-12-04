@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://du7625kxb4tpj"
-path="res://.godot/imported/bag.png-3b8ebf8c092644ab8914e54ca91f1d8e.ctex"
+uid="uid://b52ec6uenm55g"
+path="res://.godot/imported/tab_beasts.png-833505bceae7249b821c5521a0d04834.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/bag.png"
-dest_files=["res://.godot/imported/bag.png-3b8ebf8c092644ab8914e54ca91f1d8e.ctex"]
+source_file="res://assets/ui/icons/tab_beasts.png"
+dest_files=["res://.godot/imported/tab_beasts.png-833505bceae7249b821c5521a0d04834.ctex"]
 
 [params]
 

@@ -13,11 +13,11 @@ const TOP_H := 40.0
 const BAR_H := 74.0
 ## id, label, icon. Play is first and the default; Event only while one runs.
 const TABS := [
-	[&"play", "Play", "claws"],
-	[&"summon", "Summon", "egg"],
-	[&"beasts", "Beasts", "paw"],
-	[&"shop", "Shop", "bag"],
-	[&"event", "Event", "star"],
+	[&"play", "Play", "tab_play"],
+	[&"summon", "Summon", "tab_summon"],
+	[&"beasts", "Beasts", "tab_beasts"],
+	[&"shop", "Shop", "tab_shop"],
+	[&"event", "Event", "tab_event"],
 ]
 
 var current := &""
@@ -44,7 +44,7 @@ func _ready() -> void:
 	pages[&"play"] = _play_page()
 	pages[&"summon"] = _summon_page()
 	pages[&"beasts"] = _beasts_page()
-	pages[&"shop"] = _soon_page("bag", "SHOP", "Summon tickets, cosmetics and the event shop. One price for everyone, and nothing you pay for ever expires.")
+	pages[&"shop"] = _soon_page("tab_shop", "SHOP", "Summon tickets, cosmetics and the event shop. One price for everyone, and nothing you pay for ever expires.")
 	if event:
 		pages[&"event"] = _event_page()
 	for id in pages:
@@ -101,7 +101,7 @@ func _build_tab_bar() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.position = Vector2(i * tw + 3, H - BAR_H + 8)
 		b.size = Vector2(tw - 6, BAR_H - 12)
-		var icon := UiKit.pic(UiKit.icon(tab[2]), 2)
+		var icon := UiKit.icon_pic(tab[2], 32)
 		icon.name = "Icon"
 		icon.size = Vector2(32, 32)
 		icon.position = Vector2((b.size.x - 32) / 2.0, 4)
@@ -168,7 +168,7 @@ func _build_top_bar() -> void:
 	var chips := [
 		["coin", "0", "Coins: from every run and daily quests. Spent on level-ups."],
 		["gem", "0", "Gems: free from quests and events, or bought. Buy summon tickets and cosmetics."],
-		["bolt", "%d/%d" % [energy.max_energy, energy.max_energy],
+		["energy", "%d/%d" % [energy.max_energy, energy.max_energy],
 			"Energy: 1 per run, given back if you lose. Refills 1 every %d min." % int(energy.regen_minutes)],
 	]
 	for i in chips.size():
@@ -203,7 +203,7 @@ func _side_button(id: String, icon_name: String, caption: String, at: Vector2, a
 	b.size = Vector2(52, 48)
 	for s in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(s, UiKit.box(UiKit.WOOD if s != "pressed" else UiKit.WOOD_DARK, UiKit.EDGE, 3, 8))
-	var ic := UiKit.pic(UiKit.icon(icon_name), 2)
+	var ic := UiKit.icon_pic(icon_name, 32)
 	ic.size = Vector2(32, 32)
 	ic.position = Vector2(10, 6)
 	b.add_child(ic)
@@ -254,14 +254,14 @@ func _play_page() -> Control:
 	page.add_child(av)
 	# Right column: settings, mail. Left column: event (while one runs), daily quests.
 	page.add_child(_side_button("Settings", "gear", "", Vector2(W - 60, 6), open_settings))
-	page.add_child(_side_button("Mail", "book", "", Vector2(W - 60, 62), _coming("Mail and gifts")))
+	page.add_child(_side_button("Mail", "mail", "", Vector2(W - 60, 62), _coming("Mail and gifts")))
 	var y := 84.0
 	if event:
-		var ev := _side_button("EventButton", "star", "EVENT", Vector2(10, y), show_tab.bind(&"event"))
+		var ev := _side_button("EventButton", "tab_event", "EVENT", Vector2(10, y), show_tab.bind(&"event"))
 		UiKit.trim(ev)
 		page.add_child(ev)
 		y += 72.0
-	page.add_child(_side_button("Quests", "heart", "DAILY QUEST", Vector2(10, y), _coming("Daily quests")))
+	page.add_child(_side_button("Quests", "quests", "DAILY QUEST", Vector2(10, y), _coming("Daily quests")))
 	# World name on a ribbon.
 	var world: WorldData = GameData.world
 	var rib := UiKit.ribbon("WORLD %d: %s" % [world.number, world.display_name.to_upper()], 216)
@@ -421,9 +421,8 @@ func _stage_node(i: int, at: Vector2) -> Control:
 		b.pressed.connect(open_prebattle.bind(world.stages[i]))
 	else:
 		b.modulate = Color(1, 1, 1, 0.85)
-		var lk := UiKit.pic(UiKit.icon("lock"), 1)
-		lk.size = Vector2(16, 16)
-		lk.position = Vector2(36, 32)
+		var lk := UiKit.icon_pic("lock", 32)
+		lk.position = Vector2(30, 26)
 		b.add_child(lk)
 		b.pressed.connect(func() -> void:
 			UiKit.toast(self, "Stage %d-%d is coming soon!" % [world.number, i + 1]))
@@ -678,7 +677,7 @@ func _soon_page(icon: String, title_text: String, text: String) -> Control:
 	var rib := UiKit.ribbon(title_text, 200)
 	rib.position = Vector2((W - 200) / 2.0, 30)
 	page.add_child(rib)
-	var pic := UiKit.pic(UiKit.icon(icon), 6)
+	var pic := UiKit.icon_pic(icon, 96)
 	pic.size = Vector2(96, 96)
 	pic.position = Vector2((W - 96) / 2.0, 100)
 	page.add_child(pic)

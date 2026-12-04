@@ -413,7 +413,7 @@ func test_hub_tabs_and_back() -> bool:
 	check(hub.current == &"play", "the hub opens on the Play tab")
 	check(hub.tab_buttons.size() == 5 and hub.pages.has(&"event"), "an event running: five tabs with Event")
 	check(UiKit.skin.id == &"christmas", "the Christmas event trims the UI")
-	for chip in ["Chip_coin", "Chip_gem", "Chip_bolt"]:
+	for chip in ["Chip_coin", "Chip_gem", "Chip_energy"]:
 		check(hub.find_child(chip, true, false) != null, "the top bar shows %s" % chip)
 	hub.show_tab(&"beasts")
 	check(hub.pages[&"beasts"].visible and not hub.pages[&"play"].visible, "a tab shows only its page")

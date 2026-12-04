@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bffdornb7hqmj"
-path="res://.godot/imported/paw.png-ef15f8c488228f61ce3d115c992e1120.ctex"
+uid="uid://nxf1b3lybllk"
+path="res://.godot/imported/quests.png-650b23a80e102109c9e3ca10295580ea.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/paw.png"
-dest_files=["res://.godot/imported/paw.png-ef15f8c488228f61ce3d115c992e1120.ctex"]
+source_file="res://assets/ui/icons/quests.png"
+dest_files=["res://.godot/imported/quests.png-650b23a80e102109c9e3ca10295580ea.ctex"]
 
 [params]
 
