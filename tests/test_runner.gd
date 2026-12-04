@@ -730,8 +730,11 @@ func test_flight_look() -> bool:
 			shape = (ch as CollisionShape2D).shape
 	check(shape != null and is_equal_approx(shape.radius, run.cfg.creature_radius * c.form_radius_scale(run.state.form_of(c))), "the hit circle is unchanged by the bigger look")
 	for i in 4:
+		b.position += Vector2(0, -10)
 		b._process(0.016)
-	check(b._trail.size() >= 2, "it leaves a trail")
+	check(b._trail.size() >= 3, "it leaves an airflow trail as it moves")
+	b._process(0.016)
+	check(b._trail.size() <= 5, "the trail is sampled by distance, not by frame")
 	var gd: Node = root.get_node("GameData")
 	check(b.rarity_color() == (Color("fff4e0") if c.rarity == 0 else UiKit.RARITY_COLORS[c.rarity]), "the trail is in its rarity colour")
 	b.free()

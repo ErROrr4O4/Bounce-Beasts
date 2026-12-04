@@ -42,10 +42,23 @@ extends Resource
 ## Beasts are drawn this much bigger while they fly (their hit circle stays the same, so this is
 ## looks only and never changes balance).
 @export var flight_art_scale: float = 1.5
-## A trail behind every flying beast in its rarity colour: points kept, width (px) and alpha.
-@export var trail_points: int = 10
-@export var trail_width: float = 7.0
-@export var trail_alpha: float = 0.55
+## Airflow trail in the beast's rarity colour (owner 2026-12-04): wind streaks start at its front,
+## wrap round its whole body and stream out behind it, spreading into a wake wider than the body.
+## The path is sampled every trail_step px, trail_points samples long.
+@export var trail_points: int = 14
+@export var trail_step: float = 7.0
+## Streaks across the body, their line width (px), and how much wider the wake is at its tail
+## than the body (1 = body width).
+@export var trail_streaks: int = 5
+@export var trail_width: float = 3.0
+@export var trail_spread: float = 1.6
+@export var trail_alpha: float = 0.8
+## The bow wave on the front of the body: half-angle of its arc in degrees.
+@export var trail_bow_angle: float = 70.0
+## Dashes flow backward along the streaks at this speed (cycles per second); a faint filled wake
+## behind them at trail_wake_alpha.
+@export var trail_flow_speed: float = 3.0
+@export var trail_wake_alpha: float = 0.2
 ## A soft glow behind Rare and better beasts while they fly (alpha per rarity step).
 @export var rarity_glow_alpha: float = 0.16
 

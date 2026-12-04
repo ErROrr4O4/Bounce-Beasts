@@ -179,9 +179,11 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 	if feel and creature and not is_bubble:
-		_trail.append(global_position)
-		if _trail.size() > feel.trail_points:
-			_trail.remove_at(0)
+		# Sampled by distance, so the wake's length doesn't depend on the frame rate.
+		if _trail.is_empty() or _trail[_trail.size() - 1].distance_to(global_position) >= feel.trail_step:
+			_trail.append(global_position)
+			if _trail.size() > feel.trail_points:
+				_trail.remove_at(0)
 	queue_redraw()
 
 
@@ -193,24 +195,77 @@ func rarity_color() -> Color:
 
 
 func _draw_trail() -> void:
-	if feel == null or _trail.size() < 2:
+	if feel == null or creature == null or is_bubble or _trail.size() < 2:
 		return
 	var c := rarity_color()
-	var n := _trail.size()
+	var r := radius * art_scale * feel.flight_art_scale * 1.1   # just outside the drawn body
+	var fwd := velocity.normalized() if velocity.length() > 1.0 else Vector2.UP
+	# The path behind the body, newest first, starting at the body itself.
+	var path: Array[Vector2] = [Vector2.ZERO]
+	for i in range(_trail.size() - 1, -1, -1):
+		var p := to_local(_trail[i])
+		if p.distance_to(path[path.size() - 1]) > 0.5:
+			path.append(p)
+	var n := path.size()
+	if n < 2:
+		return
+	# Sideways direction at each point of the path (perpendicular to the way it was moving).
+	var side: Array[Vector2] = []
+	for i in n:
+		var d: Vector2 = (path[maxi(i - 1, 0)] - path[mini(i + 1, n - 1)]).normalized()
+		if d == Vector2.ZERO:
+			d = fwd
+		side.append(Vector2(-d.y, d.x))
+	var streaks := maxi(feel.trail_streaks, 2)
+	# Faint wake filling the space between the outer streaks.
+	var wake := PackedVector2Array()
+	var cols := PackedColorArray()
+	var left: Array[Vector2] = []
+	var right: Array[Vector2] = []
+	for i in n:
+		var k := float(i) / (n - 1)
+		var w := r * lerpf(1.0, feel.trail_spread, k)
+		left.append(path[i] + side[i] * w)
+		right.append(path[i] - side[i] * w)
 	for i in range(1, n):
-		var k := float(i) / n
-		var a := to_local(_trail[i - 1])
-		var b := to_local(_trail[i])
-		draw_line(a, b, Color(c, feel.trail_alpha * k), maxf(1.0, feel.trail_width * k * art_scale))
-	# Rare and better: a soft glow around the body; Legendary twinkles along the trail.
-	var r := creature.rarity
-	if r >= 1:
+		var k := float(i) / (n - 1)
+		var a0 := feel.trail_wake_alpha * (1.0 - float(i - 1) / (n - 1))
+		var a1 := feel.trail_wake_alpha * (1.0 - k)
+		draw_polygon(PackedVector2Array([left[i - 1], left[i], right[i], right[i - 1]]),
+				PackedColorArray([Color(c, a0), Color(c, a1), Color(c, a1), Color(c, a0)]))
+	# Streaks: each starts on the front of the body, wraps round it, then streams back and out.
+	for s_i in streaks:
+		var o := lerpf(-1.0, 1.0, float(s_i) / (streaks - 1))   # -1 one side .. 1 the other
+		var front := fwd * r * sqrt(maxf(0.0, 1.0 - o * o)) * 0.9 + Vector2(-fwd.y, fwd.x) * o * r
+		var pts: Array[Vector2] = [front, Vector2(-fwd.y, fwd.x) * o * r * 1.05]
+		for i in range(1, n):
+			var k := float(i) / (n - 1)
+			pts.append(path[i] + side[i] * o * r * lerpf(1.0, feel.trail_spread, k))
+		var m := pts.size()
+		var phase := _life * feel.trail_flow_speed + s_i * 0.37
+		for i in range(1, m):
+			var k := float(i) / (m - 1)
+			# Dashes flowing backward: brightness waves move from front to tail.
+			var flow := 0.55 + 0.45 * sin((k * 3.0 - phase) * TAU)
+			var a := feel.trail_alpha * (1.0 - k * 0.85) * flow * (0.75 if absf(o) > 0.9 else 1.0)
+			var wid := maxf(1.0, roundf(feel.trail_width * (1.0 - k * 0.6)))
+			draw_line(pts[i - 1], pts[i], Color(c, a), wid)
+	# Bow wave: bright arcs of air pressed against the front of the body, flickering.
+	var ang := fwd.angle()
+	for j in 2:
+		var rr := r * (1.0 + j * 0.22)
+		var span := deg_to_rad(feel.trail_bow_angle) * (1.0 - j * 0.25)
+		var fl := 0.75 + 0.25 * sin(_life * 18.0 + j * 2.0)
+		draw_arc(Vector2.ZERO, rr, ang - span, ang + span, 14, Color(c.lightened(0.3), feel.trail_alpha * fl * (1.0 - j * 0.4)), maxf(1.0, feel.trail_width - j))
+	# Rare and better: a soft glow around the body; Legendary twinkles along the wake.
+	var rar := creature.rarity
+	if rar >= 1:
 		for i in 3:
-			draw_circle(Vector2.ZERO, radius * (1.3 + i * 0.35) * art_scale, Color(c, feel.rarity_glow_alpha * r / (i + 1.0)))
-	if r >= 3 and int(_life * 20.0) % 2 == 0:
-		var p := to_local(_trail[0]) + Vector2(sin(_life * 13.0), cos(_life * 11.0)) * 4.0
-		draw_rect(Rect2(p - Vector2(2, 0), Vector2(5, 1)), Color("fff7c8"))
-		draw_rect(Rect2(p - Vector2(0, 2), Vector2(1, 5)), Color("fff7c8"))
+			draw_circle(Vector2.ZERO, r * (1.15 + i * 0.3), Color(c, feel.rarity_glow_alpha * rar / (i + 1.0)))
+	if rar >= 3 and int(_life * 20.0) % 2 == 0:
+		var tw := path[n - 1] + Vector2(sin(_life * 13.0), cos(_life * 11.0)) * r
+		draw_rect(Rect2(tw - Vector2(2, 0), Vector2(5, 1)), Color("fff7c8"))
+		draw_rect(Rect2(tw - Vector2(0, 2), Vector2(1, 5)), Color("fff7c8"))
 
 
 func _draw() -> void:
