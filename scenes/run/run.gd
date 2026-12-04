@@ -11,12 +11,14 @@ enum Slot { READY, OUT, COOLDOWN }
 const CONFIG_PATH := "res://data/run/run_config.tres"
 const HUB_SCENE := "res://scenes/meta/hub.tscn"
 const RUN_LOG := "user://runs.log"
+const PLAQUE_WIN := "res://assets/ui/plaque_victory.png"
+const PLAQUE_LOSS := "res://assets/ui/plaque_defeat.png"
 ## Grass margin each side of the arena.
 const SIDE := 8.0
 ## Squad slot button size; the squad row sits bottom right, opposite the HP bar.
 const SLOT := Vector2(44, 48)
 const SLOT_GAP := 4.0
-const BAR_W := 116.0
+const BAR_W := 184.0
 const TOP_Y := 44.0
 const BOTTOM_UI := 70.0
 
@@ -69,10 +71,9 @@ var _balls: Node2D
 var _monsters: Node2D
 var _fx: Node2D
 var _hud: CanvasLayer
-var _hp_fill: ColorRect
-var _hp_label: Label
+var _hp_bar: HudBar
 var _wave_label: Label
-var _wave_fill: ColorRect
+var _wave_bar: HudBar
 var _combo_label: Label
 var _debug_label: Label
 var _slot_buttons: Array[Panel] = []
@@ -107,7 +108,7 @@ func _ready() -> void:
 	arena = Rect2(SIDE, TOP_Y, view.x - SIDE * 2.0, view.y - TOP_Y - BOTTOM_UI)
 	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
 	defend_y = launcher.y - 34.0
-	RenderingServer.set_default_clear_color(biome.edge)
+	RenderingServer.set_default_clear_color(UiKit.WOOD_DARK)
 	for i in state.squad.size():
 		slot_state.append(Slot.READY)
 		slot_cd.append(0.0)
@@ -696,7 +697,7 @@ func pause() -> void:
 func _show_pause_menu() -> void:
 	confirming = false
 	var box := _open_overlay("Paused")
-	var resume_b := _button("Resume", 56)
+	var resume_b := UiKit.button("Resume", 56, UiKit.GREEN, 22)
 	resume_b.pressed.connect(resume)
 	_esc_presses(resume_b)
 	box.add_child(resume_b)
@@ -714,17 +715,14 @@ func _show_pause_menu() -> void:
 func _confirm(title: String, yes_text: String, on_yes: Callable) -> void:
 	confirming = true
 	var box := _open_overlay(title)
-	var note := Label.new()
-	note.text = "This run's progress will be lost."
+	var note := UiKit.label("This run's progress will be lost.", 16)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(note)
 	var cancel := _button("Cancel", 56)
 	cancel.pressed.connect(_show_pause_menu)
 	_esc_presses(cancel)
 	box.add_child(cancel)
-	var yes := _button(yes_text, 44)
-	yes.add_theme_stylebox_override("normal", _box_style(C_UI.lerp(C_DANGER, 0.25), C_DANGER))
-	yes.add_theme_stylebox_override("hover", _box_style(C_UI.lerp(C_DANGER, 0.4), C_DANGER.lightened(0.2)))
+	var yes := UiKit.button(yes_text, 44, UiKit.RED, 16)
 	yes.pressed.connect(on_yes)
 	box.add_child(yes)
 	cancel.grab_focus.call_deferred()
@@ -809,13 +807,14 @@ func _upgrade_slot(u: UpgradeData) -> int:
 func _upgrade_card(u: UpgradeData) -> Button:
 	var slot := _upgrade_slot(u)
 	var accent := state.squad[slot].placeholder_color if slot >= 0 else C_UI_GOLD
-	var b := _button("", 72)
-	b.add_theme_stylebox_override("normal", _box_style(C_UI.lerp(accent, 0.12), accent.darkened(0.15)))
-	b.add_theme_stylebox_override("hover", _box_style(C_UI.lerp(accent, 0.22), accent))
-	b.add_theme_stylebox_override("pressed", _box_style(C_UI.lerp(accent, 0.3), accent.lightened(0.3)))
-	b.add_theme_stylebox_override("focus", _box_style(Color.TRANSPARENT, accent.lightened(0.3)))
+	var b := _button("", 76)
+	# Cream card (concept_11) framed in the colour of the beast it boosts.
+	b.add_theme_stylebox_override("normal", _box_style(UiKit.CREAM, accent.darkened(0.25), 3))
+	b.add_theme_stylebox_override("hover", _box_style(UiKit.CREAM.lightened(0.15), accent.darkened(0.1), 3))
+	b.add_theme_stylebox_override("pressed", _box_style(UiKit.CREAM_DARK, accent.darkened(0.25), 3))
+	b.add_theme_stylebox_override("focus", _box_style(Color.TRANSPARENT, accent, 3))
 	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", _box_style(accent.darkened(0.6), accent.darkened(0.2)))
+	frame.add_theme_stylebox_override("panel", _box_style(accent.lerp(UiKit.CREAM, 0.55), accent.darkened(0.3)))
 	frame.position = Vector2(8, 8)
 	frame.size = Vector2(56, 56)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -832,17 +831,22 @@ func _upgrade_card(u: UpgradeData) -> Button:
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(pic)
 	var cname := state.squad[slot].form_name(state.forms[slot]) if slot >= 0 else ""
-	var tag := _label(Vector2(74, 6), 11, b)
+	var tag := _ink(_label(Vector2(74, 6), 11, b), accent.darkened(0.45))
 	tag.text = cname.to_upper() if slot >= 0 else "WHOLE SQUAD"
-	tag.add_theme_color_override("font_color", accent.lightened(0.2))
-	var title := _label(Vector2(74, 18), 16, b)
+	var title := _ink(_label(Vector2(74, 18), 16, b), UiKit.INK)
 	title.text = u.display_name
-	var info := _label(Vector2(74, 38), 11, b)
+	var info := _ink(_label(Vector2(74, 38), 11, b), UiKit.INK.lightened(0.15))
 	info.text = u.card_text(cname)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.size = Vector2(view.x - 60 - 82, 30)
-	info.add_theme_color_override("font_color", C_UI_TEXT.darkened(0.15))
 	return b
+
+
+## Dark ink text with no outline, for text on cream cards.
+func _ink(l: Label, color: Color) -> Label:
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_constant_override("outline_size", 0)
+	return l
 
 
 func _pick_upgrade(u: UpgradeData) -> void:
@@ -884,14 +888,25 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	_overlay.add_child(dim)
 	_hud.add_child(_overlay)
 	var col := VBoxContainer.new()
-	col.position = Vector2(24, view.y * 0.16)
-	col.size = Vector2(view.x - 48, 0)
-	col.add_theme_constant_override("separation", 12)
+	col.position = Vector2(20, view.y * 0.08)
+	col.size = Vector2(view.x - 40, 0)
+	col.add_theme_constant_override("separation", 10)
 	_overlay.add_child(col)
-	var head := UiKit.title("VICTORY!" if won else "DEFEAT", 44)
-	if not won:
-		head.add_theme_color_override("font_color", Color("ff7a6b"))
-	col.add_child(head)
+	# VICTORY / DEFEAT on the concept's plaque (concept_11), drawn at 2x.
+	var plaque := TextureRect.new()
+	plaque.name = "Plaque"
+	plaque.texture = load(PLAQUE_WIN if won else PLAQUE_LOSS)
+	plaque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	plaque.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plaque.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	plaque.custom_minimum_size = Vector2(0, 128)
+	col.add_child(plaque)
+	var head := UiKit.label("VICTORY" if won else "DEFEAT", 33, UiKit.INK if won else Color("4a2a1c"), 0)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.set_anchors_preset(Control.PRESET_FULL_RECT)
+	head.offset_top = 12 if won else 0
+	plaque.add_child(head)
 	var stage_name := GameData.current_stage.display_name if GameData.current_stage else "Sunny Meadow"
 	var sub := UiKit.label(stage_name, 22)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -899,35 +914,32 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	# Waves cleared: on a win every wave, on a loss the waves before the one that broke through.
 	var total := cfg.waves.size()
 	var cleared := total if won else state.wave_index
-	var meter := Meter.make(total, UiKit.GOLD, "WAVES", view.x - 48, 26)
+	var meter := Meter.make(total, UiKit.GOLD, "WAVES", view.x - 40, 26)
 	meter.name = "WaveMeter"
 	col.add_child(meter)
 	meter.animate_to.call_deferred(cleared, 0.4)
 	_results_meter = meter
-	var stats := PanelContainer.new()
-	stats.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.WOOD, 0.95), UiKit.EDGE, 2, 8))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	for pair in [["Time", "%d:%02d" % [int(run_time) / 60, int(run_time) % 60]], ["Best combo", "x%d" % s.best_combo],
-			["Damage", str(s.damage)], ["Kills", str(s.kills)]]:
-		var k := UiKit.label(pair[0], 16, Color("c9d6ea"))
-		k.custom_minimum_size = Vector2(140, 0)
-		grid.add_child(k)
-		var v := UiKit.label(pair[1], 16, UiKit.GOLD)
-		grid.add_child(v)
-	stats.add_child(grid)
-	col.add_child(stats)
+	# The run's numbers on small cream cards, like the concept's reward cards.
+	var cards := HBoxContainer.new()
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards.add_theme_constant_override("separation", 6)
+	for spec in [["TIME", "%d:%02d" % [int(run_time) / 60, int(run_time) % 60], "launch"],
+			["COMBO", "x%d" % s.best_combo, "momentum"], ["DAMAGE", str(s.damage), "claws"], ["KILLS", str(s.kills), "star"]]:
+		cards.add_child(_stat_card(spec[0], spec[1], spec[2]))
+	col.add_child(cards)
 	if not won:
 		var w := state.current_wave()
 		var m: MonsterData = w.boss_monster if w.boss and w.boss_monster else w.monster
 		if m and m.tip != "":
-			var tip := UiKit.label("TIP: " + m.tip, 16, Color("fff4e0"))
+			var card := PanelContainer.new()
+			card.name = "Tip"
+			card.add_theme_stylebox_override("panel", UiKit.card())
+			var tip := UiKit.label("TIP: " + m.tip, 16, UiKit.INK, 0)
 			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			tip.custom_minimum_size = Vector2(view.x - 48, 0)
-			tip.name = "Tip"
-			col.add_child(tip)
+			tip.custom_minimum_size = Vector2(view.x - 64, 0)
+			card.add_child(tip)
+			col.add_child(card)
 	var retry := UiKit.primary("RETRY", 60)
 	retry.name = "Retry"
 	retry.position = Vector2(40, view.y - 150)
@@ -943,6 +955,28 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	retry.grab_focus.call_deferred()
 
 
+## A results card: wood-framed cream, an icon, the number big, its name small.
+func _stat_card(caption: String, value: String, icon_name: String) -> Control:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(76, 84)
+	p.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM, UiKit.WOOD, 3, 4))
+	var ic := UiKit.pic(UiKit.icon(icon_name), 1)
+	ic.size = Vector2(76, 20)
+	ic.position = Vector2(0, 6)
+	p.add_child(ic)
+	var v := UiKit.label(value, 22, UiKit.INK, 0)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.size = Vector2(76, 28)
+	v.position = Vector2(0, 28)
+	p.add_child(v)
+	var c := UiKit.label(caption, 11, UiKit.INK.lightened(0.2), 0)
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.size = Vector2(76, 16)
+	c.position = Vector2(0, 60)
+	p.add_child(c)
+	return p
+
+
 func _log_run(s: Dictionary) -> void:
 	var line := JSON.stringify(s)
 	print("RUN ", line)
@@ -955,23 +989,14 @@ func _log_run(s: Dictionary) -> void:
 # ---------------------------------------------------------------- HUD
 
 func _box_style(fill: Color, border: Color, width := 2) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.border_color = border
-	sb.set_border_width_all(width)
+	var sb := UiKit.box(fill, border, width, 6)
 	sb.set_content_margin_all(4)
 	return sb
 
 
 func _button(text: String, height: float) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(0, height)
-	b.add_theme_font_size_override("font_size", 16)
+	var b := UiKit.button(text, height, UiKit.WOOD, 16)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.add_theme_stylebox_override("normal", _box_style(C_UI, C_UI_BORDER))
-	b.add_theme_stylebox_override("hover", _box_style(C_UI.lightened(0.08), C_UI_BORDER.lightened(0.2)))
-	b.add_theme_stylebox_override("pressed", _box_style(C_UI.darkened(0.2), C_UI_BORDER))
 	return b
 
 
@@ -981,7 +1006,7 @@ func _build_hud() -> void:
 	_hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_hud)
 	# Pause button, top left (two bars, drawn so it needs no font or icon).
-	_pause_button = _button("", 30)
+	_pause_button = UiKit.button("", 30, UiKit.WOOD, 16)
 	_pause_button.custom_minimum_size = Vector2(30, 30)
 	_pause_button.position = Vector2(SIDE, 4)
 	_pause_button.size = Vector2(30, 30)
@@ -998,19 +1023,21 @@ func _build_hud() -> void:
 	_hud.add_child(_pause_button)
 	# Wave banner, top centre.
 	var banner := Panel.new()
-	banner.add_theme_stylebox_override("panel", _box_style(C_UI, C_UI_BORDER))
-	banner.position = Vector2(arena.get_center().x - 60, 4)
-	banner.size = Vector2(120, 30)
+	banner.add_theme_stylebox_override("panel", UiKit.box(UiKit.skin.ribbon if UiKit.skin else UiKit.RED, UiKit.OUTLINE, 3, 4))
+	banner.position = Vector2(arena.get_center().x - 70, 3)
+	banner.size = Vector2(140, 32)
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(banner)
-	_wave_label = _label(Vector2.ZERO, 16, banner)
+	UiKit.trim(banner)
+	_wave_label = _label(Vector2.ZERO, 22, banner)
+	_wave_label.add_theme_constant_override("outline_size", 6)
 	_wave_label.size = banner.size
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Squad row, bottom right.
 	var n := state.squad.size()
 	var panel := Panel.new()
-	panel.add_theme_stylebox_override("panel", _box_style(Color(C_UI, 0.92), C_UI_BORDER))
+	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.WOOD_DARK, UiKit.OUTLINE, 2, 6))
 	panel.size = Vector2(n * SLOT.x + (n - 1) * SLOT_GAP + 8.0, SLOT.y + 8.0)
 	panel.position = Vector2(view.x - SIDE - panel.size.x, view.y - BOTTOM_UI + (BOTTOM_UI - panel.size.y) / 2.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1036,35 +1063,16 @@ func _build_hud() -> void:
 		_slot_buttons.append(b)
 		_slot_art.append(art)
 		_slot_text.append(t)
-	# HP and wave progress, bottom left.
-	var y := view.y - BOTTOM_UI + 12
-	var hp_bg := ColorRect.new()
-	hp_bg.color = Color(0.2, 0.08, 0.1)
-	hp_bg.position = Vector2(SIDE + 4, y)
-	hp_bg.size = Vector2(BAR_W, 10)
-	hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(hp_bg)
-	_hp_fill = ColorRect.new()
-	_hp_fill.color = Color(0.4, 0.85, 0.45)
-	_hp_fill.position = hp_bg.position
-	_hp_fill.size = hp_bg.size
-	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(_hp_fill)
-	_hp_label = _label(Vector2(SIDE + 4, y + 11), 11)
-	var bar_bg := Panel.new()
-	bar_bg.add_theme_stylebox_override("panel", _box_style(C_UI, C_UI_BORDER))
-	bar_bg.position = Vector2(SIDE + 4, y + 28)
-	bar_bg.size = Vector2(BAR_W, 12)
-	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(bar_bg)
-	_wave_fill = ColorRect.new()
-	_wave_fill.color = C_UI_GOLD
-	_wave_fill.position = bar_bg.position + Vector2(3, 3)
-	_wave_fill.size = Vector2(0, 6)
-	_wave_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(_wave_fill)
-	var cap := _label(bar_bg.position + Vector2(0, 13), 11)
-	cap.text = "WAVE PROGRESS"
+	# HP and wave progress, bottom left: wood-framed bars (concept_11).
+	var y := view.y - BOTTOM_UI + 10
+	_hp_bar = HudBar.make(BAR_W, UiKit.GREEN, "HP")
+	_hp_bar.position = Vector2(SIDE, y)
+	_hud.add_child(_hp_bar)
+	_wave_bar = HudBar.make(BAR_W, UiKit.GOLD, "", UiKit.icon("star"), true)
+	_wave_bar.position = Vector2(SIDE, y + 28)
+	_wave_bar.track = Color("5a2a1c")
+	_wave_bar.value = 0.0
+	_hud.add_child(_wave_bar)
 	_combo_label = _label(Vector2(arena.position.x, view.y * 0.42), 22)
 	_combo_label.size = Vector2(arena.size.x, 40)
 	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1091,17 +1099,17 @@ func _label(pos: Vector2, font_size: int, parent: Node = null) -> Label:
 
 
 func _refresh_hud() -> void:
-	if _hp_label == null:
+	if _hp_bar == null:
 		return
-	_hp_fill.size.x = BAR_W * float(state.hp) / state.max_hp
-	_hp_label.text = "HP %d / %d" % [state.hp, state.max_hp]
+	_hp_bar.value = float(state.hp) / state.max_hp
+	_hp_bar.text = "%d / %d" % [state.hp, state.max_hp]
 	_wave_label.text = "WAVE %d" % (state.wave_index + 1) if not state.current_wave().boss else "BOSS WAVE"
 	_refresh_wave_bar()
 
 
 func _refresh_wave_bar() -> void:
-	if _wave_fill:
-		_wave_fill.size.x = (BAR_W - 6.0) * float(resolved) / maxi(1, _wave_total())
+	if _wave_bar:
+		_wave_bar.value = float(resolved) / maxi(1, _wave_total())
 
 
 func _refresh_slots() -> void:
@@ -1109,9 +1117,10 @@ func _refresh_slots() -> void:
 		var b := _slot_buttons[i]
 		var c := state.squad[i]
 		var ready := slot_state[i] == Slot.READY
-		var border := c.placeholder_color if i == selected and ready else C_UI_BORDER.darkened(0.3)
-		b.add_theme_stylebox_override("panel", _box_style(c.placeholder_color.darkened(0.55 if ready else 0.8),
-				border, 3 if i == selected else 2))
+		# Cream slots in the wood rack; the beast up next is framed in gold.
+		var up := i == selected and ready
+		b.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM if ready else UiKit.CREAM_DARK.darkened(0.3),
+				UiKit.GOLD if up else UiKit.EDGE, 3 if up else 2, 4))
 		var look := state.art(i)
 		_slot_text[i].text = "" if look.icon() else (c.form_name(state.forms[i]).left(1) if ready else "...")
 		b.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.5)
@@ -1163,20 +1172,23 @@ func _open_overlay(title: String) -> VBoxContainer:
 	_overlay = Control.new()
 	_overlay.size = view
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
+	dim.color = Color(UiKit.OUTLINE, 0.7)
 	dim.size = view
 	_overlay.add_child(dim)
+	var panel := PanelContainer.new()
+	var sb := UiKit.box(UiKit.WOOD, UiKit.EDGE, 3, 10)
+	sb.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.position = Vector2(18, view.y * 0.2)
+	panel.size = Vector2(view.x - 36, 0)
+	_overlay.add_child(panel)
 	var box := VBoxContainer.new()
-	box.position = Vector2(30, view.y * 0.26)
-	box.size = Vector2(view.x - 60, 0)
 	box.add_theme_constant_override("separation", 10)
-	_overlay.add_child(box)
-	var t := Label.new()
-	t.text = title
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(box)
+	var t := UiKit.title(title, 22)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.add_theme_font_size_override("font_size", 22)
 	box.add_child(t)
+	UiKit.trim(panel)
 	_hud.add_child(_overlay)
 	return box
 
@@ -1190,6 +1202,12 @@ func _close_overlay() -> void:
 # ---------------------------------------------------------------- drawing
 
 func _draw() -> void:
+	# Wood strips above and below the arena (concept_11), the arena in a dark-edged wood frame.
+	draw_rect(Rect2(0, 0, view.x, TOP_Y - 4), UiKit.WOOD)
+	draw_rect(Rect2(0, TOP_Y - 6, view.x, 2), UiKit.EDGE)
+	draw_rect(Rect2(0, arena.end.y + 4, view.x, view.y - arena.end.y - 4), UiKit.WOOD)
+	draw_rect(Rect2(0, arena.end.y + 4, view.x, 2), UiKit.EDGE)
+	draw_rect(arena.grow(3), UiKit.OUTLINE)
 	# Floor from the world's theme: painted art if the world has it, else greybox colours.
 	if biome.background:
 		# Art at 1:1 from the top; on a 20:9 phone the arena is taller, the floor colour fills below.

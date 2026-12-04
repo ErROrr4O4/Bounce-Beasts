@@ -15,3 +15,4 @@
 | `backgrounds/meadow.png` | PixelLab `create_image_pro` 424×632 (job 7df795a4), 2026-12-04, concept crops as references; cropped to 344×526 | PixelLab ToS: generated output owned by the subscriber | World 1 arena floor and title backdrop |
 | `ui/icons/{coin,gem,bolt}.png` | Drawn by code, 2026-12-04 | Project's own | Placeholder top-bar currency chips (Coins, Gems, Energy); to replace with PixelLab art |
 | `backgrounds/w1_map.png`, `backgrounds/w1_hub.png` | PixelLab `create_image_pro` 424×632 (jobs 44c00590, 3d27af44), 2026-12-04, concept crops as references; cropped | PixelLab ToS: generated output owned by the subscriber | World 1 stage map parchment and home screen clearing |
+| `ui/plaque_victory.png`, `ui/plaque_defeat.png` | PixelLab `create_image_pro` 160×64 (jobs 96f6d896 #2, ffb98737 #2), 2026-12-04, concept_11 crops as references | PixelLab ToS: generated output owned by the subscriber | Results screen VICTORY / DEFEAT plaques (text added in-engine) |

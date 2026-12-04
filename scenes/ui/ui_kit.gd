@@ -31,7 +31,10 @@ static func box(fill: Color, border: Color, width := 3, radius := 6) -> StyleBox
 	sb.bg_color = fill
 	sb.border_color = border
 	sb.set_border_width_all(width)
-	if width > 0:
+	if fill.a == 0.0:
+		# Focus rings: just the border, no fill and no shadow showing through.
+		sb.draw_center = false
+	elif width > 0:
 		sb.border_width_bottom = width + 2
 		sb.shadow_color = OUTLINE
 		sb.shadow_size = 2

@@ -569,7 +569,7 @@ func test_upgrade_cards() -> bool:
 		if slot >= 0:
 			var sb: StyleBoxFlat = card.get_theme_stylebox("normal")
 			var accent: Color = run.state.squad[slot].placeholder_color
-			check(sb.border_color.is_equal_approx(accent.darkened(0.15)), "%s card wears its creature's colour" % u.id)
+			check(sb.border_color.is_equal_approx(accent.darkened(0.25)), "%s card wears its creature's colour" % u.id)
 			check(texts.contains(run.state.squad[slot].form_name(run.state.forms[slot]).to_upper()), "%s card names the creature" % u.id)
 		card.free()
 		run.free()

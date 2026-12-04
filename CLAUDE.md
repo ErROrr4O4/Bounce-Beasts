@@ -74,10 +74,10 @@ PDF "Gacha Market Research and Game Concept".
   (`docs/design/creatures_batch2.md`; forms 2-3 art in Phase 3). (8) ✅ 2026-12-04 restyle to the owner's concepts (`docs/concept/concept_02`-`07`, now the approach for all art and UI):
   wood/cream UI (`STYLE.md`), event skins on a base look (`data/skins/`, preview with `-- event` or `?event`), hub tabs
   Play/Summon/Roster/Shop/Event with a world map behind PLAY, energy shown (`data/economy/energy.tres`; spent with save in
-  Phase 3), all Form 1 creatures and Gloom monsters redrawn with poses. Still old style: Emberkit Forms 2-3, run HUD and
-  results only recoloured; icons, holly trim and hub background want PixelLab art. (9) ✅ more concepts (`concept_08`-`12`); Roster became **Beasts** (owned creatures only, level up/evolve
+  Phase 3), all Form 1 creatures and Gloom monsters redrawn with poses. Still old style: Emberkit Forms 2-3; icons and holly trim want PixelLab art. (9) ✅ more concepts (`concept_08`-`12`); Roster became **Beasts** (owned creatures only, level up/evolve
   come with save); the team is picked on pre-battle from owned beasts (`GameData.owned`); World 1 arena, stage map and home
-  backdrop redrawn (`WorldData.map_art`/`hub_art`). Then 1 more biome. Gate: a 15-s clip looks good muted.
+  backdrop redrawn (`WorldData.map_art`/`hub_art`). (10) ✅ battle screen and results from concept_11: wood frame,
+  `HudBar` HP/wave bars, cream team slots and upgrade cards, VICTORY/DEFEAT plaques, results stat cards. Then 1 more biome. Gate: a 15-s clip looks good muted.
 - **Phase 3 Vertical slice (≈4 wks):** 24 creatures, 4 biomes, boss, collection, gacha UI
   with pity, save, analytics, cloud-save/leaderboard choice. Gate: D1≈40%, D7≈15%.
 - **Phase 4 Viral test** (parallel from Phase 2): clips, Discord.
