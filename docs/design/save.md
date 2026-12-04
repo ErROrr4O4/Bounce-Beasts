@@ -22,6 +22,7 @@ safe; renaming an **id** needs a migration.
 | Section | Contents |
 |---|---|
 | `version`, `created`, `saved_at` | schema version (int), first launch and last save (UTC unix seconds) |
+| `account` | `player_id` (random id made on first launch, never changes), `provider` (`guest` now; `google`, `apple` later), `linked_id` (the provider's id once signed in) |
 | `beasts` | per owned creature id: `level`, `xp`, `form`, `stars`, `shards`, `skill` |
 | `squad` | creature ids in launch order |
 | `wallet` | `coins`, `gems_free`, `gems_paid` (kept apart for refunds and store rules), `tickets`, `sunseeds`, `wild_shards`, `crystals` per element, `event_tokens` per event |
@@ -82,8 +83,13 @@ starting wallet from the economy draft (`data/economy/`). Until W1-1 is cleared 
 the three starters **on loan**: all three launch from W1-1, and each joins for good at its
 story stage (owner, Q3).
 
-Playtests keep "own everything": a **playtest switch** (`-- all` / `?all`, like `?event`) fills
-the collection in memory only and never writes it to the save.
+**Test buttons (owner, 2026-12-04)**, in Settings under "Testing", until launch:
+- **UNLOCK ALL**: owns every creature (limited ones too), clears every stage, fills the wallet
+  to the amounts in `data/economy/test_unlock.tres`, and saves. Undone only by RESET.
+- **RESET ALL**: asks "Erase all progress?", then deletes `save.json` and `.bak` and starts as a
+  new player (the account id is kept, see Accounts).
+Both are hidden in release builds (`OS.is_debug_build()` false) unless the build sets
+`testing_tools` in `data/economy/test_unlock.tres`; the web playtest keeps them on.
 
 ## Time and energy
 **One clock: UTC** for everything saved (energy, daily quests, event start and end;
@@ -106,12 +112,26 @@ Round trip (save, load, compare field by field); truncated primary falls back to
 version in either file refused, untouched, saving off; killed mid-run refunds energy once; pity and
 the 50/50 guarantee carry between two limited banners; ended event converts tokens once, even after
 days away; energy keeps partial refill time; a pull is one write before its reveal; each fixture version loads through the migration chain; unknown creature
-dropped with shards refunded; clock-backwards energy; prefs.cfg import; playtest switch never
-written; a grant is on disk before its animation starts.
+dropped with shards refunded; clock-backwards energy; prefs.cfg import; UNLOCK ALL then RESET ALL leaves a
+new player with the same `player_id`; test buttons hidden in release; a grant is on disk before its animation starts.
+
+## Accounts (owner, 2026-12-04)
+Every player has their own account:
+- **Guest** (now): made on first launch with no sign-in; the save's `account.player_id`. All play
+  works as a guest.
+- **Google** (Android, Phase 5): "Sign in with Google" through Google Play Games. Signing in
+  **links** the guest save to the Google account and uploads it (Play Games Saved Games), so a new
+  phone gets the same progress. If the account already has a cloud save, the player picks which
+  one to keep, shown side by side (beasts owned, stages cleared, last played); nothing is merged
+  silently.
+- **iOS** (later): Game Center / iCloud plays the same role on iPhone.
+- **Delete account** in Settings (Google Play requires it once accounts exist): erases the local
+  save and the cloud copy.
+Analytics uses `player_id`, never the Google or Apple id (`game-analytics-setup`).
 
 ## Later (not in this step)
-- **Cloud save** (owner, Q1): Google Play Games Saved Games, added in Phase 5.
-  Local first; the JSON is already the cloud payload.
+- **Cloud save and sign-in** (owner, Q1 and Accounts): Google Play Games in Phase 5. Local first;
+  the JSON is already the cloud payload.
 - **Paid purchases** need a receipt check and a server; out of scope until the shop is built.
 
 ## Found while writing
