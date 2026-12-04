@@ -857,6 +857,13 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 		clock.autostart = true
 		clock.timeout.connect(tick)
 		frame.add_child(clock)
+	if fc:
+		var info := UiKit.button("INFO", 28, UiKit.WOOD, 16)
+		info.name = "Info"
+		info.size = Vector2(70, 28)
+		info.position = Vector2(w - 12 - 70, 48 if ev else 12)
+		info.pressed.connect(open_beast_info.bind(fc, 1))
+		frame.add_child(info)
 	UiKit.trim(frame)
 	for i in 2:
 		var n := 1 if i == 0 else banner.multi_count
@@ -1111,6 +1118,10 @@ func open_beast(c: CreatureData) -> void:
 		btn.pressed.connect(_coming(spec[3] + " and power-ups"))
 		row.add_child(btn)
 	box.add_child(row)
+	var info := UiKit.button("INFO: FORMS AND ABILITIES", 40, UiKit.WOOD, 16)
+	info.name = "Info"
+	info.pressed.connect(open_beast_info.bind(c, form))
+	box.add_child(info)
 	var fav := UiKit.button("SET AS HOME BEAST", 40, UiKit.WOOD, 16)
 	fav.name = "SetFavorite"
 	fav.pressed.connect(func() -> void:
@@ -1122,6 +1133,26 @@ func open_beast(c: CreatureData) -> void:
 	close.pressed.connect(pop)
 	box.add_child(close)
 	(box.get_parent() as Control).position.y = maxf(30.0, (H - 640.0) / 2.0)
+
+
+## The full info screen of a beast: every form, its ability and numbers, where to get it.
+func open_beast_info(c: CreatureData, form := 1) -> void:
+	push(BeastInfo.make(c, form, GameData.owned.has(c.id), beast_source(c), pop))
+
+
+## Where a beast comes from, in one line, from the same banner and event data the roll uses.
+static func beast_source(c: CreatureData) -> String:
+	var rarity: String = UiKit.RARITY_NAMES[c.rarity]
+	if c.event_id != &"" and GameData.events.has(c.event_id):
+		var ev: EventData = GameData.events[c.event_id]
+		var b := ev.banner
+		return "Limited: only on the %s banner (%s, last day %s). It is %d%% of the Legendaries there; miss once and the next is %s. Certain within %d pulls of a Legendary." % [
+			b.display_name, ev.display_name, EventData.short_date(ev.end_date), roundi(b.featured_chance * 100.0), c.display_name, b.hard_pity]
+	var standard: BannerData = GameData.banners.get(&"standard")
+	if standard:
+		return "Summon on the %s (%s, %.0f%% chance per pull for any %s), and on limited banners. Duplicates give shards." % [
+			standard.display_name, rarity, standard.base_rates[c.rarity] * 100.0, rarity]
+	return rarity
 
 
 func _soon_page(icon: String, title_text: String, text: String) -> Control:

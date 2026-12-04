@@ -10,3 +10,6 @@ extends CreatureArt
 @export var radius_scale: float = 1.0
 ## Ability tier: 1 = base, 2 = stronger, 3 = relay link unlocked.
 @export var ability_tier: int = 1
+## True once this form's twist or relay link works in a run (the info screen says "In battle";
+## otherwise "Coming with evolution"). Never set it for something the run doesn't do.
+@export var twist_in_battle: bool = false

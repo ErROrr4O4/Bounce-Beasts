@@ -43,6 +43,7 @@ const TESTS := [
 	"test_energy_rules",
 	"test_string_of_lights",
 	"test_twinkledeer_forms",
+	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
 	"test_screens_fit",
@@ -1197,6 +1198,33 @@ func test_twinkledeer_forms() -> bool:
 	return true
 
 
+## Every beast's info screen: all three forms, the ability with every number from data, where
+## to get it; "In battle" only on forms whose twist the run really does (Twinkledeer 2 and 3).
+func test_beast_info() -> bool:
+	var Hub: GDScript = load("res://scenes/meta/hub.gd")
+	for c: CreatureData in data.creatures.values():
+		var info := BeastInfo.make(c, 3, true, Hub.beast_source(c), func() -> void: pass)
+		info.size = Vector2(360, 640)
+		root.add_child(info)
+		for f in range(1, 4):
+			check(info.find_child("Form%d" % f, true, false) != null, "%s info shows form %d" % [c.id, f])
+		var nums: GridContainer = info.find_child("Numbers", true, false)
+		check((nums.get_child_count() / 2 if nums else 0) == c.ability_params.size(), "%s info lists every ability number" % c.id)
+		var live := 0
+		for f: CreatureForm in c.evolutions:
+			live += int(f.twist_in_battle)
+		var shown := info.find_children("Live", "Label", true, false).size()
+		check(shown == live, "%s: %d forms marked in battle" % [c.id, live])
+		info.show_form(3)
+		check(info.form == (3 if c.has_form_art(3) else info.form), "%s form tab switches" % c.id)
+		info.free()
+	var deer: CreatureData = data.creatures[&"twinkledeer"]
+	check(deer.evolutions.all(func(f: CreatureForm) -> bool: return f.twist_in_battle), "Twinkledeer's twists are in battle")
+	check(Hub.beast_source(deer).contains("Limited") and Hub.beast_source(data.creatures[&"zipwing"]).contains("Standard Den"),
+			"where-to-get text comes from the event and banner data")
+	return true
+
+
 func _ability_run(squad: Array[StringName]) -> Node:
 	var run: Node = load("res://scenes/run/run.tscn").instantiate()
 	run.run_seed = 11
@@ -1377,6 +1405,9 @@ func test_chosen_squad() -> bool:
 	hub.open_beast(gd.creatures[&"zipwing"])
 	check(hub.stack[0].find_child("LevelUp", true, false) != null and hub.stack[0].find_child("Evolve", true, false) != null,
 			"a beast's page has level up and evolve")
+	(hub.stack[0].find_child("Info", true, false) as Button).pressed.emit()
+	check(hub.stack.size() == 2 and hub.stack[1] is BeastInfo, "INFO opens the beast's info screen")
+	hub.pop()
 	hub.pop()
 	hub.free()
 	# Pre-battle: only owned beasts, team in tap order, START needs a full team.
@@ -2012,6 +2043,12 @@ func test_banner_showcase() -> bool:
 	var expect: String = ev.timer_text(int(Time.get_unix_time_from_system()), gd.event_is_preview(ev))[0]
 	check(timer != null and timer.text == expect, "with its timer (%s)" % expect)
 	check(block != null and block.find_child("LimitedBadge", true, false) != null and block.find_child("BannerName", true, false) != null, "its painted name and LIMITED badge")
+	var binfo: Button = block.find_child("Info", true, false)
+	check(binfo != null, "the limited banner has an INFO button")
+	if binfo:
+		binfo.pressed.emit()
+		check(not hub.stack.is_empty() and hub.stack[-1] is BeastInfo and (hub.stack[-1] as BeastInfo).creature == deer, "it opens the featured beast's info")
+		hub.pop()
 	hub.open_settings()
 	var flash: Button = hub.stack[0].find_child("Flashing", true, false)
 	var was_flash: bool = gd.reduce_flashing
