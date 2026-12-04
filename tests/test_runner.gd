@@ -43,6 +43,7 @@ const TESTS := [
 	"test_wave_mix",
 	"test_monster_behaviours",
 	"test_screens_fit",
+	"test_home_pet",
 ]
 
 ## Every ability the run implements and the ability_params keys it reads.
@@ -1341,5 +1342,66 @@ func test_screens_fit() -> bool:
 			check(r.position.x >= 0.0 and r.end.x <= 360.0, "%s: monster row fits (%.0f..%.0f)" % [st.id, r.position.x, r.end.x])
 			hub.pop()
 	gd.world = was
+	hub.free()
+	return true
+
+
+## The home beast: head pats give hearts, too many annoy it until it calms down, body taps boop.
+## The picker saves the beast and a form that has art.
+func test_home_pet() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var fox: CreatureData = gd.creatures[&"ember_fox"]
+	var pet := PetBeast.make(fox.art(1), 192)
+	root.add_child(pet)
+	await process_frame
+	var cfg := pet.cfg
+	pet.tap(Vector2(96, 192 * cfg.head_share * 0.5))
+	check(pet.mood == &"happy" and pet.pose == &"cheer", "a pat on the head makes it cheer")
+	check(pet.find_children("Heart*", "", false, false).size() == cfg.hearts_per_pat, "and hearts float up")
+	pet.tap(Vector2(96, 180))
+	check(pet.mood == &"happy" and pet.pats.size() == 1, "a tap on the body is a boop, not a pat")
+	for i in cfg.annoy_pats:
+		pet.pat()
+	check(pet.mood == &"annoyed" and pet.pose == &"hit", "too many pats in a row annoy it")
+	check((pet.find_child("AngerMark", false, false) as Control).visible, "with an anger mark")
+	for i in 20:
+		pet.pat()
+	check(pet._sulk <= cfg.sulk_max + 0.001, "more pats make it sulk longer, never forever")
+	pet._process(cfg.sulk_max + 0.1)
+	check(pet.mood == &"calm" and not (pet.find_child("AngerMark", false, false) as Control).visible, "then it calms down")
+	pet._process(cfg.annoy_window + 0.1)
+	pet.pat()
+	check(pet.mood == &"happy", "and enjoys a pat again after a rest")
+	pet.free()
+	# The picker: only forms with art; the choice is saved.
+	var was_path: String = gd.prefs_path
+	gd.prefs_path = "user://test_prefs.cfg"
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	check(hub.pages[&"play"].find_child("Pet", true, false) != null, "the home screen has a beast to pet")
+	hub.open_favorite_picker()
+	var pick: Control = hub.stack[0]
+	var no_forms: CreatureData = null
+	for c: CreatureData in gd.creatures.values():
+		if gd.owned.has(c.id) and not c.has_form_art(2):
+			no_forms = c
+	if no_forms:
+		(pick.find_child(String(no_forms.id), true, false) as Button).pressed.emit()
+		check((pick.find_child("Form2", true, false) as Button).disabled, "%s has no Form 2 art: it cannot be picked" % no_forms.id)
+	(pick.find_child("ember_fox", true, false) as Button).pressed.emit()
+	var f2: Button = pick.find_child("Form2", true, false)
+	check(not f2.disabled and f2.text == fox.form_name(2), "Emberkit's Form 2 can be picked")
+	f2.pressed.emit()
+	(pick.find_child("Set", true, false) as Button).pressed.emit()
+	check(gd.favorite == &"ember_fox" and gd.favorite_form == 2 and hub.stack.is_empty(), "SET picks the home beast")
+	var home_pet: PetBeast = hub.pages[&"play"].find_child("Pet", true, false)
+	check(home_pet != null and home_pet.art == fox.art(2), "the home screen shows it in that form")
+	gd.load_prefs()
+	check(gd.favorite == &"ember_fox" and gd.favorite_form == 2, "the choice is kept in the prefs file")
+	gd.favorite = &""
+	gd.favorite_form = 1
+	gd.save_prefs()
+	gd.prefs_path = was_path
 	hub.free()
 	return true

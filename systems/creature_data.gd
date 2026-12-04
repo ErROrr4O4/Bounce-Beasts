@@ -48,6 +48,14 @@ func art(form: int) -> CreatureArt:
 	return f if f and f.sprite else self
 
 
+## True when a form (1-3) has its own art (form 1 always does).
+func has_form_art(form: int) -> bool:
+	if form <= 1:
+		return true
+	var f := form_data(form)
+	return f != null and f.sprite != null and form - 2 < evolutions.size()
+
+
 func form_damage_bonus(form: int) -> int:
 	var f := form_data(form)
 	return f.damage_bonus if f else 0

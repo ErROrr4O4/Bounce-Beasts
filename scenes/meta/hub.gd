@@ -274,20 +274,19 @@ func _play_page() -> Control:
 	var rib := UiKit.ribbon("WORLD %d: %s" % [world.number, world.display_name.to_upper()], 216)
 	rib.position = Vector2((W - rib.size.x) / 2.0, 166)
 	page.add_child(rib)
-	# The squad leader, big, sitting in the meadow with a shadow.
-	if leader:
-		var art := leader.art(_form(world.stages[0].config))
+	# The favourite beast (or the squad leader), big, sitting in the clearing; tap it to pet it.
+	var fav := GameData.favorite_creature()
+	if fav:
 		var shadow := ColorRect.new()
 		shadow.color = Color(0.1, 0.2, 0.05, 0.35)
 		shadow.size = Vector2(96, 14)
 		shadow.position = Vector2((W - 96) / 2.0, ph * 0.72 + 4)
+		shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		page.add_child(shadow)
-		var hero := UiKit.pic(art.icon(), 4)
-		hero.name = "Hero"
-		hero.size = Vector2(192, 192)
-		hero.position = Vector2((W - 192) / 2.0, ph * 0.72 - 180)
-		page.add_child(hero)
-		_anim.append([hero, art, 0.0])
+		var pet := PetBeast.make(fav.art(home_form()), 192)
+		pet.position = Vector2((W - 192) / 2.0, ph * 0.72 - 180)
+		page.add_child(pet)
+	page.add_child(_side_button("Favorite", "heart", "HOME BEAST", Vector2(W - 60, 118), open_favorite_picker))
 	var play := UiKit.primary("PLAY", 60)
 	play.name = "Play"
 	play.position = Vector2(70, ph - 78.0)
@@ -296,6 +295,102 @@ func _play_page() -> Control:
 	UiKit.trim(play)
 	page.add_child(play)
 	return page
+
+
+## The form the home beast shows: the saved favourite's, else the run's form.
+func home_form() -> int:
+	if GameData.owned.has(GameData.favorite):
+		return GameData.favorite_form
+	return _form(GameData.world.stages[0].config)
+
+
+## Rebuilds the Play page in place (after the world or the home beast changes).
+func rebuild_play_page() -> void:
+	var old: Control = pages[&"play"]
+	var area := old.get_parent()
+	var page := _play_page()
+	page.size = old.size
+	page.visible = old.visible
+	page.process_mode = old.process_mode
+	area.add_child(page)
+	area.move_child(page, old.get_index())
+	old.free()
+	pages[&"play"] = page
+
+
+## Pick the beast (and its form) that lives on the home screen. Only forms with art can be
+## picked; the choice is kept in the prefs file.
+func open_favorite_picker() -> void:
+	var box := popup("HOME BEAST")
+	(box.get_parent() as Control).position = Vector2(14, maxf(40.0, (H - 560.0) / 2.0))
+	(box.get_parent() as Control).size.x = W - 28
+	var hint := UiKit.label("Pick a beast and a form. Pat it on the head!", 11)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	var sel := {"c": GameData.favorite_creature(), "form": home_form()}
+	var grid := GridContainer.new()
+	grid.name = "Grid"
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	box.add_child(grid)
+	var forms := HBoxContainer.new()
+	forms.name = "Forms"
+	forms.add_theme_constant_override("separation", 6)
+	box.add_child(forms)
+	var refresh := func() -> void: pass
+	refresh = func() -> void:
+		for b: Button in grid.get_children():
+			var on: bool = sel.c and b.name == String(sel.c.id)
+			for st in ["normal", "hover", "pressed", "focus"]:
+				b.add_theme_stylebox_override(st, UiKit.box(UiKit.CREAM, UiKit.GREEN if on else UiKit.CREAM_DARK, 3 if on else 2, 4))
+		for i in forms.get_child_count():
+			var fb: Button = forms.get_child(i)
+			var c: CreatureData = sel.c
+			fb.disabled = c == null or not c.has_form_art(i + 1)
+			fb.text = c.form_name(i + 1) if c and not fb.disabled else "Form %d" % (i + 1)
+			for st in ["normal", "hover", "pressed", "focus"]:
+				fb.add_theme_stylebox_override(st, UiKit.box(UiKit.GREEN if sel.form == i + 1 and not fb.disabled else UiKit.WOOD, UiKit.OUTLINE, 2, 6))
+	for c in owned_beasts():
+		var b := Button.new()
+		b.name = String(c.id)
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(56, 56)
+		var pic := UiKit.pic(c.art(1).icon(), 1)
+		pic.custom_minimum_size = Vector2.ZERO
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.size = Vector2(48, 48)
+		pic.position = Vector2(4, 4)
+		b.add_child(pic)
+		b.pressed.connect(func() -> void:
+			sel.c = c
+			if not c.has_form_art(sel.form):
+				sel.form = 1
+			refresh.call())
+		grid.add_child(b)
+	for f in 3:
+		var fb := UiKit.button("", 40, UiKit.WOOD, 11)
+		fb.name = "Form%d" % (f + 1)
+		fb.focus_mode = Control.FOCUS_NONE
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.clip_text = true
+		fb.pressed.connect(func() -> void:
+			sel.form = f + 1
+			refresh.call())
+		forms.add_child(fb)
+	refresh.call()
+	var ok := UiKit.button("SET", 48, UiKit.GREEN, 22)
+	ok.name = "Set"
+	ok.pressed.connect(func() -> void:
+		if sel.c:
+			GameData.set_favorite(sel.c.id, sel.form)
+		pop()
+		rebuild_play_page())
+	box.add_child(ok)
+	var close := UiKit.button("Close", 40, UiKit.WOOD, 16)
+	close.pressed.connect(pop)
+	box.add_child(close)
 
 
 func _leader() -> CreatureData:
@@ -407,16 +502,7 @@ func show_world(wd: WorldData) -> void:
 	# The home screen behind the map follows: its backdrop and the Play page's world ribbon.
 	get_node("BackdropLayer").free()
 	_build_backdrop()
-	var old: Control = pages[&"play"]
-	var area := old.get_parent()
-	var page := _play_page()
-	page.size = old.size
-	page.visible = old.visible
-	page.process_mode = old.process_mode
-	area.add_child(page)
-	area.move_child(page, old.get_index())
-	old.free()
-	pages[&"play"] = page
+	rebuild_play_page()
 	pop()
 	open_world_map()
 
@@ -804,10 +890,17 @@ func open_beast(c: CreatureData) -> void:
 		btn.pressed.connect(_coming(spec[3] + " and power-ups"))
 		row.add_child(btn)
 	box.add_child(row)
+	var fav := UiKit.button("SET AS HOME BEAST", 40, UiKit.WOOD, 16)
+	fav.name = "SetFavorite"
+	fav.pressed.connect(func() -> void:
+		GameData.set_favorite(c.id, form if c.has_form_art(form) else 1)
+		rebuild_play_page()
+		UiKit.toast(self, "%s now lives on the home screen!" % c.form_name(form if c.has_form_art(form) else 1)))
+	box.add_child(fav)
 	var close := UiKit.button("Close", 40, UiKit.WOOD, 16)
 	close.pressed.connect(pop)
 	box.add_child(close)
-	(box.get_parent() as Control).position.y = maxf(40.0, (H - 600.0) / 2.0)
+	(box.get_parent() as Control).position.y = maxf(30.0, (H - 640.0) / 2.0)
 
 
 func _soon_page(icon: String, title_text: String, text: String) -> Control:
