@@ -17,3 +17,6 @@ x14, x20 and x25 combo shouts between 26 s and 41 s (2026-12-04 build):
 ```bash
 ffmpeg -ss 26 -t 15 -i /tmp/clip.avi -vf "scale=720:-2:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -an clip.mp4
 ```
+
+**Boss K.O. finish:** `seed=16 wave=0`, record 5400 frames (180 s), cut `-ss 152.5 -t 15`: the Gloom
+King creeps to the barricade and dies at the last second (after the 2026-12-04 boss rule and HP tune).
