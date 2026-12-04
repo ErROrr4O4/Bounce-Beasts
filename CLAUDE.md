@@ -45,6 +45,8 @@ PDF "Gacha Market Research and Game Concept".
    review it with `egm-lite` (fresh-eyes review; full `egm-review` for big ones, it is costly).
    `unslop` is for web pages only (playtest page, store or landing page), not Godot screens.
    `claude-code-setup` recommends hooks, agents and MCP servers when asked.
+   Hard bug → `diagnosing-bugs` (red test first). Editing skills or this file → `writing-for-agents`.
+   Owner says "grill" or wants a plan stress-tested → `grilling`. (Adapted from Matt Pocock's skills, MIT.)
    Reference games give patterns only; never copy their art, icons, layout or names.
 5. Before any PixelLab call → read `STYLE.md`. If it says NOT LOCKED, only greybox or
    explicitly approved test generations. Watch the generation budget (`get_balance`).
