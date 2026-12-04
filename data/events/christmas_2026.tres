@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://systems/event_data.gd" id="1_ed"]
 [ext_resource type="Resource" path="res://data/banners/christmas_2026.tres" id="2_banner"]
 [ext_resource type="Resource" path="res://data/skins/christmas.tres" id="3_skin"]
+[ext_resource type="Resource" path="res://data/title/title_christmas.tres" id="4_title"]
 
 [resource]
 script = ExtResource("1_ed")
@@ -19,3 +20,4 @@ ticket_price = 60
 ticket_cap = 70
 coins_per_token = 5
 skin = ExtResource("3_skin")
+title = ExtResource("4_title")

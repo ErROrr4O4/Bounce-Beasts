@@ -1,22 +1,21 @@
-## The title screen's look (owner concept docs/concept/concept_13_title.jpg): painted backdrop,
-## the wooden logo sign and who stands in the clearing, beasts on the left facing the Gloom
-## monsters on the right.
+## A title screen's look: one painted illustration (beasts and monsters mid-fight, drawn into
+## the art, not game sprites) and the drawn BOUNCE BEASTS logo over its sky. The normal title is
+## data/title/title.tres (owner concept docs/concept/concept_13_title.jpg); a limited event can
+## bring its own (EventData.title).
 class_name TitleData
 extends Resource
 
+## The full painted scene. Its middle fills a 640-tall screen; taller screens show more.
 @export var backdrop: Texture2D
-## Fills above the backdrop on phones taller than 640 (sky) and below it (ground).
+## Fills above the art (sky) and below it (ground) on screens taller than the art.
 @export var sky_color: Color = Color("8fd0f5")
 @export var ground_color: Color = Color("3f7a2e")
-## Blank wooden sign; the words are drawn on it in the UI font.
-@export var plaque: Texture2D
-@export var plaque_scale: int = 2
-## Creature ids, each drawn at the matching beast_spots point (feet, in screen pixels).
-@export var beasts: Array[StringName] = []
-@export var beast_spots: PackedVector2Array
-@export var monsters: Array[MonsterData] = []
-@export var monster_spots: PackedVector2Array
-## Sprites are drawn at this whole-number scale.
-@export var sprite_scale: int = 2
-## Seconds between one beast's little hop and the next one's.
-@export var hop_every: float = 0.6
+## The drawn logo (never text in the UI font), shown at logo_scale with its top at logo_y.
+@export var logo: Texture2D
+@export var logo_scale: int = 2
+@export var logo_y: float = 30.0
+## Gold twinkles around the logo.
+@export var twinkles: bool = true
+## Falling snow over the scene (winter events).
+@export var snow: bool = false
+@export var snow_flakes: int = 40

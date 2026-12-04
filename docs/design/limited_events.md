@@ -25,7 +25,9 @@ art, an upgrade card, and a bot check. No new code unless the creature's ability
 ## Christmas 2026: "Twinkle Night"
 
 **Twinkledeer** (Limited, light, controller): a reindeer fawn with fairy lights strung on its
-antlers. Our own design; no red nose and no named reindeer.
+antlers. Our own design; no red nose and no named reindeer. Its final form (Form 3) is first seen on the
+Christmas title screen (`assets/backgrounds/title_christmas.png`: a grown stag, light strings on
+its antlers, red scarf); draw its Form 3 sprite to match that picture.
 
 - **String of Lights:** every monster it hits this launch is strung on a light string (drawn
   between them, so the chain is visible and reads in a muted clip). When it comes home, the

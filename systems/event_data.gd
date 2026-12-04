@@ -24,6 +24,8 @@ extends Resource
 @export var coins_per_token: int = 5
 ## UI trim while the event runs (null: the normal wood look).
 @export var skin: UiSkin
+## Title screen while the event runs (null: the normal title).
+@export var title: TitleData
 
 
 ## True on the start and end dates and every day between ("YYYY-MM-DD").

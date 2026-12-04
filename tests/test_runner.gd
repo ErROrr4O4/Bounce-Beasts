@@ -576,7 +576,7 @@ func test_results_screen() -> bool:
 
 
 ## The meadow's painted floor covers the whole arena at 1:1, and the title screen shows the
-## sign, its beasts and monsters (animated) and starts on a tap anywhere.
+## painted battle scene and drawn logo (the event's own at Christmas) and starts on a tap anywhere.
 func test_meadow_and_title() -> bool:
 	var cfg: RunConfig = load("res://data/run/run_config.tres")
 	var bg := cfg.biome.background
@@ -586,27 +586,27 @@ func test_meadow_and_title() -> bool:
 	await physics_frame
 	check(bg.get_width() >= run.arena.size.x and bg.get_height() >= run.arena.size.y, "floor art covers the arena 1:1 (%s vs %s)" % [bg.get_size(), run.arena.size])
 	run.free()
-	# Title (owner concept_13): backdrop, sign, beasts facing monsters, tap anywhere to start.
+	# Title (owner concept_13): one painted battle scene and a drawn logo, no game sprites and
+	# no UI-font title; a tap anywhere starts. A running event brings its own title.
+	var gd: Node = root.get_node("GameData")
+	var was_preview: bool = gd.event_preview
+	gd.event_preview = false
 	var boot: Node = load("res://scenes/boot/boot.tscn").instantiate()
 	root.add_child(boot)
 	await process_frame
 	var title: TitleData = boot.data
-	check(title.backdrop != null and title.plaque != null, "the title screen has its backdrop and sign art")
-	check(boot._beasts.size() == title.beasts.size() and boot._beasts.size() > 0, "every title beast is a real creature (%d of %d)" % [boot._beasts.size(), title.beasts.size()])
-	check(boot._monsters.size() == title.monsters.size() and boot._monsters.size() > 0, "the title shows its Gloom monsters")
+	check(title.backdrop != null and title.logo != null, "the title screen has its painted scene and drawn logo")
+	check(boot.find_child("LogoArt", true, false) != null, "the logo is the drawn art")
+	var font_words := boot.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.to_upper().contains("BEASTS"))
+	check(font_words.is_empty(), "the game's name is not typed in the UI font")
 	check(boot.find_child("Play", true, false) == null, "no Play button: the whole screen is the start button")
-	var f0: Texture2D = boot._beasts[0].texture
-	await create_timer(0.4).timeout
-	check(boot._beasts[0].texture != f0, "the beasts idle-animate on the title screen")
+	check(boot.find_child("Snow", true, false) == null, "no snow outside winter events")
 	var plate: Control = boot.find_child("TapToStart", true, false)
 	var logo: Control = boot.find_child("Logo", true, false)
 	var screen := Rect2(Vector2.ZERO, Vector2(360, 640))
 	check(plate != null and screen.encloses(plate.get_global_rect()), "TAP TO START sits on screen")
-	check(logo != null and screen.grow(8).encloses(logo.get_global_rect()), "the sign sits on screen")
-	for r: TextureRect in boot._beasts + boot._monsters:
-		check(not r.get_global_rect().intersects(plate.get_global_rect()), "%s stands clear of TAP TO START" % r.name)
-		check(not r.get_global_rect().intersects(logo.get_global_rect().grow(-8)), "%s stands clear of the sign" % r.name)
-	# A tap on an empty bit of grass starts the game (once).
+	check(logo != null and screen.grow(8).encloses(logo.get_global_rect()), "the logo sits on screen")
+	check(not logo.get_global_rect().intersects(plate.get_global_rect()), "the logo and TAP TO START do not overlap")
 	var tap := InputEventMouseButton.new()
 	tap.button_index = MOUSE_BUTTON_LEFT
 	tap.pressed = true
@@ -617,6 +617,17 @@ func test_meadow_and_title() -> bool:
 	boot._gui_input(tap)
 	check(boot.find_children("Fade", "", true, false).size() == 1, "a second tap does not start twice")
 	boot.free()
+	# The Christmas event's own title: its snowy scene and falling snow.
+	gd.event_preview = true
+	var xmas: Node = load("res://scenes/boot/boot.tscn").instantiate()
+	root.add_child(xmas)
+	await process_frame
+	var ev: EventData = gd.active_event()
+	check(ev != null and ev.title != null and xmas.data == ev.title, "a running event shows its own title screen")
+	check(xmas.data.backdrop != title.backdrop, "the event title has its own painted scene")
+	check(xmas.find_child("Snow", true, false) != null, "snow falls on the Christmas title")
+	xmas.free()
+	gd.event_preview = was_preview
 	return true
 
 

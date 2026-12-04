@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buuqkma3le5iw"
-path="res://.godot/imported/title_plaque.png-7f8845c5ecfb86d1e964e5f046b18f2f.ctex"
+uid="uid://dph6v8uapq41c"
+path="res://.godot/imported/title_logo.png-7eb6fb5fc9acd758a84c85b885e93897.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/title_plaque.png"
-dest_files=["res://.godot/imported/title_plaque.png-7f8845c5ecfb86d1e964e5f046b18f2f.ctex"]
+source_file="res://assets/ui/title_logo.png"
+dest_files=["res://.godot/imported/title_logo.png-7eb6fb5fc9acd758a84c85b885e93897.ctex"]
 
 [params]
 
