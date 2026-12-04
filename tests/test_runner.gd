@@ -35,6 +35,7 @@ const TESTS := [
 	"test_evolution_forms",
 	"test_batch2_abilities",
 	"test_chosen_squad",
+	"test_combo_badge",
 	"test_control_limit",
 	"test_limited_events",
 	"test_energy_rules",
@@ -1019,6 +1020,25 @@ func test_chosen_squad() -> bool:
 	check(started.size() == 1 and started[0] == ([&"zipwing", &"ember_fox", &"pebblepup"] as Array[StringName]), "START hands over the team")
 	pre.free()
 	gd.squad = [] as Array[StringName]
+	return true
+
+
+## The combo badge sits top left of the arena, unlocks effect tiers from data and never grows.
+func test_combo_badge() -> bool:
+	var run: Node = await _ability_run([&"ember_fox", &"jelly_slime", &"bolt_beetle"] as Array[StringName])
+	var badge: ComboBadge = run._combo
+	var f: FeelConfig = run.cfg.feel
+	check(badge.position.x < run.arena.position.x + 20 and badge.position.y < run.arena.position.y + 20, "combo badge is top left")
+	check(badge.tier_of(f.combo_show_at - 1) == -1 and badge.tier_of(f.combo_show_at) == 0, "badge shows from combo_show_at")
+	check(badge.tier_of(f.combo_tiers[0]) == 1 and badge.tier_of(f.combo_tiers[2] + 10) == 3, "higher combos unlock higher tiers")
+	run._show_combo(f.combo_tiers[2] + 5)
+	check(badge.visible and badge.tier == 3, "a big combo shows the top tier")
+	for i in 30:
+		badge.step(1.0 / 60.0, run.run_time)
+	check(badge.size == Vector2(ComboBadge.W, ComboBadge.H) and badge.scale.is_equal_approx(Vector2.ONE), "the badge pops back, it never grows")
+	badge.step(0.016, run.run_time + f.combo_hold + 0.1)
+	check(not badge.visible, "the badge hides after combo_hold")
+	run.free()
 	return true
 
 

@@ -64,7 +64,6 @@ var spawn_timer := 0.0
 var boss_spawned := false
 var wave_clear_pending := false
 var _bot_wait := 0.0
-var _combo_hide_at := 0.0
 var _tiles: Array[Vector2i] = []
 
 var _balls: Node2D
@@ -74,7 +73,7 @@ var _hud: CanvasLayer
 var _hp_bar: HudBar
 var _wave_label: Label
 var _wave_bar: HudBar
-var _combo_label: Label
+var _combo: ComboBadge
 var _debug_label: Label
 var _slot_buttons: Array[Panel] = []
 var _slot_art: Array[TextureRect] = []
@@ -635,8 +634,7 @@ func _physics_process(delta: float) -> void:
 				slot_state[i] = Slot.READY
 				_skip_busy_slot()
 	_step_ability_nodes(delta)
-	if _combo_label.visible and run_time > _combo_hide_at:
-		_combo_label.visible = false
+	_combo.step(delta, run_time)
 	_update_aim_end()
 	_refresh_slots()
 	_refresh_wave_bar()
@@ -781,7 +779,7 @@ func _notification(what: int) -> void:
 
 func _show_upgrades() -> void:
 	phase = Phase.UPGRADE
-	_combo_label.visible = false
+	_combo.visible = false
 	_pause_button.visible = false
 	var choices := state.roll_upgrade_choices()
 	if bot:
@@ -1073,14 +1071,11 @@ func _build_hud() -> void:
 	_wave_bar.track = Color("5a2a1c")
 	_wave_bar.value = 0.0
 	_hud.add_child(_wave_bar)
-	_combo_label = _label(Vector2(arena.position.x, view.y * 0.42), 22)
-	_combo_label.size = Vector2(arena.size.x, 40)
-	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_combo_label.add_theme_color_override("font_color", Color("ffd84a"))
-	_combo_label.add_theme_color_override("font_outline_color", C_UI)
-	_combo_label.add_theme_constant_override("outline_size", 6)
-	_combo_label.modulate = Color(1, 1, 1, 0.85)
-	_combo_label.visible = false
+	# Combo badge, top left of the arena; it gains effects as the combo climbs, never size.
+	_combo = ComboBadge.new()
+	_combo.setup(cfg.feel)
+	_combo.position = arena.position + Vector2(6, 6)
+	_hud.add_child(_combo)
 	_debug_label = _label(Vector2(view.x - 60, 10), 11)
 	# Frame counter only in editor/debug runs, never in release builds or recorded clips.
 	_debug_label.visible = OS.is_debug_build() and not showcase
@@ -1142,11 +1137,7 @@ func _refresh_slots() -> void:
 
 
 func _show_combo(combo: int) -> void:
-	if combo >= 4:
-		_combo_label.visible = true
-		_combo_label.text = "x%d BOUNCE" % combo
-		_combo_label.add_theme_font_size_override("font_size", 22 if combo < 8 else (33 if combo < 14 else 44))
-		_combo_hide_at = run_time + 1.0
+	_combo.show_combo(combo, run_time)
 
 
 func _float_text(pos: Vector2, text: String, color: Color, font_size: int) -> void:

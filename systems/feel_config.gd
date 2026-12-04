@@ -57,6 +57,13 @@ extends Resource
 @export var blink_every: float = 3.0
 @export var blink_time: float = 0.12
 
+@export_group("Combo badge")
+## The "xN BOUNCE" badge shows from this many bounces, for combo_hold seconds after the last.
+@export var combo_show_at: int = 4
+@export var combo_hold: float = 1.0
+## Bounce counts that unlock the badge's effect tiers (gold, fire, rainbow); it never grows.
+@export var combo_tiers: PackedInt32Array = PackedInt32Array([8, 14, 20])
+
 @export_group("Sound")
 @export var sfx_volume_db: float = -6.0
 @export var sfx_voices: int = 8
