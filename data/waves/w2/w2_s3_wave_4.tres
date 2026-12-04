@@ -29,7 +29,7 @@ wobble = 4.0
 [resource]
 script = ExtResource("1_wd")
 display_name = "Wave 4"
-monster_count = 5
+monster_count = 4
 spawn_interval = 0.85
 monster_hp = 30
 monster_attack = 4
