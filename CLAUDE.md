@@ -47,6 +47,8 @@ PDF "Gacha Market Research and Game Concept".
    `claude-code-setup` recommends hooks, agents and MCP servers when asked.
    Hard bug → `diagnosing-bugs` (red test first). Editing skills or this file → `writing-for-agents`.
    Owner says "grill" or wants a plan stress-tested → `grilling`. (Adapted from Matt Pocock's skills, MIT.)
+   Analytics/telemetry (Phase 3) → `game-analytics-setup`. Launch prep (Phase 5) → `game-launch` (type its name)
+   and `android-playstore-setup` (checklist only; Godot builds the AAB). Each has a Bounce Beasts note at the top.
    Reference games give patterns only; never copy their art, icons, layout or names.
 5. Before any PixelLab call → read `STYLE.md`. If it says NOT LOCKED, only greybox or
    explicitly approved test generations. Watch the generation budget (`get_balance`).
@@ -98,8 +100,7 @@ PDF "Gacha Market Research and Game Concept".
 - **Whenever a task lacks a good skill, tell the owner** and suggest one to add (they asked
   for this). Known gaps: monetization/economy written sources (dev.to, Medium, Scott Fine,
   Castronova) could not be fetched; ask the owner to paste them when Phase 3 economy work
-  starts. Consider an analytics skill in Phase 3 and an Android release/Play Store skill
-  in Phase 5.
+  starts. Analytics and Android release skills are installed (2026-12-04).
 - Open items: Google Play name check for "Bounce Beasts"; music licence (UI font: Lilita One, OFL);
   PixelLab generation budget before Phase 3; Google Play developer account before Phase 5.
 - Progression pacing (one creature maxed ≈ 3 months, Sunseeds are the lever) is in `docs/design/progression.md`; re-run `simulate_pacing.py` when costs change.

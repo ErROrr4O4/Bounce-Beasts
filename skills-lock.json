@@ -1,6 +1,12 @@
 {
-  "version": 2,
   "skills": {
+    "android-playstore-setup": {
+      "commit": "7c15955eb94edcf5d102f3d17346d5ceaa64e780",
+      "computedHash": "38c185a7999e68f2702843c771f163ca0ab4a3235720da87b6a6ce24a4aca845",
+      "skillPath": "skills/android-playstore-setup/SKILL.md",
+      "source": "hitoshura25/claude-devtools",
+      "sourceType": "github"
+    },
     "audio-design": {
       "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
       "computedHash": "7003d643b81eb827300c05e4d587f0d0a2b9933af571b02daf7135b12aca9fd9",
@@ -29,6 +35,13 @@
       "source": "vercel-labs/skills",
       "sourceType": "github"
     },
+    "game-analytics-setup": {
+      "commit": "aff1a3a58613a2b78d4b7a5224f29c86414aff85",
+      "computedHash": "1873702919caa7967b127863902186296fedf6d7a1b59214145e33620b2e6445",
+      "skillPath": "skills/workflows/game-analytics-setup/SKILL.md",
+      "source": "AlterLab-IEU/AlterLab_GameForge",
+      "sourceType": "github"
+    },
     "game-docs": {
       "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
       "computedHash": "d1bbdebee0ecef2ef564f5de012ba747be3f4ec3ea15b5fa80d64f85a06003dd",
@@ -41,6 +54,13 @@
       "computedHash": "7b028b48ac7ed34951296f0d0265283f097dff0a6165441caae6135c9b9d7a2d",
       "skillPath": "skills/disciplines/game-feel/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "game-launch": {
+      "commit": "aff1a3a58613a2b78d4b7a5224f29c86414aff85",
+      "computedHash": "3628ef2aded1a776569608df74ff9be86bb047811a2b690a408a11a29773bc77",
+      "skillPath": "skills/workflows/game-launch/SKILL.md",
+      "source": "AlterLab-IEU/AlterLab_GameForge",
       "sourceType": "github"
     },
     "game-ui-ux": {
@@ -156,13 +176,13 @@
       "sourceType": "github"
     },
     "opengame": {
-      "source": "nexu-io/opengame",
-      "ref": "skills",
       "commit": "cae454d51848c62b26ae247875b66a8104a74c8c",
-      "sourceType": "github",
-      "skillPath": "skills/opengame/SKILL.md",
       "computedHash": "a64e547bbe16694561fdc6aca33886435d49374d51fbb736bd09f7f74ab7cd3c",
-      "installMode": "copy"
+      "installMode": "copy",
+      "ref": "skills",
+      "skillPath": "skills/opengame/SKILL.md",
+      "source": "nexu-io/opengame",
+      "sourceType": "github"
     },
     "performance-optimization": {
       "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
@@ -220,5 +240,6 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
