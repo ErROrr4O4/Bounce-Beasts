@@ -124,5 +124,3 @@ extends Resource
 @export var sleigh_snow_life: float = 0.9
 ## Share of snow puffs that are gold twinkles instead.
 @export_range(0.0, 1.0) var sleigh_twinkle_share: float = 0.2
-## How far the sleigh tilts toward its heading at most (radians).
-@export var sleigh_max_tilt: float = 0.5

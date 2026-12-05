@@ -95,9 +95,8 @@ func _draw() -> void:
 	var tex := feel.sleigh_art
 	if tex == null:
 		return
-	var face := 1.0 if heading.x >= 0.0 else -1.0
-	var tilt := clampf(heading.angle_to(Vector2(face, 0)) * -1.0, -feel.sleigh_max_tilt, feel.sleigh_max_tilt)
+	# The art is seen from behind with its front up the screen; turn that front to the heading.
 	var sz := tex.get_size() * feel.sleigh_scale
-	draw_set_transform(at, tilt, Vector2(face, 1.0))
+	draw_set_transform(at, heading.angle() + PI / 2.0, Vector2.ONE)
 	draw_texture_rect(tex, Rect2(-sz / 2.0, sz), false)
 	draw_set_transform(Vector2.ZERO)

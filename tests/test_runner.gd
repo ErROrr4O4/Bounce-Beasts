@@ -2037,6 +2037,24 @@ func test_practice_battle() -> bool:
 	check(m.position.distance_to(spot) < 4.0, "knocked back, it drifts home")
 	run.set_practice_form(1)
 	check(run.state.forms[0] == 1 and (run.find_child("PracticeForm1", true, false) as Button) != null, "form tabs switch the form")
+	# TEAM: pick the two companions from the owned beasts.
+	check(run.find_child("PracticeTeam", true, false) != null, "practice has a TEAM button")
+	run.open_practice_team()
+	var grid: Node = run.find_child("TeamGrid", true, false)
+	var mates: Array = gd.owned.filter(func(id: StringName) -> bool: return id != &"twinkledeer" and gd.creatures.has(id))
+	check(grid != null and grid.get_child_count() == mates.size(), "it lists every owned beast but the lead")
+	if mates.size() >= 3:
+		run._team_pick.clear()
+		for id in mates.slice(0, 3):
+			run._toggle_mate(id)
+		check(run._team_pick == [mates[1], mates[2]], "at most two companions; a third pick replaces the oldest")
+	run.resume()
+	check(not paused and run._overlay == null, "Cancel goes back to the battle")
+	run.practice.mates = [String(mates[0]), String(mates[1])]
+	var none: Array[StringName] = []
+	var sq: Array[StringName] = run._practice_squad(none)
+	check(sq == [&"twinkledeer", mates[0], mates[1]], "picked companions join the lead (%s)" % [sq])
+	run.practice.erase("mates")
 	run.set_practice_form(3)
 	# Sleigh Ride every launch, with its sleigh.
 	for k in 2:

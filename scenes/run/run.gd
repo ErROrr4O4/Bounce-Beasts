@@ -177,10 +177,14 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- practice battle
 
-## The practice beast first, then the player's squad (or the starters) to fill three slots.
+## The practice beast first, then the companions picked with TEAM, else the player's squad
+## (or the starters), to fill three slots.
 func _practice_squad(picked: Array[StringName]) -> Array[StringName]:
 	var ids: Array[StringName] = [StringName(practice.creature)]
-	for id in picked + GameData.new_player.starters:
+	var mates: Array[StringName] = []
+	for id in practice.get("mates", []):
+		mates.append(StringName(id))
+	for id in mates + picked + GameData.new_player.starters:
 		if ids.size() >= 3:
 			break
 		if not ids.has(id) and GameData.creatures.has(id):
@@ -225,6 +229,72 @@ func set_practice_form(f: int) -> void:
 
 
 var _form_tabs: Array[Button] = []
+var _team_pick: Array[StringName] = []
+
+
+## Practice: pick the two companions from the owned beasts; GO restarts the practice with them.
+func open_practice_team() -> void:
+	get_tree().paused = true
+	paused = true
+	_pause_button.visible = false
+	_team_pick.assign(state.squad.slice(1).map(func(c: CreatureData) -> StringName: return c.id))
+	var box := _open_overlay("Pick 2 companions")
+	var grid := GridContainer.new()
+	grid.name = "TeamGrid"
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, minf(view.y * 0.45, 4 * 72.0))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(grid)
+	box.add_child(scroll)
+	for id in GameData.owned:
+		if id == state.squad[0].id or not GameData.creatures.has(id):
+			continue
+		var c: CreatureData = GameData.creatures[id]
+		var b := Button.new()
+		b.name = "Mate_%s" % id
+		b.custom_minimum_size = Vector2(66, 66)
+		b.focus_mode = Control.FOCUS_NONE
+		b.icon = c.art(1).icon()
+		b.expand_icon = true
+		b.tooltip_text = c.display_name
+		b.pressed.connect(_toggle_mate.bind(id))
+		grid.add_child(b)
+	_refresh_team_grid(grid)
+	var go := UiKit.button("GO", 48, UiKit.GREEN, 22)
+	go.name = "TeamGo"
+	go.pressed.connect(_apply_practice_team)
+	box.add_child(go)
+	var back := _button("Cancel", 40)
+	back.pressed.connect(resume)
+	_esc_presses(back)
+	box.add_child(back)
+
+
+## Tap a beast to add it; a third pick replaces the one picked longest ago; tap again to drop it.
+func _toggle_mate(id: StringName) -> void:
+	if _team_pick.has(id):
+		_team_pick.erase(id)
+	else:
+		_team_pick.append(id)
+		if _team_pick.size() > 2:
+			_team_pick.pop_front()
+	_refresh_team_grid(_overlay.find_child("TeamGrid", true, false))
+
+
+func _refresh_team_grid(grid: Node) -> void:
+	for b: Button in grid.get_children():
+		var on := _team_pick.has(StringName(String(b.name).trim_prefix("Mate_")))
+		for st in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(st, UiKit.box(UiKit.GREEN if on else UiKit.WOOD, UiKit.GOLD if on else UiKit.OUTLINE, 3 if on else 2, 6))
+
+
+func _apply_practice_team() -> void:
+	practice.mates = _team_pick.map(func(id: StringName) -> String: return String(id))
+	GameData.practice = practice
+	restart_run()
 
 
 func _refresh_practice_tabs() -> void:
@@ -1322,15 +1392,22 @@ func _build_hud() -> void:
 		_hp_bar.visible = false
 		_wave_bar.visible = false
 		for f in 3:
-			var b := UiKit.button("FORM %d" % (f + 1), 40, UiKit.WOOD, 11)
+			var b := UiKit.button("FORM\n%d" % (f + 1), 40, UiKit.WOOD, 11)
 			b.name = "PracticeForm%d" % (f + 1)
 			b.focus_mode = Control.FOCUS_NONE
-			b.position = Vector2(SIDE + f * 62, y + 6)
-			b.size = Vector2(58, 40)
+			b.position = Vector2(SIDE + f * 47, y + 6)
+			b.size = Vector2(44, 40)
 			b.pressed.connect(set_practice_form.bind(f + 1))
 			_hud.add_child(b)
 			_form_tabs.append(b)
 		_refresh_practice_tabs()
+		var team := UiKit.button("TEAM", 40, UiKit.GREEN, 11)
+		team.name = "PracticeTeam"
+		team.focus_mode = Control.FOCUS_NONE
+		team.position = Vector2(SIDE + 3 * 47, y + 6)
+		team.size = Vector2(44, 40)
+		team.pressed.connect(open_practice_team)
+		_hud.add_child(team)
 	# Combo badge, top left of the arena; it gains effects as the combo climbs, never size.
 	_combo = ComboBadge.new()
 	_combo.setup(cfg.feel, cfg)
