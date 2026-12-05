@@ -2043,7 +2043,7 @@ func test_practice_battle() -> bool:
 	run.set_practice_form(3)
 	var mate_id := String(run.state.squad[1].id)
 	check(run.state.forms[1] == 3 and run.state.forms[0] == 1 and run.practice.mate_forms.get(mate_id) == 3, "a tapped companion changes form, the lead keeps its own")
-	check((run.find_child("PracticeFormLabel", true, false) as Label).text.contains(run.state.squad[1].display_name), "the label names the beast being changed")
+	check((run.find_child("PracticeFormLabel", true, false) as Label).text.contains(run.state.squad[1].form_name(3)), "the label names the beast being changed, in its form")
 	run.set_practice_form(1)
 	run.set_form_target(0)
 	# The bar's buttons never overlap each other or the team slots.

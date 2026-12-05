@@ -316,7 +316,7 @@ func _apply_practice_team() -> void:
 
 func _refresh_practice_tabs() -> void:
 	if _form_label:
-		_form_label.text = "FORM: %s" % state.squad[_form_target].display_name
+		_form_label.text = "FORM: %s" % state.squad[_form_target].form_name(state.forms[_form_target])
 	for i in _form_tabs.size():
 		var on := state.forms[_form_target] == i + 1
 		var b := _form_tabs[i]
