@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TicketData" format=3]
+
+[ext_resource type="Script" path="res://systems/ticket_data.gd" id="1_tk"]
+
+[resource]
+script = ExtResource("1_tk")
+id = &"limited_tickets"
+display_name = "Limited Tickets"
+icon_name = "ticket_limited"
+sources = "Limited Tickets: for limited banners. Trade event currency for them on the Event tab (win runs while an event is on). They never expire and work on every limited banner."

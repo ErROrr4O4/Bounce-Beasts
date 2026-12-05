@@ -708,13 +708,13 @@ static func stage_boss(stage: StageData) -> MonsterData:
 
 
 const FRAME_ART := preload("res://assets/ui/summon/frame.png")
-const TICKET_ICON := preload("res://assets/ui/icons/ticket.png")
 var _summon_refresh: Callable
 
 
 ## Summon tab: a scrolling list of banners (the running event's on top, the standard one under
 ## it), each with its own art, buttons, pity counter and odds, all read from the banner file the
-## roll uses (gacha-economy rules 2 and 3). Pull Tickets are shared, so they show once on top.
+## roll uses (gacha-economy rules 2 and 3). On top, one chip per ticket kind the banners take
+## (Pull Tickets, Limited Tickets): its icon and count; tap says where it comes from.
 func _summon_page() -> Control:
 	var page := Control.new()
 	page.name = "Summon"
@@ -735,19 +735,36 @@ func _summon_page() -> Control:
 	list.name = "Banners"
 	list.add_theme_constant_override("separation", 12)
 	pad.add_child(list)
-	var tix := UiKit.label("", 22, UiKit.TEXT, 3)
+	var tix := HBoxContainer.new()
 	tix.name = "Tickets"
-	tix.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tix.alignment = BoxContainer.ALIGNMENT_CENTER
+	tix.add_theme_constant_override("separation", 10)
 	list.add_child(tix)
 	var banners: Array[BannerData] = []
 	if event and event.banner:
 		banners.append(event.banner)
 	banners.append(GameData.banners[&"standard"])
+	var kinds: Array[TicketData] = []
+	for b in banners:
+		if not kinds.any(func(k: TicketData) -> bool: return k.id == b.ticket.id):
+			kinds.append(b.ticket)
+	kinds.sort_custom(func(a: TicketData, b: TicketData) -> bool: return a.id == &"tickets")  # Pull Tickets first
+	var counts: Array[Label] = []
+	for k in kinds:
+		var chip := UiKit.chip(k.icon_name, "", 112)
+		chip.name = "Chip_%s" % k.id
+		chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		chip.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and e.pressed:
+				UiKit.toast(self, k.sources))
+		tix.add_child(chip)
+		counts.append(chip.get_node("Value"))
 	var refreshers: Array[Callable] = []
 	for banner in banners:
 		refreshers.append(_banner_block(list, banner, banner.pity_group == &"limited"))
 	_summon_refresh = func() -> void:
-		tix.text = "Pull Tickets: %d" % GameData.tickets()
+		for i in kinds.size():
+			counts[i].text = str(GameData.tickets(kinds[i].id))
 		for f in refreshers:
 			f.call()
 	_summon_refresh.call()
@@ -857,20 +874,23 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 		clock.autostart = true
 		clock.timeout.connect(tick)
 		frame.add_child(clock)
+	# INFO: a limited banner's featured beast; the standard banner's whole pool.
+	var info := UiKit.button("INFO", 28, UiKit.WOOD, 16)
+	info.name = "Info"
+	info.size = Vector2(70, 28)
+	info.position = Vector2(w - 12 - 70, 48 if ev else 12)
 	if fc:
-		var info := UiKit.button("INFO", 28, UiKit.WOOD, 16)
-		info.name = "Info"
-		info.size = Vector2(70, 28)
-		info.position = Vector2(w - 12 - 70, 48 if ev else 12)
 		info.pressed.connect(open_beast_info.bind(fc, 1))
-		frame.add_child(info)
+	else:
+		info.pressed.connect(open_banner_pool.bind(banner))
+	frame.add_child(info)
 	UiKit.trim(frame)
 	for i in 2:
 		var n := 1 if i == 0 else banner.multi_count
 		var plate: Texture2D = banner.button_art[i] if banner.button_art.size() > i else null
 		var b: Button
 		if plate:
-			b = UiKit.art_button("%dx SUMMON" % n, plate, 50, 16, TICKET_ICON)
+			b = UiKit.art_button("%dx SUMMON" % n, plate, 50, 16, banner.ticket.icon())
 		else:
 			b = UiKit.button("%dx SUMMON" % n, 50, [UiKit.RED, UiKit.GOLD_DARK][i], 16)
 		b.name = "Summon%d" % n
@@ -924,7 +944,7 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 func summon(banner: BannerData, count: int) -> void:
 	var res := GameData.summon(banner, count)
 	if res.is_empty():
-		UiKit.toast(self, "Not enough Pull Tickets (%d needed). Get them free from runs, daily quests and events." % (banner.ticket_cost * count))
+		UiKit.toast(self, "Not enough %s (%d needed). %s" % [banner.ticket.display_name, banner.ticket_cost * count, banner.ticket.sources])
 		return
 	if _summon_refresh.is_valid():
 		_summon_refresh.call()
@@ -959,9 +979,10 @@ func _event_page() -> Control:
 	card.add_child(box)
 	var lines := [
 		"%s to %s" % [event.start_date, event.end_date],
-		"Earn %s in event runs and daily event quests." % event.currency_name,
-		"Summon ticket: %d %s (up to %d). Enough tickets for a guaranteed %s, free." % [
-			event.ticket_price, event.currency_name, event.ticket_cap, c.display_name if c else "creature"],
+		"Win a run while the event is on: +%d %s (daily event quests come later)." % [event.tokens_per_win, event.currency_name],
+		"Trade %d %s for 1 %s (up to %d). Enough for a guaranteed %s, free. %s never expire." % [
+			event.ticket_price, event.currency_name, event.banner.ticket.display_name.trim_suffix("s"), event.ticket_cap,
+			c.display_name if c else "creature", event.banner.ticket.display_name],
 		"Leftover %s become %d Coins each when the event ends." % [event.currency_name, event.coins_per_token],
 	]
 	for line in lines:
@@ -972,11 +993,37 @@ func _event_page() -> Control:
 		box.add_child(l)
 	page.add_child(card)
 	UiKit.trim(card)
-	var go := UiKit.button("EVENT QUESTS AND SHOP", 48, UiKit.GREEN, 16)
-	go.position = Vector2(40, H - TOP_H - BAR_H - 70)
-	go.size = Vector2(W - 80, 48)
-	go.pressed.connect(_coming("Event quests and the event shop"))
-	page.add_child(go)
+	# Ticket exchange: event currency for the event banner's tickets (limited_events.md).
+	var y := H - TOP_H - BAR_H - 104
+	var have := UiKit.label("", 16, UiKit.TEXT, 3)
+	have.name = "ExchangeInfo"
+	have.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	have.position = Vector2(0, y)
+	have.size = Vector2(W, 22)
+	page.add_child(have)
+	var kind := event.banner.ticket
+	var refresh := func() -> void:
+		have.text = "%s: %d   ·   traded %d/%d" % [event.currency_name, GameData.event_tokens(event), GameData.tickets_bought(event), event.ticket_cap]
+	refresh.call()
+	for i in 2:
+		var n := 1 if i == 0 else 10
+		var b := UiKit.button("GET %d FOR %d" % [n, event.ticket_price * n], 48, UiKit.GREEN, 16)
+		b.name = "Trade%d" % n
+		b.icon = kind.icon()
+		b.expand_icon = false
+		b.position = Vector2(20 + i * (W - 40) / 2.0, y + 28)
+		b.size = Vector2((W - 40) / 2.0 - 6, 48)
+		b.pressed.connect(func() -> void:
+			if GameData.exchange_tickets(event, n):
+				UiKit.toast(self, "+%d %s" % [n, kind.display_name])
+				refresh.call()
+				if _summon_refresh.is_valid():
+					_summon_refresh.call()
+			elif GameData.tickets_bought(event) + n > event.ticket_cap:
+				UiKit.toast(self, "That is the most %s this event can give." % kind.display_name)
+			else:
+				UiKit.toast(self, "Not enough %s. Win runs while the event is on." % event.currency_name))
+		page.add_child(b)
 	return page
 
 
@@ -1138,6 +1185,11 @@ func open_beast(c: CreatureData) -> void:
 ## The full info screen of a beast: every form, its ability and numbers, where to get it.
 func open_beast_info(c: CreatureData, form := 1) -> void:
 	push(BeastInfo.make(c, form, GameData.owned.has(c.id), beast_source(c), pop))
+
+
+## A banner's whole pool by rarity, with its rates; a beast opens its info screen on top.
+func open_banner_pool(banner: BannerData) -> void:
+	push(BannerPool.make(banner, GameData.pool_by_rarity(banner), pop, func(c: CreatureData) -> void: open_beast_info(c, 1)))
 
 
 ## Where a beast comes from, in one line, from the same banner and event data the roll uses.

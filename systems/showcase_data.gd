@@ -17,7 +17,7 @@ extends Resource
 @export var second_ally: CreatureData
 @export var second_home: Vector2 = Vector2(0.58, 0.92)
 ## Sleigh Ride beats (0-1 of the beat): the charge runs from charge_start (after the crouch)
-## to charge_end (the leader off the stage); each member trails the one ahead by sleigh_lag;
+## to charge_end (the leader back home after turning on the stage); each member trails the one ahead by sleigh_lag;
 ## the string flashes at fly_share.
 @export var charge_start: float = 0.15
 @export var charge_end: float = 0.45

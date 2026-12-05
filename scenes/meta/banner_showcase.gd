@@ -207,7 +207,7 @@ func _events(a: float, b: float) -> void:
 			var n := data.monsters.size()
 			if bt.twist == "sleigh_ride":
 				for k in n:
-					var hit := s + bt.duration * (data.charge_start + (data.charge_end - data.charge_start) * float(k + 1) / float(n + 1))
+					var hit := s + bt.duration * (data.charge_start + (data.charge_end - data.charge_start) * float(k + 1) / float(n + 2))  # path: home, monsters, turn, home
 					if a < hit and b >= hit:
 						_stop = data.hit_stop
 				var zap := s + bt.duration * data.fly_share
@@ -439,15 +439,16 @@ func _draw_sleigh(k: float, form: int) -> void:
 	# Knock-back: a monster jolts along the charge as the leader bursts through it.
 	var offs := PackedVector2Array()
 	var hit := false
+	var segs := float(pts.size() - 1)
 	for m in n:
-		var since := u0 - float(m + 1) / float(n + 1)
+		var since := u0 - float(m + 1) / segs
 		var dir := (pts[m + 2] - pts[m + 1]).normalized()
 		offs.append(dir * 10.0 * exp(-since * 12.0) if since > 0.0 else Vector2.ZERO)
 		hit = hit or (since > 0.0 and since < 0.08)
 	var zap := clampf((k - data.fly_share) / (1.0 - data.fly_share), 0.0, 1.0)
 	var alpha := 1.0 - clampf((zap - 0.45) / 0.4, 0.0, 1.0)
 	_draw_monsters(alpha, hit or (zap > 0.0 and zap < 0.45), offs)
-	var reached := clampi(int(u0 * float(n + 1)), 0, n)
+	var reached := clampi(int(u0 * segs), 0, n)
 	if k < c0:
 		# Line up and crouch: the team shuffles back, ready to run.
 		var crouch := sin(clampf(k / c0, 0.0, 1.0) * PI) * 4.0
@@ -463,7 +464,7 @@ func _draw_sleigh(k: float, form: int) -> void:
 		draw_polyline(PackedVector2Array([pos[0] - Vector2(0, 14), pos[1] - Vector2(0, 10), pos[2] - Vector2(0, 10)]),
 				Color(UiKit.GOLD, 0.9), 2.0)
 		for m in reached:
-			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((u0 - float(m + 1) / float(n + 1)) * 4.0, 0.0, 1.0), ZAP, 22.0)
+			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((u0 - float(m + 1) / segs) * 4.0, 0.0, 1.0), ZAP, 22.0)
 		var tilt := 0.18
 		for i in range(2, -1, -1):
 			var ahead := _along(pts, clampf(u0 - lag * i / (c1 - c0) + 0.02, 0.0, 1.0))
@@ -474,10 +475,10 @@ func _draw_sleigh(k: float, form: int) -> void:
 			else:
 				_draw_ally(team[i], pos[i], tilt * signf(d.x))
 		return
-	# Back in from the left to their spots; then the flash.
+	# Home again: the squad mates step from the stag's side back to their spots; then the flash.
 	var back := clampf((k - c1 - lag * 2.0) / maxf(data.fly_share - c1 - lag * 2.0, 0.01), 0.0, 1.0)
 	for i in range(2, -1, -1):
-		var p := Vector2(-30.0 - 26.0 * i, spots[i].y).lerp(spots[i], _ease(back))
+		var p := home.lerp(spots[i], _ease(back))
 		if i == 0:
 			_draw_beast(form, &"cheer" if back >= 1.0 else &"ready", p, 0.0)
 		else:
@@ -492,13 +493,17 @@ func _draw_sleigh(k: float, form: int) -> void:
 		_draw_string(home, n)
 
 
-## The charge: home, through every monster, then off the right edge.
+## The charge: home, through every monster, a turn short of the stage edge, and home again.
+## The whole run stays on screen.
 func _charge_path() -> Array[Vector2]:
-	var pts: Array[Vector2] = [data.home * size]
+	var home := data.home * size
+	var pts: Array[Vector2] = [home]
 	for m in data.monsters.size():
 		pts.append(_monster_pos(m) - Vector2(0, 10))
 	var last := pts[pts.size() - 1]
-	pts.append(last + (last - pts[pts.size() - 2]).normalized() * size.x)
+	var turn := last + (last - pts[pts.size() - 2]).normalized() * 40.0
+	pts.append(Vector2(clampf(turn.x, 28.0, size.x - 28.0), clampf(turn.y, 40.0, size.y - 16.0)))
+	pts.append(home)
 	return pts
 
 

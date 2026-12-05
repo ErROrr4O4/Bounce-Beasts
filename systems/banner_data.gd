@@ -27,6 +27,8 @@ extends Resource
 ## Pity is shared by every banner of the same group ("standard", "limited"): the pull count and
 ## the featured guarantee carry over from one banner to the next (economy draft).
 @export var pity_group: StringName = &"standard"
-## Pull Tickets one summon costs; a multi-summon costs this times its count.
+## The ticket kind this banner takes (standard: Pull Tickets, limited: Limited Tickets).
+@export var ticket: TicketData = preload("res://data/economy/tickets/pull_ticket.tres")
+## Tickets one summon costs; a multi-summon costs this times its count.
 @export var ticket_cost: int = 1
 @export var multi_count: int = 10

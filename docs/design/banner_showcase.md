@@ -39,7 +39,7 @@ holly trim of the event skin.
 | 4.5-7.5 | **Evolve to Form 2**: glows white, silhouette pulses, flash, sparks burst, Form 2 stands there | Light rays behind, caption "EVOLVES!", pip 2 lights |
 | 7.5-11.7 | **Relay Lights** (Form 2): it strings and zaps, then Emberkit flies through with a second string and zaps it | Caption "RELAY LIGHTS" |
 | 11.7-15.1 | **Evolve to Form 3**: bigger glow, golden rays, the final stag rears up with its light-strung antlers | Gold twinkles, caption "FINAL FORM", pip 3 |
-| 15.1-19.7 | **Sleigh Ride** (Form 3): the team crouches, then charges in a line (stag first) straight through every monster and off the right edge, knocking each back with sparks, runs back in from the left, and the string flashes | Speed lines, gold harness line, caption "SLEIGH RIDE" |
+| 15.1-19.7 | **Sleigh Ride** (Form 3): the team crouches, then charges in a line (stag first) straight through every monster, knocking each back with sparks, turns short of the stage edge and charges back home (never off screen), and the string flashes | Speed lines, gold harness line, caption "SLEIGH RIDE" |
 | 19.7-22.1 | **Hero pose**: cheer pose, its rarity glow | Hold, then fade to the intro |
 
 **Reduce flashing** (Settings) swaps every white flash for a soft tint and keeps flashes at or

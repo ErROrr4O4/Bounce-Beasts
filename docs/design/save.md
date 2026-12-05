@@ -25,7 +25,7 @@ safe; renaming an **id** needs a migration.
 | `account` | `player_id` (random id made on first launch, never changes), `provider` (`guest` now; `google`, `apple` later), `linked_id` (the provider's id once signed in) |
 | `beasts` | per owned creature id: `level`, `xp`, `form`, `stars`, `shards`, `skill` |
 | `squad` | creature ids in launch order |
-| `wallet` | `coins`, `gems_free`, `gems_paid` (kept apart for refunds and store rules), `tickets`, `sunseeds`, `wild_shards`, `crystals` per element, `event_tokens` per event |
+| `wallet` | `coins`, `gems_free`, `gems_paid` (kept apart for refunds and store rules), `tickets`, `limited_tickets`, `sunseeds`, `wild_shards`, `crystals` per element, `event_tokens` per event |
 | `pity` | per **pity group** (`BannerData.pity_group`, new field: `standard` or `limited`): `Gacha.PityState.to_dict()`, plus total pulls. Both the pull count and the 50/50 guarantee carry over between banners of the same group (economy draft: shared by all limited banners); a test pins this |
 | `events` | per event id: `tokens`, `tickets_bought` (the shop's `ticket_cap`), `converted` (leftover tokens already turned into Coins) |
 | `energy` | `value`, `last_refill` (UTC seconds) and `run_open` (stage id of a run that was paid for and has no result yet, else empty) |

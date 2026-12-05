@@ -8,6 +8,7 @@ starters = Array[StringName]([&"ember_fox", &"jelly_slime", &"bolt_beetle"])
 join_stages = Array[StringName]([&"w1_s1", &"w1_s2", &"w1_s3"])
 wallet = {
 "coins": 0,
+"limited_tickets": 0,
 "sunseeds": 0,
 "tickets": 10
 }
@@ -16,6 +17,8 @@ events_always_on = true
 unlock_wallet = {
 "coins": 99999,
 "gems_free": 9999,
+"limited_tickets": 999,
+"snowflakes": 9999,
 "sunseeds": 999,
 "tickets": 999,
 "wild_shards": 999

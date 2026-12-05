@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/summon/plate_festive.png" id="4_p10"]
 [ext_resource type="Resource" path="res://data/showcase/christmas_2026.tres" id="5_show"]
 
+[ext_resource type="Resource" path="res://data/economy/tickets/limited_ticket.tres" id="9_ltk"]
+
 [resource]
 script = ExtResource("1_bd")
 id = &"christmas_2026"
@@ -21,5 +23,6 @@ featured_chance = 0.5
 featured = Array[StringName]([&"twinkledeer"])
 duplicate_shards = PackedInt32Array(5, 10, 20, 40)
 pity_group = &"limited"
+ticket = ExtResource("9_ltk")
 ticket_cost = 1
 multi_count = 10

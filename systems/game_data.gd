@@ -103,6 +103,7 @@ var created := 0
 var favorite: StringName = &""
 var favorite_form := 1
 var cleared: Dictionary = {}  # stage id -> true
+var event_state: Dictionary = {}  # event id -> {tickets_bought}
 
 
 ## Loads the save; a new player when there is none (importing old playtest prefs).
@@ -152,6 +153,7 @@ func capture() -> Dictionary:
 		"home": {"favorite": String(favorite), "favorite_form": favorite_form, "hub_tab": String(hub_tab)},
 		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing},
 		"stats": stats,
+		"events": event_state,
 	}
 
 
@@ -180,6 +182,10 @@ func apply(d: Dictionary) -> void:
 	var e: Dictionary = d.get("energy", {})
 	energy = {"value": int(e.get("value", 0)), "last_refill": int(e.get("last_refill", SaveGame.now())), "run_open": String(e.get("run_open", ""))}
 	stats = (d.get("stats", {}) as Dictionary).duplicate(true)
+	event_state.clear()
+	var evs: Dictionary = d.get("events", {})
+	for id: String in evs:
+		event_state[StringName(id)] = {"tickets_bought": maxi(0, int((evs[id] as Dictionary).get("tickets_bought", 0)))}
 	cleared.clear()
 	for id: String in (d.get("stages", {}) as Dictionary).get("cleared", []):
 		cleared[StringName(id)] = true
@@ -229,8 +235,41 @@ func pity_for(banner: BannerData) -> Gacha.PityState:
 	return Gacha.PityState.from_dict(pity.get(String(banner.pity_group), {}))
 
 
-func tickets() -> int:
-	return int(wallet.get("tickets", 0))
+## Tickets of one kind in the wallet (a TicketData.id).
+func tickets(kind: StringName = &"tickets") -> int:
+	return int(wallet.get(String(kind), 0))
+
+
+func event_tokens(ev: EventData) -> int:
+	return int(wallet.get(String(ev.currency_id), 0))
+
+
+func tickets_bought(ev: EventData) -> int:
+	return int((event_state.get(ev.id, {}) as Dictionary).get("tickets_bought", 0))
+
+
+## A won run while an event is on pays its currency. Returns the amount (0: no event).
+func reward_event_win() -> int:
+	var ev := active_event()
+	if ev == null or ev.tokens_per_win <= 0:
+		return 0
+	wallet[String(ev.currency_id)] = event_tokens(ev) + ev.tokens_per_win
+	save_now()
+	return ev.tokens_per_win
+
+
+## The event's ticket exchange: count of its banner's tickets for its currency, within the
+## per-event cap. Spends and saves in one write; false (and nothing changes) when it can't.
+func exchange_tickets(ev: EventData, count: int) -> bool:
+	var cost := ev.ticket_price * count
+	if count <= 0 or event_tokens(ev) < cost or tickets_bought(ev) + count > ev.ticket_cap:
+		return false
+	var kind := String(ev.banner.ticket.id)
+	wallet[String(ev.currency_id)] = event_tokens(ev) - cost
+	wallet[kind] = tickets(ev.banner.ticket.id) + count
+	event_state[ev.id] = {"tickets_bought": tickets_bought(ev) + count}
+	save_now()
+	return true
 
 
 ## Summons `count` times on a banner: spends the tickets, rolls with the saved pity, gives new
@@ -240,12 +279,13 @@ func tickets() -> int:
 func summon(banner: BannerData, count: int, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var cost := banner.ticket_cost * count
-	if count <= 0 or tickets() < cost:
+	var kind := banner.ticket.id
+	if count <= 0 or tickets(kind) < cost:
 		return out
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
-	wallet["tickets"] = tickets() - cost
+	wallet[String(kind)] = tickets(kind) - cost
 	var state := pity_for(banner)
 	var pool := pool_by_rarity(banner)
 	for i in count:

@@ -8,7 +8,7 @@ extends Resource
 @export var starters: Array[StringName] = [&"ember_fox", &"jelly_slime", &"bolt_beetle"]
 @export var join_stages: Array[StringName] = [&"w1_s1", &"w1_s2", &"w1_s3"]
 ## Starting wallet (currency id -> amount). Missing currencies start at 0.
-@export var wallet: Dictionary = {"coins": 0, "tickets": 0, "sunseeds": 0}
+@export var wallet: Dictionary = {"coins": 0, "tickets": 0, "limited_tickets": 0, "sunseeds": 0}
 
 @export_group("Testing")
 ## Show UNLOCK ALL / RESET ALL in Settings outside debug builds (the web playtest).

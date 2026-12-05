@@ -44,6 +44,7 @@ const TESTS := [
 	"test_string_of_lights",
 	"test_twinkledeer_forms",
 	"test_twinkledeer_sleigh_ride",
+	"test_ticket_kinds",
 	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
@@ -1964,7 +1965,8 @@ func test_summon() -> bool:
 	root.add_child(hub)
 	await process_frame
 	var page: Control = hub.pages[&"summon"]
-	check((page.find_child("Tickets", true, false) as Label).text.contains("11"), "the Summon tab shows the tickets")
+	var chip: Control = page.find_child("Chip_tickets", true, false)
+	check(chip != null and (chip.get_node("Value") as Label).text == "11", "the Summon tab shows the Pull Tickets with their icon")
 	check((page.find_child("Pity", true, false) as Label).text.contains("Legendary certain within"), "and the pity counter")
 	check(page.find_child("SummonScroll", true, false) is ScrollContainer, "the Summon tab scrolls, so more banners fit")
 	var den: Control = page.find_child("Banner_standard", true, false)
@@ -1973,7 +1975,7 @@ func test_summon() -> bool:
 	if hub.event:
 		var blocks := page.find_child("Banners", true, false).get_children().filter(func(n: Node) -> bool: return n.name.begins_with("Banner_"))
 		check(blocks.size() == 2 and blocks[0].name == "Banner_%s" % hub.event.banner.id, "a running event's banner sits above the standard one")
-	(page.find_child("Summon10", true, false) as Button).pressed.emit()
+	(den.find_child("Summon10", true, false) as Button).pressed.emit()
 	var rev: SummonReveal = hub.stack[0] if not hub.stack.is_empty() else null
 	check(rev != null and gd.tickets() == 1, "10x SUMMON spends the tickets and opens the reveal")
 	check(rev != null and rev.shown == 0, "the reveal starts with the orb, cards hidden")
@@ -1984,12 +1986,73 @@ func test_summon() -> bool:
 		check((rev.find_child("Ok", true, false) as Button).visible, "then OK closes it")
 		(rev.find_child("Ok", true, false) as Button).pressed.emit()
 	check(hub.stack.is_empty(), "OK goes back to the Summon tab")
-	(page.find_child("Summon10", true, false) as Button).pressed.emit()
+	(den.find_child("Summon10", true, false) as Button).pressed.emit()
 	check(hub.stack.is_empty() and gd.tickets() == 1, "too few tickets: no reveal, nothing spent")
 	hub.free()
 	gd.apply(keep)
 	gd.save_now()
 	return true
+
+## Two ticket kinds: Pull Tickets for the Standard Den, Limited Tickets for limited banners,
+## traded for event currency (won runs pay it) within the event's cap; the Summon tab shows
+## both with their icons; the standard banner's INFO lists its whole pool.
+func test_ticket_kinds() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var keep := (gd.capture() as Dictionary).duplicate(true)
+	var was_preview: bool = gd.event_preview
+	gd.event_preview = true
+	var std: BannerData = gd.banners[&"standard"]
+	var ev: EventData = gd.events.values()[0]
+	var lim := ev.banner
+	check(std.ticket.id == &"tickets" and lim.ticket.id == &"limited_tickets", "standard takes Pull Tickets, limited takes Limited Tickets")
+	check(std.ticket.icon() != null and lim.ticket.icon() != null and std.ticket.icon() != lim.ticket.icon(), "each kind has its own icon")
+	gd.wallet["tickets"] = 50
+	gd.wallet["limited_tickets"] = 0
+	check(gd.summon(lim, 1).is_empty() and gd.tickets() == 50, "Pull Tickets don't summon on a limited banner")
+	gd.wallet["limited_tickets"] = 1
+	check(gd.summon(lim, 1).size() == 1 and gd.tickets(&"limited_tickets") == 0 and gd.tickets() == 50, "a limited summon spends a Limited Ticket")
+	# Event currency: won runs pay it; the exchange spends it within the cap.
+	gd.wallet[String(ev.currency_id)] = 0
+	gd.event_state.clear()
+	check(gd.reward_event_win() == ev.tokens_per_win and gd.event_tokens(ev) == ev.tokens_per_win, "a won run during the event pays %s" % ev.currency_name)
+	check(not gd.exchange_tickets(ev, 10) and gd.tickets(&"limited_tickets") == 0, "too few %s: nothing traded" % ev.currency_name)
+	gd.wallet[String(ev.currency_id)] = ev.ticket_price * (ev.ticket_cap + 5)
+	check(gd.exchange_tickets(ev, 10) and gd.tickets(&"limited_tickets") == 10 and gd.tickets_bought(ev) == 10
+			and gd.event_tokens(ev) == ev.ticket_price * (ev.ticket_cap - 5), "trading spends %d each and gives Limited Tickets" % ev.ticket_price)
+	check(not gd.exchange_tickets(ev, ev.ticket_cap - 9) and gd.exchange_tickets(ev, ev.ticket_cap - 10), "never past the event's cap")
+	gd.load_game()
+	check(gd.tickets_bought(ev) == ev.ticket_cap and gd.tickets(&"limited_tickets") == ev.ticket_cap, "trades are saved")
+	# Screens.
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	var page: Control = hub.pages[&"summon"]
+	var lc: Control = page.find_child("Chip_limited_tickets", true, false)
+	check(page.find_child("Chip_tickets", true, false) != null and lc != null and (lc.get_node("Value") as Label).text == str(ev.ticket_cap),
+			"the Summon tab shows both kinds with their icons")
+	var lb: Control = page.find_child("Banner_%s" % lim.id, true, false)
+	check((lb.find_child("Summon1", true, false) as Button).icon == lim.ticket.icon(), "a limited banner's buttons show the Limited Ticket")
+	var den: Control = page.find_child("Banner_standard", true, false)
+	(den.find_child("Info", true, false) as Button).pressed.emit()
+	var pool: BannerPool = hub.stack[-1] if not hub.stack.is_empty() else null
+	check(pool != null, "the Standard Den's INFO opens its pool")
+	if pool:
+		var want := 0
+		for r in gd.pool_by_rarity(std):
+			want += (gd.pool_by_rarity(std)[r] as Array).size()
+		var tiles := pool.find_children("Beast_*", "Button", true, false)
+		check(tiles.size() == want and want > 0, "every beast it can give is listed (%d)" % tiles.size())
+		check(not tiles.any(func(t: Node) -> bool: return t.name == "Beast_%s" % ev.creature), "limited beasts are not in the standard pool")
+		var top: Label = pool.find_child("Rarity3", true, false).find_child("Rate", true, false)
+		check(top.text.begins_with("%.1f%%" % (std.base_rates[3] * 100.0)), "with the rates the roll uses (%s)" % top.text)
+		(tiles[0] as Button).pressed.emit()
+		check(hub.stack[-1] is BeastInfo, "a beast opens its info screen")
+	hub.free()
+	gd.event_preview = was_preview
+	gd.apply(keep)
+	gd.save_now()
+	return true
+
 
 ## Limited banner showcase (docs/design/banner_showcase.md): honest timer, only existing forms,
 ## at most 3 flashes a second, stops when unseen, Reduce flashing saved.

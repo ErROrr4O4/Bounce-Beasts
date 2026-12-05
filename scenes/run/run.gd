@@ -1005,6 +1005,8 @@ func _game_over(won: bool) -> void:
 		return
 	if won and GameData.current_stage:
 		GameData.mark_cleared(GameData.current_stage.id)
+	if won:
+		s.event_tokens = GameData.reward_event_win()
 	_show_results(won, s)
 
 
@@ -1060,6 +1062,12 @@ func _show_results(won: bool, s: Dictionary) -> void:
 			["COMBO", "x%d" % s.best_combo, "momentum"], ["DAMAGE", str(s.damage), "claws"], ["KILLS", str(s.kills), "star"]]:
 		cards.add_child(_stat_card(spec[0], spec[1], spec[2]))
 	col.add_child(cards)
+	var ev := GameData.active_event()
+	if int(s.get("event_tokens", 0)) > 0 and ev:
+		var got := UiKit.label("+%d %s  (%d)" % [s.event_tokens, ev.currency_name, GameData.event_tokens(ev)], 16, UiKit.GOLD, 3)
+		got.name = "EventTokens"
+		got.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(got)
 	if not won:
 		var w := state.current_wave()
 		var m: MonsterData = w.boss_monster if w.boss and w.boss_monster else w.monster

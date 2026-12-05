@@ -15,9 +15,14 @@ extends Resource
 @export var end_date: String = ""
 ## Event currency, earned only by playing; never sold for money or Gems.
 @export var currency_name: String = "Tokens"
+## Wallet key of the event currency.
+@export var currency_id: StringName = &"tokens"
+## Event currency for each won run while the event runs.
+@export var tokens_per_win: int = 40
 ## About how much a daily player earns per day (for the free-path check in tests).
 @export var daily_tokens: int = 200
-## Event shop: a summon ticket for this banner, and how many one player may buy.
+## Event shop: one of this banner's tickets (Limited Tickets) for ticket_price tokens, at most
+## ticket_cap per player per event.
 @export var ticket_price: int = 30
 @export var ticket_cap: int = 140
 ## At the event end, each leftover token becomes this many Coins (shown from day 1).

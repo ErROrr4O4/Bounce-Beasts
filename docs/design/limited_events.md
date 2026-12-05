@@ -48,6 +48,15 @@ its antlers, red scarf); draw its Form 3 sprite to match that picture.
     whole team is out at once.
   - Forms come with save (level and evolve); the bot plays Form 1, so the 27% below is unchanged
     and Sleigh Ride's balance is not checked yet.
+- **Tickets (owner, 2026-12-05): two kinds.** Pull Tickets (`data/economy/tickets/pull_ticket.tres`)
+  summon on the Standard Den; **Limited Tickets** (`limited_ticket.tres`, own purple-and-gold icon)
+  summon on limited banners only (`BannerData.ticket`). Limited Tickets come from events: each won
+  run while an event is on pays `EventData.tokens_per_win` (40 Snowflakes), and the Event tab trades
+  `ticket_price` (30) Snowflakes for 1 Limited Ticket, at most `ticket_cap` (140) per event
+  (`GameData.exchange_tickets`, saved in `events`). Limited Tickets never expire and work on every
+  later limited banner (gacha-economy rule 5); leftover Snowflakes still become Coins at the end.
+  The Summon tab shows one chip per kind (icon and count; tap says where it comes from), and each
+  banner's summon buttons show the ticket it takes.
 - Upgrade card: **Brighter Bulbs**, the flash deals more damage.
 
 | Number | Value | Why |
