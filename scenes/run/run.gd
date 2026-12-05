@@ -42,6 +42,11 @@ var quiet := false
 @export var run_seed := 0
 ## Squad for this run (creature ids). Empty: the player's pick (GameData.squad), else the config.
 @export var squad_ids: Array[StringName] = []
+## Practice battle ({creature, form}; empty: GameData.practice, else a normal run): that beast
+## leads, dummy monsters never die or march, no waves, no rewards (data/run/practice.tres).
+@export var practice: Dictionary = {}
+const PRACTICE_PATH := "res://data/run/practice.tres"
+var _practice: PracticeData
 
 var cfg: RunConfig
 var _board: StyleBox  # wood board behind the top and bottom HUD strips
@@ -111,13 +116,23 @@ var _vortices: Node2D
 func _ready() -> void:
 	# The stage picked on the pre-battle screen, else the default run (tests, bot, clips).
 	cfg = GameData.current_stage.config if GameData.current_stage else load(CONFIG_PATH)
+	if practice.is_empty() and not bot:
+		practice = GameData.practice
+	if not practice.is_empty():
+		_practice = load(PRACTICE_PATH)
+		cfg = _practice.config
 	biome = cfg.biome
 	var ids: Array[StringName] = squad_ids
 	if ids.is_empty() and not bot:
 		ids = GameData.squad
+	if not practice.is_empty():
+		ids = _practice_squad(ids)
 	state = RunState.new(cfg, GameData.creatures, run_seed, ids)
 	if GameData.preview_form > 0 and not bot:
 		state.forms.fill(GameData.preview_form)
+	if not practice.is_empty():
+		state.forms.fill(1)
+		state.forms[0] = int(practice.form)
 	view = get_viewport_rect().size
 	arena = Rect2(SIDE, TOP_Y, view.x - SIDE * 2.0, view.y - TOP_Y - BOTTOM_UI)
 	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
@@ -153,7 +168,72 @@ func _ready() -> void:
 	_build_walls()
 	_build_hud()
 	state.wave_index = clampi(start_wave, 0, cfg.waves.size() - 1)
+	if not practice.is_empty():
+		state.wave_index = cfg.waves.size() - 1   # the boss wave: its boss stands behind
 	_start_wave()
+	if not practice.is_empty():
+		_start_practice()
+
+
+# ---------------------------------------------------------------- practice battle
+
+## The practice beast first, then the player's squad (or the starters) to fill three slots.
+func _practice_squad(picked: Array[StringName]) -> Array[StringName]:
+	var ids: Array[StringName] = [StringName(practice.creature)]
+	for id in picked + GameData.new_player.starters:
+		if ids.size() >= 3:
+			break
+		if not ids.has(id) and GameData.creatures.has(id):
+			ids.append(id)
+	return ids
+
+
+## Dummies: one of each monster kind the config's waves use (up to the spots), and the boss
+## behind them. They take every hit and effect, never die, never march.
+func _start_practice() -> void:
+	_spawn_queue.clear()
+	boss_spawned = true
+	var kinds: Array[WaveGroup] = []
+	for w: WaveData in cfg.waves:
+		for g in w.groups():
+			if kinds.size() < _practice.monster_spots.size() and not kinds.any(func(k: WaveGroup) -> bool: return k.monster == g.monster):
+				kinds.append(g)
+	for i in kinds.size():
+		_make_dummy(_spawn_monster(false, kinds[i], arena.position + arena.size * _practice.monster_spots[i]))
+	if state.current_wave().boss:
+		_make_dummy(_spawn_monster(true, null, arena.position + arena.size * _practice.boss_spot))
+	_refresh_hud()
+
+
+func _make_dummy(m: Enemy) -> void:
+	m.dummy_home = m.position
+	m.home_pull = _practice.home_pull
+	m.rush_until_y = -INF
+
+
+## Practice: switch the lead beast's form (forms with art only).
+func set_practice_form(f: int) -> void:
+	var c := state.squad[0]
+	if not c.has_form_art(f):
+		return
+	state.forms[0] = f
+	practice.form = f
+	GameData.practice = practice
+	sleigh_wave = -1
+	_refresh_practice_tabs()
+	_refresh_slots()
+
+
+var _form_tabs: Array[Button] = []
+
+
+func _refresh_practice_tabs() -> void:
+	for i in _form_tabs.size():
+		var on := state.forms[0] == i + 1
+		var b := _form_tabs[i]
+		b.disabled = not state.squad[0].has_form_art(i + 1)
+		for st in ["normal", "hover", "focus"]:
+			b.add_theme_stylebox_override(st, UiKit.box(UiKit.RED if on else UiKit.WOOD, UiKit.GOLD if on else UiKit.OUTLINE, 2, 6))
 
 
 # ---------------------------------------------------------------- arena and waves
@@ -407,7 +487,7 @@ func launch() -> void:
 	if glow_bonus > 0.0:
 		b.boost = 1.0 + glow_bonus
 		glow_bonus = 0.0
-	if &"sleigh_ride" in c.twists(state.form_of(c)) and sleigh_wave != state.wave_index:
+	if &"sleigh_ride" in c.twists(state.form_of(c)) and (sleigh_wave != state.wave_index or not practice.is_empty()):
 		_start_sleigh(b, c)
 	sfx.play(&"launch")
 	_advance_slot()
@@ -422,6 +502,7 @@ func launch() -> void:
 func _start_sleigh(leader: CreatureBall, c: CreatureData) -> void:
 	var team := {"pts": [], "walls": [], "done": false, "out": 1, "cool": state.ability(c, "sleigh_hit_cooldown")}
 	var gap := maxi(1, roundi(state.ability(c, "sleigh_gap") * Engine.physics_ticks_per_second))
+	var members: Array[CreatureBall] = [leader]
 	for i in state.squad.size():
 		if i == selected or slot_state[i] != Slot.READY:
 			continue
@@ -433,8 +514,15 @@ func _start_sleigh(leader: CreatureBall, c: CreatureData) -> void:
 		f.string_from = c
 		f.string_cap = int(state.ability(c, "max_links"))
 		team.out += 1
+		members.append(f)
 	if team.out == 1:
 		return
+	# The sleigh they pull, one gap behind the last of them (looks only).
+	var cart := SleighCart.new()
+	cart.name = "Sleigh"
+	cart.setup(team, members, gap * team.out, cfg.feel)
+	add_child(cart)
+	move_child(cart, _balls.get_index())
 	leader.sleigh = team
 	leader.pierce_all = true
 	sleigh_wave = state.wave_index
@@ -882,6 +970,9 @@ func resume() -> void:
 
 func quit_to_menu() -> void:
 	_unpause_tree()
+	if not practice.is_empty():
+		GameData.reopen_info = practice.duplicate()
+		GameData.practice = {}
 	get_tree().change_scene_to_file(HUB_SCENE)
 
 
@@ -1226,6 +1317,20 @@ func _build_hud() -> void:
 	_wave_bar.track = Color("5a2a1c")
 	_wave_bar.value = 0.0
 	_hud.add_child(_wave_bar)
+	if not practice.is_empty():
+		# Practice: form tabs where the HP and wave bars go (nothing can hurt the squad here).
+		_hp_bar.visible = false
+		_wave_bar.visible = false
+		for f in 3:
+			var b := UiKit.button("FORM %d" % (f + 1), 40, UiKit.WOOD, 11)
+			b.name = "PracticeForm%d" % (f + 1)
+			b.focus_mode = Control.FOCUS_NONE
+			b.position = Vector2(SIDE + f * 62, y + 6)
+			b.size = Vector2(58, 40)
+			b.pressed.connect(set_practice_form.bind(f + 1))
+			_hud.add_child(b)
+			_form_tabs.append(b)
+		_refresh_practice_tabs()
 	# Combo badge, top left of the arena; it gains effects as the combo climbs, never size.
 	_combo = ComboBadge.new()
 	_combo.setup(cfg.feel, cfg)
@@ -1254,6 +1359,8 @@ func _refresh_hud() -> void:
 	_hp_bar.value = float(state.hp) / state.max_hp
 	_hp_bar.text = "%d / %d" % [state.hp, state.max_hp]
 	_wave_label.text = "WAVE %d" % (state.wave_index + 1) if not state.current_wave().boss else "BOSS WAVE"
+	if not practice.is_empty():
+		_wave_label.text = "PRACTICE"
 	_refresh_wave_bar()
 
 

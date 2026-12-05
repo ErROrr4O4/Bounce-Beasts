@@ -1,5 +1,13 @@
 # Limited banner showcase
 
+> **2026-12-05 (owner): the banner shows only the beast evolving** (intro, evolve to Form 2,
+> evolve to Form 3, hero pose). Abilities moved to the **practice battle**: TRY IN BATTLE on any
+> beast's info screen (FEATURED on a limited banner opens it) starts a real run
+> (`data/run/practice.tres`) where that beast leads a squad of three against dummy monsters and a
+> boss behind them that take every hit and effect but never die, march or summon, with FORM 1-2-3
+> tabs to switch forms; Sleigh Ride works on every launch there. Leaving reopens the info screen.
+> Ability and twist beats below are history.
+
 Status: owner said go 2026-12-04; fresh-eyes review (8 gaps) answered in "Decisions after review" below, which wins over the text above it. Skills: `gacha-economy` (honest odds, no
 fake urgency), `mobile-meta-ui`, `game-feel`.
 

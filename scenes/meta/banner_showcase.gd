@@ -1,13 +1,13 @@
-## The limited banner's showcase: a looping re-enactment of its beast's ability and evolutions,
-## drawn in code inside the banner frame (docs/design/banner_showcase.md). It uses the run's own
-## look (pose strips, the light string's wire and bulbs, gold zap rings) and shows only what
-## exists: an evolution whose form has no art is skipped. Tap: replay; tap a pip: jump to a form.
+## The limited banner's showcase: a looping show of its beast evolving through its forms, drawn
+## in code inside the banner frame (docs/design/banner_showcase.md). Abilities are shown in the
+## practice battle (TRY IN BATTLE on the beast's info screen), not here (owner, 2026-12-05).
+## Shows only what exists: an evolution whose form has no art is skipped. Tap: replay; tap a pip:
+## jump to a form.
 class_name BannerShowcase
 extends Control
 
 const RAY_COLOR := Color(1.0, 0.92, 0.55, 0.22)
 const GLOW := Color(1.0, 0.97, 0.8)
-const ZAP := Color(1.0, 0.9, 0.45)
 const SPARK_DIRS := 16
 
 var data: ShowcaseData
@@ -22,7 +22,6 @@ var uncovered: Callable = func() -> bool: return true
 ## Times (loop clock) at which a white flash or tint started, for the flash-rate test.
 var flashes: Array[float] = []
 var _focused := true
-var _stop := 0.0
 var _redraw := 0.0
 var _pips: Array[Control] = []
 var _caption: Label
@@ -58,37 +57,9 @@ func _build_beats() -> void:
 	t = 0.0
 
 
-## Whether a beat is played: its form has art, and an evolved ability (twist) is one the beast
-## really has in that form (its ability tier), with a squad mate for the relay.
+## Whether a beat is played: its form has art.
 func shows(b: ShowcaseBeat) -> bool:
-	if not creature.has_form_art(b.form):
-		return false
-	if b.twist == "":
-		return true
-	var fd := creature.form_data(b.form)
-	if fd == null or fd.twist != StringName(b.twist):
-		return false
-	match b.twist:
-		"relay":
-			return data.relay_ally != null
-		"sleigh_ride":
-			return data.relay_ally != null and data.second_ally != null
-	return true
-
-
-## Flights of an ability beat as [start, end] shares of its duration: the beast's, and in a
-## relay the squad mate's after it. Each ends in a zap.
-func passes(b: ShowcaseBeat) -> Array[Vector2]:
-	var n := 2 if b.twist == "relay" else 1
-	var out: Array[Vector2] = []
-	for i in n:
-		out.append(Vector2(float(i) / n, (i + data.fly_share) / n))
-	return out
-
-
-## The squad mates that carry strings in relay beats: [creature, home (pixels)].
-func _carriers() -> Array:
-	return [[data.relay_ally, data.ally_home * size], [data.second_ally, data.second_home * size]]
+	return creature.has_form_art(b.form)
 
 
 func _build_overlay() -> void:
@@ -125,7 +96,6 @@ func _build_overlay() -> void:
 ## Replay from the start.
 func replay() -> void:
 	t = 0.0
-	_stop = 0.0
 	flashes.clear()
 	_update_overlay()
 	queue_redraw()
@@ -172,11 +142,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## Advances the loop clock (hit-stop freezes it briefly). Separate from _process for tests.
+## Advances the loop clock. Separate from _process for tests.
 func step(delta: float) -> void:
-	if _stop > 0.0:
-		_stop -= delta
-		return
 	var before := t
 	t += delta
 	_events(before, t)
@@ -204,34 +171,12 @@ func form_at(at: float) -> int:
 	return f
 
 
-## Hits, zaps and evolution flashes crossed between two clock times.
+## Evolution flashes crossed between two clock times.
 func _events(a: float, b: float) -> void:
 	for i in beats.size():
 		var bt := beats[i]
-		var s := starts[i]
-		if bt.kind == "ability":
-			var n := data.monsters.size()
-			if bt.twist == "sleigh_ride":
-				for k in n:
-					var hit := s + bt.duration * (data.charge_start + (data.charge_end - data.charge_start) * float(k + 1) / float(n + 2))  # path: home, monsters, turn, home
-					if a < hit and b >= hit:
-						_stop = data.hit_stop
-				var zap := s + bt.duration * data.fly_share
-				if a < zap and b >= zap:
-					flashes.append(zap)
-				continue
-			for ps in passes(bt):
-				var fly := bt.duration * (ps.y - ps.x)
-				var from := s + bt.duration * ps.x
-				for k in n:
-					var hit := from + fly * float(k + 1) / float(n + 1)
-					if a < hit and b >= hit:
-						_stop = data.hit_stop
-				var zap := from + fly
-				if a < zap and b >= zap:
-					flashes.append(zap)
-		elif bt.kind == "evolve":
-			var flash := s + bt.duration * 0.55
+		if bt.kind == "evolve":
+			var flash := starts[i] + bt.duration * 0.55
 			if a < flash and b >= flash:
 				flashes.append(flash)
 
@@ -275,25 +220,19 @@ func _draw() -> void:
 	var i := beat_index(t)
 	var b := beats[i]
 	var k := clampf((t - starts[i]) / b.duration, 0.0, 1.0) if t < loop_len - data.fade_time else 1.0
-	var shake := Vector2.ZERO
 	var since_flash := _since_flash()
-	if b.kind == "ability" and since_flash < 0.3:
-		shake = Vector2(sin(t * 90.0), cos(t * 70.0)) * data.shake * (1.0 - since_flash / 0.3)
-	# The whole stage, no zoom (owner, 2026-12-05); only the zap's shake moves it.
-	_set_cam(Transform2D(0.0, shake))
+	# The whole stage, no zoom (owner, 2026-12-05).
+	_set_cam(Transform2D.IDENTITY)
 	if data.backdrop:
 		draw_texture(data.backdrop, Vector2.ZERO)
 	else:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("2a2d5a"))
 	match b.kind:
 		"intro":
-			_draw_monsters(1.0, false)
 			var hop := clampf(k / 0.4, 0.0, 1.0)
 			var p := Vector2(lerpf(-0.15, data.home.x, _ease(hop)), data.home.y) * size
 			p.y -= absf(sin(hop * PI * 2.0)) * 14.0 * (1.0 - hop)
 			_draw_beast(form_at(t), b.pose, p, 0.0)
-		"ability":
-			_draw_ability(b, k)
 		"evolve":
 			_draw_evolve(i, b, k)
 		"pose":
@@ -351,216 +290,6 @@ var _cam_xf := Transform2D.IDENTITY
 func _set_cam(xf: Transform2D) -> void:
 	_cam_xf = xf
 	draw_set_transform_matrix(xf)
-
-
-func _monster_pos(m: int) -> Vector2:
-	return data.monster_spots[m] * size if m < data.monster_spots.size() else Vector2(size.x * (m + 1) / 4.0, size.y * 0.3)
-
-
-## Monsters in their spots; offs (optional) jolts each one (the sleigh's knock-back).
-func _draw_monsters(alpha: float, hit: bool, offs := PackedVector2Array()) -> void:
-	if alpha <= 0.0:
-		return
-	for m in data.monsters.size():
-		var a := alpha
-		var art := data.monsters[m]
-		var tex := art.anim_frame(&"hit" if hit else &"idle", t + m * 0.3)
-		if tex == null:
-			continue
-		var sz := tex.get_size() * float(data.monster_scale)
-		var p := _monster_pos(m) + (offs[m] if m < offs.size() else Vector2.ZERO)
-		draw_texture_rect(tex, Rect2(p - Vector2(sz.x / 2.0, sz.y), sz), false, Color(1, 1, 1, a))
-
-
-## Flies home -> each monster -> home, stringing them; then the string flashes and zaps them.
-## In a relay the squad mate then flies with a new string, and its zap finishes them.
-func _draw_ability(b: ShowcaseBeat, k: float) -> void:
-	var n := data.monsters.size()
-	var ps := passes(b)
-	var pi := 0
-	for i in ps.size():
-		if k >= ps[i].x:
-			pi = i
-	var allies := _carriers()
-	# Pass 0 is the beast; pass i > 0 is squad mate i - 1, flying from where it stands.
-	var home := data.home * size if pi == 0 else allies[pi - 1][1] as Vector2
-	var form := form_at(t)
-	var fly := ps[pi]
-	var last := pi == ps.size() - 1
-	if pi > 0:
-		_draw_beast(form, &"cheer", data.home * size, 0.0)
-	for a in ps.size() - 1:
-		if a + 1 != pi:  # the others wait (or cheer, done) where they stand
-			_draw_ally(allies[a][0], allies[a][1], 0.0)
-	if b.twist == "sleigh_ride":
-		_draw_sleigh(k, form)
-		return
-	if k < fly.y:
-		var pts: Array[Vector2] = [home]
-		for m in n:
-			pts.append(_monster_pos(m) - Vector2(0, 10))
-		pts.append(home)
-		var seg_f := (k - fly.x) / (fly.y - fly.x) * float(n + 1)
-		var seg := mini(int(seg_f), n)
-		var p := pts[seg].lerp(pts[seg + 1], seg_f - float(seg))
-		_draw_monsters(1.0, false)
-		_draw_string(p, seg)
-		for m in seg:
-			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((seg_f - float(m + 1)) * 2.0, 0.0, 1.0), ZAP, 14.0)
-		if pi > 0:
-			_draw_ally(allies[pi - 1][0], p, t * 14.0)
-		else:
-			_draw_beast(form, &"ready", p, t * 14.0)
-		return
-	var end := ps[pi + 1].x if not last else 1.0
-	var z := (k - fly.y) / maxf(end - fly.y, 0.001)
-	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0) if last else 1.0, z < 0.45)
-	for m in n:
-		var p := _monster_pos(m) - Vector2(0, 10)
-		var r := 10.0 + 30.0 * _ease(clampf(z * 1.6, 0.0, 1.0))
-		draw_arc(p, r, 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(z * 1.3, 0.0, 1.0)), 3.0)
-		_draw_sparks(p, z, ZAP, 26.0)
-	if z < 0.25:
-		_draw_string(home, n)
-	if pi > 0:
-		_draw_ally(allies[pi - 1][0], home, 0.0)
-	else:
-		_draw_beast(form, &"cheer", home, 0.0)
-
-
-## Sleigh Ride as a charge: the team lines up behind the beast, crouches, then rushes in a
-## tight line through every monster (piercing: no bouncing, each one knocked back with sparks
-## as they burst through it) and off the stage; they run back in to their spots and the one
-## big string flashes. Speed lines behind every runner, no spinning.
-func _draw_sleigh(k: float, form: int) -> void:
-	var n := data.monsters.size()
-	var home := data.home * size
-	var team := [null, data.relay_ally, data.second_ally]
-	var spots: Array[Vector2] = [home, data.ally_home * size, data.second_home * size]
-	var pts := _charge_path()
-	var c0 := data.charge_start
-	var c1 := data.charge_end
-	var lag := data.sleigh_lag
-	var u0 := (k - c0) / (c1 - c0)  # the leader's progress along the path (0-1)
-	# Knock-back: a monster jolts along the charge as the leader bursts through it.
-	var offs := PackedVector2Array()
-	var hit := false
-	var segs := float(pts.size() - 1)
-	for m in n:
-		var since := u0 - float(m + 1) / segs
-		var dir := (pts[m + 2] - pts[m + 1]).normalized()
-		offs.append(dir * 10.0 * exp(-since * 12.0) if since > 0.0 else Vector2.ZERO)
-		hit = hit or (since > 0.0 and since < 0.08)
-	var zap := clampf((k - data.fly_share) / (1.0 - data.fly_share), 0.0, 1.0)
-	var alpha := 1.0 - clampf((zap - 0.45) / 0.4, 0.0, 1.0)
-	_draw_monsters(alpha, hit or (zap > 0.0 and zap < 0.45), offs)
-	var reached := clampi(int(u0 * segs), 0, n)
-	if k < c0:
-		# Line up and crouch: the team shuffles back, ready to run.
-		var crouch := sin(clampf(k / c0, 0.0, 1.0) * PI) * 4.0
-		for i in range(2, 0, -1):
-			_draw_ally(team[i], home - Vector2(26.0 * i, -crouch * 0.5), 0.0)
-		_draw_beast(form, &"ready", home + Vector2(0, crouch * 0.5), 0.0)
-		return
-	if k < c1 + lag * 2.0:
-		var pos: Array[Vector2] = []
-		for i in 3:
-			pos.append(_along(pts, clampf(u0 - lag * i / (c1 - c0), 0.0, 1.0)))
-		_draw_string(pos[0], reached)
-		draw_polyline(PackedVector2Array([pos[0] - Vector2(0, 14), pos[1] - Vector2(0, 10), pos[2] - Vector2(0, 10)]),
-				Color(UiKit.GOLD, 0.9), 2.0)
-		for m in reached:
-			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((u0 - float(m + 1) / segs) * 4.0, 0.0, 1.0), ZAP, 22.0)
-		var tilt := 0.18
-		for i in range(2, -1, -1):
-			var ahead := _along(pts, clampf(u0 - lag * i / (c1 - c0) + 0.02, 0.0, 1.0))
-			var d := (ahead - pos[i]).normalized()
-			_draw_speed_lines(pos[i] - Vector2(0, 12), d)
-			if i == 0:
-				_draw_beast(form, &"ready", pos[0], tilt * signf(d.x))
-			else:
-				_draw_ally(team[i], pos[i], tilt * signf(d.x))
-		return
-	# Home again: the squad mates step from the stag's side back to their spots; then the flash.
-	var back := clampf((k - c1 - lag * 2.0) / maxf(data.fly_share - c1 - lag * 2.0, 0.01), 0.0, 1.0)
-	for i in range(2, -1, -1):
-		var p := home.lerp(spots[i], _ease(back))
-		if i == 0:
-			_draw_beast(form, &"cheer" if back >= 1.0 else &"ready", p, 0.0)
-		else:
-			_draw_ally(team[i], p, 0.0)
-	if zap > 0.0:
-		for m in n:
-			var p := _monster_pos(m) - Vector2(0, 10)
-			draw_arc(p, 10.0 + 34.0 * _ease(clampf(zap * 1.6, 0.0, 1.0)), 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(zap * 1.3, 0.0, 1.0)), 3.0)
-			_draw_sparks(p, zap, ZAP, 30.0)
-		_draw_twinkles(1.0 - zap)
-	if zap < 0.25:
-		_draw_string(home, n)
-
-
-## The charge: home, through every monster, a turn short of the stage edge, and home again.
-## The whole run stays on screen.
-func _charge_path() -> Array[Vector2]:
-	var home := data.home * size
-	var pts: Array[Vector2] = [home]
-	for m in data.monsters.size():
-		pts.append(_monster_pos(m) - Vector2(0, 10))
-	var last := pts[pts.size() - 1]
-	var turn := last + (last - pts[pts.size() - 2]).normalized() * 40.0
-	pts.append(Vector2(clampf(turn.x, 28.0, size.x - 28.0), clampf(turn.y, 40.0, size.y - 16.0)))
-	pts.append(home)
-	return pts
-
-
-## A point along a path of evenly timed segments (u 0-1).
-func _along(pts: Array[Vector2], u: float) -> Vector2:
-	var f := u * float(pts.size() - 1)
-	var seg := mini(int(f), pts.size() - 2)
-	return pts[seg].lerp(pts[seg + 1], f - float(seg))
-
-
-## White streaks trailing a runner (p: its middle, d: its direction).
-func _draw_speed_lines(p: Vector2, d: Vector2) -> void:
-	var side := Vector2(-d.y, d.x)
-	for i in 3:
-		var o := p + side * (float(i) - 1.0) * 6.0 - d * 10.0
-		var l := 10.0 + 6.0 * absf(sin(t * 20.0 + i))
-		draw_line(o, o - d * l, Color(1, 1, 1, 0.75), 1.0)
-
-
-## The relay's squad mate (Form 1, its ready pose while flying), feet on p.
-func _draw_ally(who: CreatureData, p: Vector2, spin: float) -> void:
-	if who == null:
-		return
-	var tex := who.anim_frame(&"ready" if spin != 0.0 else &"cheer", t)
-	if tex == null:
-		return
-	var sz := tex.get_size() * float(data.creature_scale)
-	draw_set_transform_matrix(_cam_xf * Transform2D(spin, p - Vector2(0, sz.y / 2.0)))
-	draw_texture_rect(tex, Rect2(-sz / 2.0, sz), false)
-	draw_set_transform_matrix(_cam_xf)
-
-
-## The light string from the beast through the first `count` monsters (newest first), drawn
-## like the run's: a dark wire with blinking coloured bulbs.
-func _draw_string(from: Vector2, count: int) -> void:
-	var pts := PackedVector2Array([from - Vector2(0, 16)])
-	for m in range(count - 1, -1, -1):
-		pts.append(_monster_pos(m) - Vector2(0, 10))
-	if pts.size() < 2:
-		return
-	draw_polyline(pts, Color(0.1, 0.12, 0.1, 0.9), 1.5)
-	var bulbs := CreatureBall.BULB_COLORS
-	var n := 0
-	for i in pts.size() - 1:
-		var seg := pts[i + 1] - pts[i]
-		var steps := maxi(1, int(seg.length() / 14.0))
-		for s in steps:
-			var p := pts[i] + seg * (float(s) + 0.5) / steps
-			var on := fmod(t * 4.0 + n * 0.5, 2.0) < 1.4
-			draw_circle(p, 2.0, bulbs[n % bulbs.size()] if on else Color(0.3, 0.3, 0.3))
-			n += 1
 
 
 ## Glow, flash at 55 %, then the new form with a burst of sparks and light rays.

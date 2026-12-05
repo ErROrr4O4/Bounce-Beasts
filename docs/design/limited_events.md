@@ -45,7 +45,9 @@ its antlers, red scarf); draw its Form 3 sprite to match that picture.
     followers never collide, they hit every monster they pass (once per `sleigh_hit_cooldown`)
     with their own ability and replay Yulestag's wall bounces. Everything they hit joins
     Yulestag's one shared string, which flashes when the last of them is home. The cost: the
-    whole team is out at once.
+    whole team is out at once. The team pulls a red sleigh (`sprites/props/sleigh.png`, PixelLab) on a gold
+    harness one gap behind the last of them; it leaves snow puffs and gold twinkles (looks only,
+    `FeelConfig` "Sleigh Ride", `scenes/run/sleigh_cart.gd`).
   - Forms come with save (level and evolve); the bot plays Form 1, so the 27% below is unchanged
     and Sleigh Ride's balance is not checked yet.
 - **Tickets (owner, 2026-12-05): two kinds.** Pull Tickets (`data/economy/tickets/pull_ticket.tres`)

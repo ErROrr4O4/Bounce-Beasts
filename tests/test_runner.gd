@@ -45,6 +45,7 @@ const TESTS := [
 	"test_twinkledeer_forms",
 	"test_twinkledeer_sleigh_ride",
 	"test_ticket_kinds",
+	"test_practice_battle",
 	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
@@ -1993,6 +1994,82 @@ func test_summon() -> bool:
 	gd.save_now()
 	return true
 
+## Practice battle (TRY IN BATTLE on a beast's info): the beast leads, dummy monsters and a boss
+## behind them take hits and effects but never die or march, the form can be switched, Sleigh
+## Ride works every time and pulls its sleigh; leaving reopens the info screen.
+func test_practice_battle() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var deer: CreatureData = gd.creatures[&"twinkledeer"]
+	var Hub: GDScript = load("res://scenes/meta/hub.gd")
+	var info := BeastInfo.make(deer, 3, true, Hub.beast_source(deer), func() -> void: pass)
+	var asked := []
+	info.on_try = func(f: int) -> void: asked.append(f)
+	info.size = Vector2(360, 640)
+	root.add_child(info)
+	var tr: Button = info.find_child("Try", true, false)
+	check(tr != null, "a beast's info screen has TRY IN BATTLE")
+	if tr:
+		tr.pressed.emit()
+	check(asked == [3], "it starts the practice in the form shown")
+	info.free()
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 3
+	run.practice = {"creature": &"twinkledeer", "form": 3}
+	root.add_child(run)
+	await process_frame
+	check(run.state.squad[0] == deer and run.state.forms[0] == 3 and run.state.squad.size() == 3, "the beast leads a squad of three, in that form")
+	var ms: Array[Enemy] = run.monsters()
+	var bosses := ms.filter(func(m: Enemy) -> bool: return m.is_boss)
+	check(ms.size() == 4 and bosses.size() == 1, "three monsters and a boss (%d)" % ms.size())
+	check(bosses.size() == 1 and ms.all(func(m: Enemy) -> bool: return m.is_boss or m.position.y > bosses[0].position.y), "the boss stands behind them")
+	var m: Enemy = ms.filter(func(e: Enemy) -> bool: return not e.is_boss)[0]
+	var spot := m.position
+	for i in 60:
+		await physics_frame
+	check(m.position.distance_to(spot) < 0.5, "they don't march")
+	m.take_damage(m.max_hp * 3)
+	check(not m.dead and m.hp == m.max_hp, "a killing hit leaves it standing, HP refilled")
+	m.ignite(2.0, 0.2)
+	m.push(Vector2(0, -40))
+	for i in 90:
+		await physics_frame
+	check(m.is_burning() or m.hp < m.max_hp, "effects still work on it")
+	check(m.position.distance_to(spot) < 4.0, "knocked back, it drifts home")
+	run.set_practice_form(1)
+	check(run.state.forms[0] == 1 and (run.find_child("PracticeForm1", true, false) as Button) != null, "form tabs switch the form")
+	run.set_practice_form(3)
+	# Sleigh Ride every launch, with its sleigh.
+	for k in 2:
+		for i in 3:
+			for b in run._balls.get_children():
+				b.free()
+			run.slot_state[i] = run.Slot.READY
+		run.selected = 0
+		run.aim_dir = Vector2(0.3, -1).normalized()
+		run.launch()
+		await physics_frame
+		check(run.state.stats.sleighs == k + 1, "Sleigh Ride works on launch %d in practice" % (k + 1))
+	var cart: SleighCart = run.find_child("Sleigh", false, false)
+	check(cart != null and cart.members.size() == 3, "the team pulls a sleigh")
+	if cart:
+		for i in 30:
+			await physics_frame
+		check(cart.at != Vector2.INF and not cart._snow.is_empty(), "it rides their path and leaves snow")
+	run.quit_to_menu.call_deferred()  # leaves for the hub
+	await process_frame
+	check(gd.reopen_info.get("creature") == &"twinkledeer" and gd.practice.is_empty(), "leaving reopens its info screen")
+	await process_frame
+	await process_frame
+	var hub := current_scene_or_null()
+	check(hub != null and hub.has_method("open_beast_info") and not hub.stack.is_empty() and hub.stack[-1] is BeastInfo, "the hub opens with the info screen on top")
+	gd.reopen_info = {}
+	return true
+
+
+func current_scene_or_null() -> Node:
+	return current_scene
+
+
 ## Two ticket kinds: Pull Tickets for the Standard Den, Limited Tickets for limited banners,
 ## traded for event currency (won runs pay it) within the event's cap; the Summon tab shows
 ## both with their icons; the standard banner's INFO lists its whole pool.
@@ -2071,8 +2148,10 @@ func test_banner_showcase() -> bool:
 	check(banner.showcase != null and deer.has_form_art(2) and deer.has_form_art(3), "Twinkle Night has its showcase and all three forms")
 	var sc := BannerShowcase.make(banner.showcase, deer, Vector2(320, 244))
 	root.add_child(sc)
-	check(sc.beats.size() == banner.showcase.beats.filter(func(bt: ShowcaseBeat) -> bool:
-			return true).size(), "every beat plays when every form has art")
+	check(sc.beats.size() == banner.showcase.beats.size(), "every beat plays when every form has art")
+	check(sc.beats.all(func(bt: ShowcaseBeat) -> bool: return bt.kind in ["intro", "evolve", "pose"])
+			and sc.beats.filter(func(bt: ShowcaseBeat) -> bool: return bt.kind == "evolve").size() == 2,
+			"the banner shows only the beast evolving (abilities are in the practice battle)")
 	var seen := {}
 	var dt := 1.0 / 60.0
 	var steps := int((sc.loop_len + 2.0) / dt)  # + hit-stops
@@ -2093,14 +2172,11 @@ func test_banner_showcase() -> bool:
 			known = 0
 		seen[sc.form_at(sc.t)] = true
 	check(seen.has(1) and seen.has(2) and seen.has(3), "the loop shows forms 1, 2 and 3")
-	var twists := sc.beats.map(func(bt: ShowcaseBeat) -> String: return "%s%d" % [bt.twist, bt.form])
-	check(twists.has("relay2") and twists.has("sleigh_ride3"), "it shows the evolved abilities: Form 2 Relay, Form 3 Sleigh Ride")
-	check(sc.passes(sc.beats[twists.find("relay2")]).size() == 2, "a relay beat has two flights (beast, then squad mate)")
 	check(wrapped, "and starts again")
 	var worst := 0
 	for f in all_flashes:
 		worst = maxi(worst, all_flashes.filter(func(g: float) -> bool: return g >= f and g < f + 1.0).size())
-	check(all_flashes.size() >= 3 and worst <= 3, "at most 3 flashes in any second (%d flashes, worst %d)" % [all_flashes.size(), worst])
+	check(all_flashes.size() >= 2 and worst <= 3, "at most 3 flashes in any second (%d flashes, worst %d)" % [all_flashes.size(), worst])
 	sc.t = 5.0
 	var tap := InputEventMouseButton.new()
 	tap.button_index = MOUSE_BUTTON_LEFT
@@ -2116,20 +2192,9 @@ func test_banner_showcase() -> bool:
 	var plain := deer.duplicate() as CreatureData
 	plain.evolutions = []
 	var sc2 := BannerShowcase.make(banner.showcase, plain, Vector2(320, 244))
-	check(sc2.beats.all(func(b: ShowcaseBeat) -> bool: return b.form == 1), "no Form 2/3 art: no evolution or evolved ability is shown")
+	check(sc2.beats.all(func(b: ShowcaseBeat) -> bool: return b.form == 1), "no Form 2/3 art: no evolution is shown")
 	check((sc2.find_child("Pip2", true, false) as Button).disabled, "and its pips stay dark")
 	sc2.free()
-	# Forms with art but no evolved ability (tier 1): the evolutions play, the twists don't.
-	var weak := deer.duplicate() as CreatureData
-	weak.evolutions = []
-	for f: CreatureForm in deer.evolutions:
-		var g := f.duplicate() as CreatureForm
-		g.twist = &""
-		weak.evolutions.append(g)
-	var sc3 := BannerShowcase.make(banner.showcase, weak, Vector2(320, 244))
-	check(sc3.beats.any(func(b: ShowcaseBeat) -> bool: return b.kind == "evolve")
-			and sc3.beats.all(func(b: ShowcaseBeat) -> bool: return b.twist == ""), "an ability a form lacks is never shown")
-	sc3.free()
 	# On the Summon tab.
 	var was_preview: bool = gd.event_preview
 	gd.event_preview = true

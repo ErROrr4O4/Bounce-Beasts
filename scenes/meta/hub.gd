@@ -57,6 +57,11 @@ func _ready() -> void:
 	if GameData.open_stage_map:
 		GameData.open_stage_map = false
 		open_world_map()
+	if not GameData.reopen_info.is_empty():
+		var back: Dictionary = GameData.reopen_info
+		GameData.reopen_info = {}
+		if GameData.creatures.has(back.creature):
+			open_beast_info(GameData.creatures[back.creature], int(back.form))
 
 
 func _process(delta: float) -> void:
@@ -1188,7 +1193,16 @@ func open_beast(c: CreatureData) -> void:
 
 ## The full info screen of a beast: every form, its ability and numbers, where to get it.
 func open_beast_info(c: CreatureData, form := 1) -> void:
-	push(BeastInfo.make(c, form, GameData.owned.has(c.id), beast_source(c), pop))
+	var info := BeastInfo.make(c, form, GameData.owned.has(c.id), beast_source(c), pop)
+	info.on_try = try_in_battle.bind(c)
+	push(info)
+
+
+## The practice battle: this beast leads a squad against dummy monsters that never die, in the
+## form picked (switchable there). Costs nothing and pays nothing; leaving comes back here.
+func try_in_battle(form: int, c: CreatureData) -> void:
+	GameData.practice = {"creature": c.id, "form": form}
+	get_tree().change_scene_to_file(RUN_SCENE)
 
 
 ## A banner's whole pool by rarity, with its rates; a beast opens its info screen on top.

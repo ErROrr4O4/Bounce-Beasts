@@ -27,6 +27,8 @@ var owned := false
 ## Where to get it, one line (the hub passes the banner or event that has it).
 var source := ""
 var on_back: Callable
+## TRY IN BATTLE (form) -> void; unset: no button.
+var on_try: Callable
 var _pic: TextureRect
 var _form_name: Label
 var _tabs: Array[Button] = []
@@ -61,6 +63,14 @@ func _ready() -> void:
 	back.name = "Back"
 	back.position = Vector2(12, h - 52)
 	back.size = Vector2(w - 24, 40)
+	if on_try.is_valid():
+		back.size.x = (w - 24) / 2.0 - 4
+		var tr := UiKit.button("TRY IN BATTLE", 40, UiKit.GREEN, 16)
+		tr.name = "Try"
+		tr.position = Vector2(w / 2.0 + 4, h - 52)
+		tr.size = Vector2((w - 24) / 2.0 - 4, 40)
+		tr.pressed.connect(func() -> void: on_try.call(form))
+		add_child(tr)
 	back.pressed.connect(func() -> void: on_back.call())
 	add_child(back)
 	var scroll := ScrollContainer.new()

@@ -114,3 +114,15 @@ extends Resource
 ## Monster-hit pitch rises this much per combo bounce, up to combo_pitch_max.
 @export var combo_pitch_step: float = 0.04
 @export var combo_pitch_max: float = 0.6
+
+@export_group("Sleigh Ride")
+## The sleigh the team pulls on Twinkledeer's Sleigh Ride (drawn facing right) and its scale.
+@export var sleigh_art: Texture2D
+@export var sleigh_scale: float = 1.0
+## Snow puffs thrown up behind the sleigh per second, and how long each lasts.
+@export var sleigh_snow_rate: float = 40.0
+@export var sleigh_snow_life: float = 0.9
+## Share of snow puffs that are gold twinkles instead.
+@export_range(0.0, 1.0) var sleigh_twinkle_share: float = 0.2
+## How far the sleigh tilts toward its heading at most (radians).
+@export var sleigh_max_tilt: float = 0.5
