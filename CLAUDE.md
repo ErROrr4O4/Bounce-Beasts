@@ -105,7 +105,7 @@ PDF "Gacha Market Research and Game Concept".
   starts. Analytics and Android release skills are installed (2026-12-04).
 - Open items: Google Play name check for "Bounce Beasts"; music licence (UI font: Lilita One, OFL);
   PixelLab generation budget before Phase 3; Google Play developer account before Phase 5.
-- **Roster target before launch (owner, 2026-12-05; later, not now):** 10 Common, 10 Rare, 10 Epic, 7 Legendary (one per element) + limited event beasts; 24 still to make. Plan and costs in `docs/design/progression.md` §2 "Roster target". Draft a roster doc for the owner before any art.
+- **Roster target before launch (owner, 2026-12-05; later, not now):** 7 Common (one base beast per element; current Commons get reworked or moved up a rarity), 10 Rare, 10 Epic, 7 Legendary (one per element) + limited event beasts. Every banner release also adds new Rares and Epics, never a Legendary/Limited alone. Plan in `docs/design/progression.md` §2 "Roster target"; draft a roster doc for the owner before any art.
 - Progression pacing (one creature maxed ≈ 3 months, Sunseeds are the lever) is in `docs/design/progression.md`; re-run `simulate_pacing.py` when costs change.
 - The economy draft's first simulation shows unlucky free players miss a 2-week banner
   (p90 ≈ 16 days); resolve in Phase 3 (see `.claude/skills/gacha-economy/references/`).
