@@ -2074,6 +2074,13 @@ func test_practice_battle() -> bool:
 		for i in 30:
 			await physics_frame
 		check(cart.at != Vector2.INF and not cart._snow.is_empty(), "it rides their path and leaves snow")
+		var body: Node2D = run.find_child("SleighBody", false, false)
+		check(body != null and body.get_index() > run._balls.get_index(), "the sleigh draws above the beasts' trails")
+		for i in 900:
+			if not is_instance_valid(cart):
+				break
+			await physics_frame
+		check(not is_instance_valid(cart) and not is_instance_valid(body), "when the ride ends, the sleigh goes too")
 	run.quit_to_menu.call_deferred()  # leaves for the hub
 	await process_frame
 	check(gd.reopen_info.get("creature") == &"twinkledeer" and gd.practice.is_empty(), "leaving reopens its info screen")
@@ -2108,6 +2115,7 @@ func test_form_trails() -> bool:
 	var b: CreatureBall = run._balls.get_child(0)
 	var fox: CreatureData = gd.creatures[&"ember_fox"]
 	check(b.trail_style() == fox.trail_for(3), "a Form 3 beast flies with its Form 3 trail")
+	check(is_equal_approx(b.art_scale, fox.form_radius_scale(3)) and fox.form_radius_scale(3) > fox.form_radius_scale(2) and fox.form_radius_scale(2) > 1.0, "each form flies a little bigger")
 	var before := b.bits.size()
 	b._burst()
 	check(b.bits.size() - before == fox.trail_for(3).bounce_burst, "a bounce throws out a burst")

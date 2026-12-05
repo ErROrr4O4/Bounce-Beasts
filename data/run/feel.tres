@@ -7,7 +7,9 @@
 [resource]
 script = ExtResource("1_fc")
 sleigh_art = ExtResource("sleigh_art")
-sleigh_scale = 1.5
+sleigh_scale = 2.0
+flight_art_scale = 1.1
+ready_art_scale = 0.9
 sleigh_snow_rate = 70.0
 sleigh_snow_life = 1.1
 sleigh_twinkle_share = 0.3

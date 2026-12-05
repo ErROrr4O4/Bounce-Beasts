@@ -593,6 +593,8 @@ func _start_sleigh(leader: CreatureBall, c: CreatureData) -> void:
 	cart.setup(team, members, gap * team.out, cfg.feel)
 	add_child(cart)
 	move_child(cart, _balls.get_index())
+	add_child(cart.body)
+	move_child(cart.body, _balls.get_index() + 1)   # the sleigh above the trails
 	leader.sleigh = team
 	leader.pierce_all = true
 	sleigh_wave = state.wave_index
@@ -622,7 +624,7 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 	b.setup(c, cfg.creature_radius * scale_factor * c.form_radius_scale(form), launch_speed(), cfg, launcher)
 	b.art = c.art(form)
 	b.trail = c.trail_for(form)
-	b.art_scale = scale_factor
+	b.art_scale = scale_factor * c.form_radius_scale(form)   # a little bigger each form
 	b.damage_scale = scale_factor
 	b.is_split_child = child
 	if c.on_hit_ability == &"phase_pounce" and not child:
@@ -1667,7 +1669,7 @@ func _draw_play() -> void:
 				sq = f.aim_squash * Vector2(1.0 + tr, 1.0 - tr)
 			var bob := 0.0 if aiming else roundf(sin(anim_t * f.ready_bob_speed) * f.ready_bob)
 			var feet := launcher + Vector2(0, tex.get_size().y / 2.0)
-			draw_set_transform(feet, 0.0, sq)
+			draw_set_transform(feet, 0.0, sq * f.ready_art_scale * c.form_radius_scale(state.forms[selected]))
 			draw_texture(tex, Vector2(-tex.get_size().x / 2.0, -tex.get_size().y + bob).round())
 			draw_set_transform(Vector2.ZERO)
 		else:

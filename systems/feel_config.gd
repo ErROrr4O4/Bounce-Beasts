@@ -42,6 +42,9 @@ extends Resource
 ## Beasts are drawn this much bigger while they fly (their hit circle stays the same, so this is
 ## looks only and never changes balance).
 @export var flight_art_scale: float = 1.5
+## The beast waiting at the launcher, drawn at this size (1 = the art's own pixels). Both sizes
+## also grow with the form (CreatureForm.radius_scale), so an evolved beast looks bigger.
+@export var ready_art_scale: float = 1.0
 ## Airflow trail in the beast's rarity colour (owner 2026-12-04): wind streaks start at its front,
 ## wrap round its whole body and stream out behind it, spreading into a wake wider than the body.
 ## The path is sampled every trail_step px, trail_points samples long.

@@ -16,11 +16,16 @@ var _gone := 0.0   # > 0: fading out after the ride
 var _snow: Array[Dictionary] = []   # {p, v, life, max, gold}
 var _emit := 0.0
 var _rng := RandomNumberGenerator.new()
+## The sleigh itself, drawn above the beasts' trails so it stays visible; the run adds it
+## after the balls. Harness and snow stay on this node, under the beasts.
+var body := Node2D.new()
 
 
 func setup(t: Dictionary, team_members: Array[CreatureBall], frames_behind: int, f: FeelConfig) -> void:
 	team = t
 	members = team_members
+	body.name = "SleighBody"
+	body.draw.connect(_draw_body)
 	delay = frames_behind
 	feel = f
 
@@ -34,7 +39,7 @@ func _physics_process(delta: float) -> void:
 		if at != Vector2.INF and p != at:
 			heading = heading.lerp((p - at).normalized(), 0.5).normalized()
 		at = p
-	elif _gone <= 0.0 and at != Vector2.INF and (team.done or team.out <= 0) and i >= pts.size():
+	elif _gone <= 0.0 and at != Vector2.INF and ((team.done or team.out <= 0) and i >= pts.size() or _team_gone()):
 		_gone = 0.001
 		_burst(18)
 	_emit += feel.sleigh_snow_rate * delta if _gone <= 0.0 and at != Vector2.INF else 0.0
@@ -51,11 +56,19 @@ func _physics_process(delta: float) -> void:
 		if _snow.is_empty() and _gone > 0.3:
 			queue_free()
 	queue_redraw()
+	body.queue_redraw()
+
+
+## Every member freed without coming home (the run cleared its balls): end the ride here.
+func _team_gone() -> bool:
+	return members.all(func(b: Variant) -> bool: return not is_instance_valid(b) or (b as Node).is_queued_for_deletion())
 
 
 ## A snow puff (or a gold twinkle) thrown up behind the runners.
 func _puff() -> void:
-	var back := at - heading * 14.0 + Vector2(_rng.randf_range(-5, 5), _rng.randf_range(-3, 3) + 8.0)
+	# From the sleigh's back edge (the art is seen from behind, front along the heading).
+	var half := (feel.sleigh_art.get_height() * feel.sleigh_scale * 0.45) if feel.sleigh_art else 14.0
+	var back := at - heading * half + Vector2(-heading.y, heading.x) * _rng.randf_range(-half * 0.6, half * 0.6)
 	var side := Vector2(-heading.y, heading.x) * _rng.randf_range(-30.0, 30.0)
 	_snow.append({"p": back, "v": -heading * _rng.randf_range(10.0, 40.0) + side, "life": feel.sleigh_snow_life,
 			"max": feel.sleigh_snow_life, "gold": _rng.randf() < feel.sleigh_twinkle_share})
@@ -92,11 +105,19 @@ func _draw() -> void:
 		draw_polyline(line, Color(1.0, 0.82, 0.3), 1.0)
 		for p in line.slice(1):
 			draw_circle(p + Vector2(0, 6), 2.0, Color(1.0, 0.85, 0.3))
+
+
+func _draw_body() -> void:
 	var tex := feel.sleigh_art
-	if tex == null:
+	if tex == null or at == Vector2.INF or _gone > 0.0:
 		return
 	# The art is seen from behind with its front up the screen; turn that front to the heading.
 	var sz := tex.get_size() * feel.sleigh_scale
-	draw_set_transform(at, heading.angle() + PI / 2.0, Vector2.ONE)
-	draw_texture_rect(tex, Rect2(-sz / 2.0, sz), false)
-	draw_set_transform(Vector2.ZERO)
+	body.draw_set_transform(at, heading.angle() + PI / 2.0, Vector2.ONE)
+	body.draw_texture_rect(tex, Rect2(-sz / 2.0, sz), false)
+	body.draw_set_transform(Vector2.ZERO)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(body):
+		body.queue_free()
