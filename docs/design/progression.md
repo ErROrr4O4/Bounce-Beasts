@@ -40,6 +40,27 @@ Rules:
   air, light, shadow) and a **role** (striker, splitter, controller, support). The squad screen
   shows both so players build chains, not just rarity piles.
 
+### Roster target before launch (owner decision 2026-12-05; not started, do later)
+
+| Rarity | Count | Now (2026-12-05) |
+|---|---|---|
+| Common | 10 | 4: Dewdrop, Glimbun, Pebblepup, Zipwing |
+| Rare | 10 | 3: Emberkit, Hootlet, Thornhog |
+| Epic | 10 | 3: Sparkbug, Budhop, Shadepip |
+| Legendary | 7, one per element (an element's champion) | 1: Cometail (air) |
+| Limited | One per event, on top of the 37 | 1: Twinkledeer |
+
+- 37 standard beasts, about 5 per element, covering all 4 roles in every element so no stage
+  needs one beast.
+- With 7 Legendaries a given one is about 0.3 % a pull. Planned answer: the player picks
+  their Legendary at the Standard Den's hard pity (or a weekly featured Legendary). Wild
+  Shards need a steady free source (missions) because duplicates spread thin.
+- Commons are simpler (one clear effect), not weaker: every beast can reach Form 3.
+- Cost: 24 new 3-form lines plus Forms 2-3 for the existing beasts is roughly 1,400 PixelLab
+  generations. Build in batches of about 6 (one element pair each), each with a roster doc
+  (element x role grid, names, one-line abilities) for the owner first, then art, then bot
+  balance like batch 2.
+
 ## 3. Progression outside runs (meta)
 Run upgrades (pick 1 of 3) reset every run. These persist:
 
