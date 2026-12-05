@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
 [ext_resource type="Resource" path="res://data/fx/trails/glow.tres" id="trail_fx"]
+[ext_resource type="Resource" path="res://data/fx/trails/glow_2.tres" id="trail_f2"]
+[ext_resource type="Resource" path="res://data/fx/trails/glow_3.tres" id="trail_f3"]
 [ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
 [ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/glimbun.png" id="spr_f1"]
@@ -54,6 +56,7 @@ loop = false
 
 [sub_resource type="Resource" id="Form_2"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f2")
 display_name = "Lumihare"
 description = "Form 2 (art and twist come with evolution in Phase 3)."
 damage_bonus = 1
@@ -62,6 +65,7 @@ ability_tier = 2
 
 [sub_resource type="Resource" id="Form_3"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f3")
 display_name = "Aurabbit"
 description = "Form 3 (art and relay link come with evolution in Phase 3)."
 damage_bonus = 2

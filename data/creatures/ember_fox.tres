@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
 [ext_resource type="Resource" path="res://data/fx/trails/fire.tres" id="trail_fx"]
+[ext_resource type="Resource" path="res://data/fx/trails/fire_2.tres" id="trail_f2"]
+[ext_resource type="Resource" path="res://data/fx/trails/fire_3.tres" id="trail_f3"]
 [ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox.png" id="2_spr"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_ready.png" id="3_rdy"]
@@ -148,6 +150,7 @@ loop = false
 
 [sub_resource type="Resource" id="Form_2"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f2")
 display_name = "Blazetail"
 description = "Its whole tail burns now; the fire lasts longer and spreads further."
 damage_bonus = 1
@@ -159,6 +162,7 @@ anims = Array[ExtResource("4_pa")]([SubResource("Pose_f2_idle"), SubResource("Po
 
 [sub_resource type="Resource" id="Form_3"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f3")
 display_name = "Solflare"
 description = "A sun-crested fox with three flaming tails. Relay: fire on a puddle makes blinding steam."
 damage_bonus = 2

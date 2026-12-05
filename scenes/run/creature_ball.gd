@@ -13,6 +13,8 @@ const LAYER_ARENA := 2
 var creature: CreatureData
 ## Art of the creature in its current form.
 var art: CreatureArt
+## Flight trail of its current form (CreatureData.trail_for); empty: the creature's own.
+var trail: TrailStyle
 var radius := 11.0
 var speed := 520.0
 ## Damage multiplier; split slimes hit softer.
@@ -194,6 +196,7 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.bounce(n)
 			motion = col.get_remainder().bounce(n)
 		bounces += 1
+		_burst()
 		if other is Enemy:
 			hit_monster.emit(self, other)
 		else:
@@ -231,6 +234,7 @@ func _follow_step(delta: float) -> void:
 		while _wall_i < walls.size() and walls[_wall_i] <= i:
 			_wall_i += 1
 			bounces += 1
+			_burst()
 			hit_wall.emit(self)
 			if _done:
 				return
@@ -272,6 +276,8 @@ func _process(delta: float) -> void:
 
 ## The creature's trail style; one without falls back to rarity-coloured airflow.
 func trail_style() -> TrailStyle:
+	if trail:
+		return trail
 	if creature and creature.trail:
 		return creature.trail
 	var t := TrailStyle.new()
@@ -298,14 +304,32 @@ func _emit_bits() -> void:
 	var r := _wake_radius()
 	while _emit_acc >= 1.0:
 		_emit_acc -= 1.0
-		var b := _Bit.new()
-		b.pos = global_position + perp * randf_range(-1.0, 1.0) * r * t.spread - fwd * r * 0.4
-		b.vel = t.drift - fwd * t.back_speed + Vector2.from_angle(randf() * TAU) * randf() * t.jitter
-		b.life = t.life * randf_range(0.7, 1.1)
-		b.size = randf_range(t.size_min, t.size_max)
-		b.color = t.colors[randi() % t.colors.size()] if not t.colors.is_empty() else Color.WHITE
-		b.rot = randf() * TAU
-		bits.append(b)
+		_add_bit(t, global_position + perp * randf_range(-1.0, 1.0) * r * t.spread - fwd * r * 0.4,
+				t.drift - fwd * t.back_speed + Vector2.from_angle(randf() * TAU) * randf() * t.jitter)
+
+
+func _add_bit(t: TrailStyle, pos: Vector2, vel: Vector2, life_scale := 1.0) -> void:
+	var b := _Bit.new()
+	b.pos = pos
+	b.vel = vel
+	b.life = t.life * randf_range(0.7, 1.1) * life_scale
+	b.size = randf_range(t.size_min, t.size_max)
+	b.color = t.colors[randi() % t.colors.size()] if not t.colors.is_empty() else Color.WHITE
+	b.rot = randf() * TAU
+	bits.append(b)
+
+
+## Form flourish: a ring of particles thrown out on a bounce.
+func _burst() -> void:
+	if feel == null or creature == null or is_bubble:
+		return
+	var t := trail_style()
+	if t.bounce_burst <= 0:
+		return
+	var r := _wake_radius()
+	for i in t.bounce_burst:
+		var dir := Vector2.from_angle(TAU * i / t.bounce_burst + randf() * 0.4)
+		_add_bit(t, global_position + dir * r * 0.6, t.drift + dir * randf_range(60.0, 110.0), 1.2)
 
 
 ## Trail and glow colour: the creature's rarity colour (Common a soft cream).
@@ -340,17 +364,20 @@ func _draw_trail() -> void:
 		if d == Vector2.ZERO:
 			d = fwd
 		side.append(Vector2(-d.y, d.x))
-	match t.ribbon:
-		"air":
-			_ribbon_air(t, path, side, r * t.ribbon_width, fwd)
-		"flame":
-			_ribbon_flame(t, path, side, r * t.ribbon_width)
-		"lightning":
-			_ribbon_lightning(t, path, side, r * t.ribbon_width, fwd)
-		"water":
-			_ribbon_water(t, path, side, r * t.ribbon_width)
-		"wind":
-			_ribbon_wind(t, path, side, r * t.ribbon_width)
+	_draw_afterimages(t, path)
+	if t.strands <= 1:
+		_ribbon(t, path, side, r * t.ribbon_width, fwd)
+	else:
+		# Form flourish: thinner copies of the ribbon braided round the path.
+		for s_i in t.strands:
+			var braid: Array[Vector2] = []
+			for i in n:
+				var k := float(i) / (n - 1)
+				var phase := k * t.strand_twist - _life * t.strand_twist * 0.8 + TAU * s_i / t.strands
+				braid.append(path[i] + side[i] * sin(phase) * r * t.strand_swing * minf(1.0, k * 3.0))
+			_ribbon(t, braid, side, r * t.ribbon_width * lerpf(1.0, 0.6, minf(1.0, (t.strands - 1) / 2.0)), fwd)
+	_draw_aura(t, r)
+	_draw_orbit(t, r)
 	# Rarity layer on top of any style. Bow wave: bright arcs of air pressed against the front.
 	var c := rarity_color()
 	var ang := fwd.angle()
@@ -368,6 +395,65 @@ func _draw_trail() -> void:
 		var tw := path[n - 1] + Vector2(sin(_life * 13.0), cos(_life * 11.0)) * r
 		draw_rect(Rect2(tw - Vector2(2, 0), Vector2(5, 1)), Color("fff7c8"))
 		draw_rect(Rect2(tw - Vector2(0, 2), Vector2(1, 5)), Color("fff7c8"))
+
+
+func _ribbon(t: TrailStyle, path: Array[Vector2], side: Array[Vector2], r: float, fwd: Vector2) -> void:
+	match t.ribbon:
+		"air":
+			_ribbon_air(t, path, side, r, fwd)
+		"flame":
+			_ribbon_flame(t, path, side, r)
+		"lightning":
+			_ribbon_lightning(t, path, side, r, fwd)
+		"water":
+			_ribbon_water(t, path, side, r)
+		"wind":
+			_ribbon_wind(t, path, side, r)
+
+
+## Form flourish: fading copies of the beast along its path, tinted the ribbon colour.
+func _draw_afterimages(t: TrailStyle, path: Array[Vector2]) -> void:
+	if t.afterimages <= 0 or art == null:
+		return
+	var tex := art.anim_frame(&"ready", _life)
+	if tex == null:
+		return
+	var n := path.size()
+	var big := pop * art_scale * feel.flight_art_scale
+	# Spaced along the path behind the body, only where it has flown that far (none at launch).
+	var gap := maxi(2, (feel.trail_points - 1) / (t.afterimages + 1))
+	for j in range(t.afterimages, 0, -1):
+		var i := j * gap
+		if i >= n:
+			continue
+		var k := float(i) / (feel.trail_points - 1)
+		draw_set_transform(path[i], _spin - j * 0.5, big * (1.0 - k * 0.3))
+		draw_texture(tex, (-tex.get_size() / 2.0).round(), Color(t.ribbon_color.lightened(0.2), t.afterimage_alpha * (1.0 - k)))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Form flourish: a pulsing glow and ring round the body, and turning rays like a crown.
+func _draw_aura(t: TrailStyle, r: float) -> void:
+	if t.aura <= 0.0:
+		return
+	var beat := 0.8 + 0.2 * sin(_life * 10.0)
+	for i in 3:
+		draw_circle(Vector2.ZERO, r * (1.2 + i * 0.28) * beat, Color(t.ribbon_color, t.aura * 0.35 / (i + 1.0)))
+	draw_arc(Vector2.ZERO, r * 1.45 * beat, 0.0, TAU, 24, Color(t.ribbon_core, t.aura), 1.0)
+	for i in t.aura_rays:
+		var a := _life * 2.5 + TAU * i / t.aura_rays
+		var d := Vector2.from_angle(a)
+		draw_line(d * r * 1.55, d * r * (2.0 + 0.25 * sin(_life * 12.0 + i)), Color(t.ribbon_core, t.aura * 0.9), 1.0)
+
+
+## Form flourish: particles circling the body.
+func _draw_orbit(t: TrailStyle, r: float) -> void:
+	for i in t.orbit_count:
+		var a := _life * t.orbit_speed * TAU + TAU * i / t.orbit_count
+		var p := (Vector2(cos(a), sin(a) * 0.8) * r * t.orbit_radius).round()
+		var col: Color = t.colors[i % t.colors.size()] if not t.colors.is_empty() else Color.WHITE
+		draw_circle(p, minf(t.size_max * 0.9, 3.0), Color(col, 0.3))
+		_draw_shape(t.shape, p, minf(t.size_max, 5.0), col, a, Vector2.from_angle(a + PI / 2.0), 0.0)
 
 
 ## A band along the path, k = 0 at the body to 1 at the tail; width(k, i) gives its half width.
@@ -492,33 +578,37 @@ func _draw_bits(t: TrailStyle) -> void:
 		if t.flicker and int(b.age * 30.0 + b.rot * 3.0) % 3 == 0:
 			a *= 0.35
 		var s := b.size * ((1.0 - k * 0.8) if t.shrink else 1.0)
-		var col := Color(b.color, a)
-		match t.shape:
-			"dot":
-				draw_circle(p, maxf(0.5, s * 0.5), col)
-			"square":
-				var q := maxf(1.0, roundf(s))
-				draw_rect(Rect2(p - Vector2(q, q) * 0.5, Vector2(q, q)), col)
-			"spark":
-				var dir := b.vel.normalized() if b.vel.length() > 1.0 else Vector2.from_angle(b.rot)
-				var mid := p - dir * s * 0.5 + Vector2(-dir.y, dir.x) * s * 0.3
-				draw_polyline(PackedVector2Array([p, mid, p - dir * s]), col, 1.0)
-			"star":
-				var q := maxi(1, roundi(s))
-				draw_rect(Rect2(p - Vector2(q, 0), Vector2(q * 2 + 1, 1)), col)
-				draw_rect(Rect2(p - Vector2(0, q), Vector2(1, q * 2 + 1)), col)
-			"leaf":
-				draw_set_transform(p, b.rot + b.age * 5.0)
-				draw_colored_polygon(PackedVector2Array([Vector2(-s, 0), Vector2(0, -s * 0.45), Vector2(s, 0), Vector2(0, s * 0.45)]), col)
-				draw_set_transform(Vector2.ZERO)
-			"bubble":
-				draw_arc(p, maxf(1.0, s * 0.5 * (1.0 + k * 0.3)), 0.0, TAU, 10, col, 1.0)
-				draw_rect(Rect2(p + Vector2(-s * 0.2, -s * 0.25).round(), Vector2.ONE), Color(1, 1, 1, a))
-			"smoke":
-				draw_circle(p, s * (0.5 + k), Color(b.color, a * 0.8))
-			"bulb":
-				draw_circle(p, s * 1.2, Color(b.color, a * 0.25))
-				draw_circle(p, maxf(1.0, s * 0.5), col)
+		_draw_shape(t.shape, p, s, Color(b.color, a), b.rot + b.age * 5.0, b.vel, k)
+
+
+## One particle of a trail shape at p (local), size s; k is its age share (for growing shapes).
+func _draw_shape(shape: String, p: Vector2, s: float, col: Color, rot: float, vel: Vector2, k: float) -> void:
+	match shape:
+		"dot":
+			draw_circle(p, maxf(0.5, s * 0.5), col)
+		"square":
+			var q := maxf(1.0, roundf(s))
+			draw_rect(Rect2(p - Vector2(q, q) * 0.5, Vector2(q, q)), col)
+		"spark":
+			var dir := vel.normalized() if vel.length() > 1.0 else Vector2.from_angle(rot)
+			var mid := p - dir * s * 0.5 + Vector2(-dir.y, dir.x) * s * 0.3
+			draw_polyline(PackedVector2Array([p, mid, p - dir * s]), col, 1.0)
+		"star":
+			var q := maxi(1, roundi(s))
+			draw_rect(Rect2(p - Vector2(q, 0), Vector2(q * 2 + 1, 1)), col)
+			draw_rect(Rect2(p - Vector2(0, q), Vector2(1, q * 2 + 1)), col)
+		"leaf":
+			draw_set_transform(p, rot)
+			draw_colored_polygon(PackedVector2Array([Vector2(-s, 0), Vector2(0, -s * 0.45), Vector2(s, 0), Vector2(0, s * 0.45)]), col)
+			draw_set_transform(Vector2.ZERO)
+		"bubble":
+			draw_arc(p, maxf(1.0, s * 0.5 * (1.0 + k * 0.3)), 0.0, TAU, 10, col, 1.0)
+			draw_rect(Rect2(p + Vector2(-s * 0.2, -s * 0.25).round(), Vector2.ONE), Color(1, 1, 1, col.a))
+		"smoke":
+			draw_circle(p, s * (0.5 + k), Color(col, col.a * 0.8))
+		"bulb":
+			draw_circle(p, s * 1.2, Color(col, col.a * 0.25))
+			draw_circle(p, maxf(1.0, s * 0.5), col)
 
 
 func _draw() -> void:

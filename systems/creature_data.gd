@@ -50,6 +50,15 @@ func art(form: int) -> CreatureArt:
 	return f if f and f.sprite else self
 
 
+## The flight trail of a form (1-3): the nearest form at or below it that has one.
+func trail_for(form: int) -> TrailStyle:
+	for f in range(mini(form, evolutions.size() + 1), 1, -1):
+		var fd := form_data(f)
+		if fd and fd.trail:
+			return fd.trail
+	return trail
+
+
 ## True when a form (1-3) has its own art (form 1 always does).
 func has_form_art(form: int) -> bool:
 	if form <= 1:

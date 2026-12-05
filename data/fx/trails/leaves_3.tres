@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="TrailStyle" format=3]
+
+[ext_resource type="Script" path="res://systems/trail_style.gd" id="1_ts"]
+
+[resource]
+script = ExtResource("1_ts")
+ribbon = "wind"
+ribbon_color = Color(0.561, 0.812, 0.353, 1)
+ribbon_core = Color(0.847, 0.961, 0.627, 1)
+ribbon_alpha = 0.72
+ribbon_width = 1.03
+rate = 23.40
+life = 0.84
+size_min = 4.80
+size_max = 8.10
+spread = 0.9
+back_speed = 25.0
+jitter = 30.0
+shape = "leaf"
+colors = PackedColorArray(0.659, 0.878, 0.353, 1, 0.910, 0.941, 0.478, 1, 0.420, 0.722, 0.235, 1, 1.000, 0.878, 0.400, 1)
+drift = Vector2(0.0, 15.0)
+shrink = false
+flicker = false
+strands = 3
+orbit_count = 4
+orbit_radius = 1.7
+bounce_burst = 12
+afterimages = 3
+aura = 0.45
+aura_rays = 6
+strand_twist = 8.0
+afterimage_alpha = 0.28

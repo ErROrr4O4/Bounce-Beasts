@@ -621,6 +621,7 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 	var form := state.form_of(c)
 	b.setup(c, cfg.creature_radius * scale_factor * c.form_radius_scale(form), launch_speed(), cfg, launcher)
 	b.art = c.art(form)
+	b.trail = c.trail_for(form)
 	b.art_scale = scale_factor
 	b.damage_scale = scale_factor
 	b.is_split_child = child

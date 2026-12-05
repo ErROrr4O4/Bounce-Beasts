@@ -46,6 +46,7 @@ const TESTS := [
 	"test_twinkledeer_sleigh_ride",
 	"test_ticket_kinds",
 	"test_practice_battle",
+	"test_form_trails",
 	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
@@ -2081,6 +2082,38 @@ func test_practice_battle() -> bool:
 	var hub := current_scene_or_null()
 	check(hub != null and hub.has_method("open_beast_info") and not hub.stack.is_empty() and hub.stack[-1] is BeastInfo, "the hub opens with the info screen on top")
 	gd.reopen_info = {}
+	return true
+
+
+## Trails grow with the forms (owner 2026-12-05): Form 1 the plain trail, Form 2 a braided one
+## with orbiting sparks and bursts on bounce, Form 3 the complete one with afterimages and an aura.
+func test_form_trails() -> bool:
+	var gd: Node = root.get_node("GameData")
+	for c: CreatureData in gd.creatures.values():
+		var t1 := c.trail_for(1)
+		var t2 := c.trail_for(2)
+		var t3 := c.trail_for(3)
+		check(t1 == c.trail and t1.strands == 1 and t1.orbit_count == 0 and t1.afterimages == 0 and t1.aura == 0.0, "%s: Form 1 has the plain trail" % c.id)
+		check(t2 != t1 and t2.strands >= 2 and t2.orbit_count > 0 and t2.bounce_burst > 0 and t2.rate > t1.rate, "%s: Form 2's trail is richer" % c.id)
+		check(t3 != t2 and t3.strands > t2.strands and t3.afterimages > 0 and t3.aura > 0.0 and t3.aura_rays > 0 and t3.bounce_burst > t2.bounce_burst, "%s: Form 3's trail is the complete one" % c.id)
+		check(t3.ribbon == t1.ribbon or t1.ribbon == "none", "%s: its forms keep the same element" % c.id)
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 3
+	run.practice = {"creature": &"ember_fox", "form": 3}
+	root.add_child(run)
+	await process_frame
+	run.selected = 0
+	run.aim_dir = Vector2(0.3, -1).normalized()
+	run.launch()
+	var b: CreatureBall = run._balls.get_child(0)
+	var fox: CreatureData = gd.creatures[&"ember_fox"]
+	check(b.trail_style() == fox.trail_for(3), "a Form 3 beast flies with its Form 3 trail")
+	var before := b.bits.size()
+	b._burst()
+	check(b.bits.size() - before == fox.trail_for(3).bounce_burst, "a bounce throws out a burst")
+	for i in 30:
+		await physics_frame
+	run.free()
 	return true
 
 

@@ -3,6 +3,9 @@
 ## one with CreatureData.trail. Drawn by CreatureBall: a ribbon along the path behind the body plus
 ## particles shed as it flies. The rarity layer (glow, bow wave on the front) is drawn on top of
 ## any style, so rarity still reads.
+## Forms (owner 2026-12-05): Form 1 uses CreatureData.trail; CreatureForm.trail gives Form 2 a
+## richer one and Form 3 the complete one (data/fx/trails/<name>_2.tres, _3.tres). The layers in
+## "Form flourishes" are off by default, so a Form 1 trail never shows them.
 class_name TrailStyle
 extends Resource
 
@@ -38,3 +41,24 @@ extends Resource
 ## Shrink to nothing over their life (else fade only), and flicker.
 @export var shrink: bool = true
 @export var flicker: bool = false
+
+@export_group("Form flourishes")
+## Copies of the ribbon twisting round the path like a braid (1 = the plain ribbon).
+@export_range(1, 4) var strands: int = 1
+## How far a strand swings out (share of the body's width) and how fast the braid turns.
+@export var strand_swing: float = 0.55
+@export var strand_twist: float = 9.0
+## Particles circling the body, in the particle shape and colours, at this distance (share of the
+## body's width) and speed (turns per second).
+@export var orbit_count: int = 0
+@export var orbit_radius: float = 1.5
+@export var orbit_speed: float = 1.2
+## Particles thrown out at once when it bounces off a wall or a monster.
+@export var bounce_burst: int = 0
+## Fading copies of the beast along its path, tinted the ribbon colour.
+@export var afterimages: int = 0
+@export var afterimage_alpha: float = 0.35
+## A pulsing glow and ring round the body in the ribbon colours (0 = none).
+@export var aura: float = 0.0
+## Rays turning round the body like a crown (Form 3's finishing touch; 0 = none).
+@export var aura_rays: int = 0

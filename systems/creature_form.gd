@@ -13,5 +13,7 @@ extends CreatureArt
 ## True once this form's twist or relay link works in a run (the info screen says "In battle";
 ## otherwise "Coming with evolution"). Never set it for something the run doesn't do.
 @export var twist_in_battle: bool = false
+## This form's flight trail; empty: the form before's (data/fx/trails/, docs in TrailStyle).
+@export var trail: TrailStyle
 ## Id of what this form adds in a run (empty: only numbers). The run looks it up by id.
 @export var twist: StringName = &""

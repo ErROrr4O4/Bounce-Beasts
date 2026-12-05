@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TrailStyle" format=3]
+
+[ext_resource type="Script" path="res://systems/trail_style.gd" id="1_ts"]
+
+[resource]
+script = ExtResource("1_ts")
+ribbon = "wind"
+ribbon_color = Color(0.690, 0.541, 0.353, 1)
+ribbon_core = Color(1, 0.9, 0.62, 1)
+ribbon_alpha = 0.7
+ribbon_width = 1.15
+rate = 28.80
+life = 0.66
+size_min = 4.80
+size_max = 10.80
+spread = 0.9
+back_speed = 20.0
+jitter = 15.0
+shape = "smoke"
+colors = PackedColorArray(0.788, 0.655, 0.478, 1.000, 0.659, 0.525, 0.353, 1.000, 0.851, 0.753, 0.604, 1.000)
+drift = Vector2(0.0, 10.0)
+shrink = false
+flicker = false
+strands = 3
+orbit_count = 4
+orbit_radius = 1.7
+bounce_burst = 12
+afterimages = 3
+aura = 0.45
+aura_rays = 6
+afterimage_alpha = 0.28

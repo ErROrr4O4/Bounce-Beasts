@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="TrailStyle" format=3]
+
+[ext_resource type="Script" path="res://systems/trail_style.gd" id="1_ts"]
+
+[resource]
+script = ExtResource("1_ts")
+ribbon = "water"
+ribbon_color = Color(0.373, 0.784, 0.941, 1)
+ribbon_core = Color(0.902, 0.984, 1.000, 1)
+ribbon_alpha = 0.61
+ribbon_width = 0.8
+rate = 12.60
+life = 0.5
+size_min = 1.5
+size_max = 3.60
+spread = 0.8
+back_speed = 30.0
+jitter = 25.0
+shape = "dot"
+colors = PackedColorArray(0.561, 0.878, 1.000, 1.000, 0.373, 0.784, 0.941, 1.000, 0.902, 0.984, 1.000, 1.000)
+drift = Vector2(0.0, 25.0)
+shrink = true
+flicker = false
+strands = 2
+orbit_count = 3
+orbit_radius = 1.5
+bounce_burst = 6
+strand_twist = 6.0

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
 [ext_resource type="Resource" path="res://data/fx/trails/water.tres" id="trail_fx"]
+[ext_resource type="Resource" path="res://data/fx/trails/water_2.tres" id="trail_f2"]
+[ext_resource type="Resource" path="res://data/fx/trails/water_3.tres" id="trail_f3"]
 [ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
 [ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/jelly_slime.png" id="spr_f1"]
@@ -54,6 +56,7 @@ loop = false
 
 [sub_resource type="Resource" id="Form_2"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f2")
 display_name = "Bubblump"
 description = "Splits into more droplets on a hit."
 damage_bonus = 1
@@ -62,6 +65,7 @@ ability_tier = 2
 
 [sub_resource type="Resource" id="Form_3"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f3")
 display_name = "Tidalith"
 description = "A tide-heavy jelly. Relay: leaves sticky puddles that slow monsters."
 damage_bonus = 2

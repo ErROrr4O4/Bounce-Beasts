@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="TrailStyle" format=3]
+
+[ext_resource type="Script" path="res://systems/trail_style.gd" id="1_ts"]
+
+[resource]
+script = ExtResource("1_ts")
+ribbon = "lightning"
+ribbon_color = Color(1.000, 0.882, 0.290, 1)
+ribbon_core = Color(1.000, 1.000, 1.000, 1)
+ribbon_alpha = 0.95
+ribbon_width = 0.92
+rate = 18.00
+life = 0.30
+size_min = 3.60
+size_max = 8.10
+spread = 0.9
+back_speed = 10.0
+jitter = 90.0
+shape = "spark"
+colors = PackedColorArray(1, 0.97, 0.63, 1, 1, 0.88, 0.29, 1, 0.62, 0.91, 1, 1, 1, 1, 1, 1)
+drift = Vector2(0.0, 0.0)
+shrink = false
+flicker = true
+strands = 3
+orbit_count = 4
+orbit_radius = 1.7
+bounce_burst = 12
+afterimages = 3
+aura = 0.45
+aura_rays = 6
+strand_twist = 14.0
+afterimage_alpha = 0.28

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
 [ext_resource type="Resource" path="res://data/fx/trails/fairy_lights.tres" id="trail_fx"]
+[ext_resource type="Resource" path="res://data/fx/trails/fairy_lights_2.tres" id="trail_f2"]
+[ext_resource type="Resource" path="res://data/fx/trails/fairy_lights_3.tres" id="trail_f3"]
 [ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
 [ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
 [ext_resource type="Texture2D" path="res://assets/sprites/creatures/twinkledeer.png" id="spr_f1"]
@@ -148,6 +150,7 @@ loop = false
 
 [sub_resource type="Resource" id="Form_2"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f2")
 display_name = "Tinselbuck"
 description = "Its antlers carry a whole string of lights now. Relay link: after its string flashes, the next beast you launch carries a new string for it (up to 4 monsters) and flashes it when it comes home."
 damage_bonus = 1
@@ -161,6 +164,7 @@ anims = Array[ExtResource("4_pa")]([SubResource("Pose_f2_idle"), SubResource("Po
 
 [sub_resource type="Resource" id="Form_3"]
 script = ExtResource("6_cf")
+trail = ExtResource("trail_f3")
 display_name = "Yulestag"
 description = "A grown stag crowned in fairy lights. Keeps the relay link, and adds Sleigh Ride: once per wave, every ready beast hitches up behind it and the whole team charges in a line along its path, piercing through every monster (only walls turn them). Each hits with its own ability, and everything they hit joins one big light string that flashes when the last of them is home."
 damage_bonus = 2
