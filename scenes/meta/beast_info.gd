@@ -128,7 +128,7 @@ func _ready() -> void:
 	# Every form and what it adds.
 	var fm := _card(col, rc)
 	fm.name = "Forms"
-	fm.add_child(_head("FORMS" + ((" (playtest set %s)" % ("B" if CreatureForm.use_alt else "A")) if creature.has_alt_twists() else "")))
+	fm.add_child(_head("FORMS" + ((" (playtest set %s)" % char(65 + CreatureForm.twist_set)) if creature.twist_sets() > 1 else "")))
 	var rules: EvolutionRules = load("res://data/economy/evolution.tres")
 	for f in range(1, 4):
 		fm.add_child(_form_row(f, rules, w))

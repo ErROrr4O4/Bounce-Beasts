@@ -45,8 +45,16 @@ its antlers, red scarf); draw its Form 3 sprite to match that picture.
   again for `chain_share` (50%), up to `chain_max` (2) more times. Form 3 **Festive Spirit**:
   every other beast that comes home while the string is lit adds its element to the flash
   (fire burns, lightning +`festive_zap`, water/shadow weaken, earth/air knock back, light
-  dazzles; control through the control limit, never a boss). When the owner picks, delete the
-  losing set's twist, its showcase beat and the switch.
+  dazzles; control through the control limit, never a boss).
+- **Playtest set C** (owner, 2026-12-05): Form 2 **Relay** (as set A's Form 3), Form 3 **Sleigh
+  Ride**: once per wave, launching Yulestag also launches every other ready beast. They don't
+  bounce on their own: each retraces Yulestag's exact path `sleigh_gap` (0.14 s) behind the one
+  ahead, hits every monster it passes (once per `sleigh_hit_cooldown`) and every wall Yulestag
+  bounced off, with its own ability, and strings it on Yulestag's one shared string, which
+  flashes when the last of them is home. The cost: the whole team is out at once.
+- Sets live in `CreatureForm.twist` (A) and `alt_twists`/`alt_descriptions` (B, C, ...);
+  Settings cycles them (`GameData.twist_set`, saved). When the owner picks, delete the other
+  sets' twists, their showcase beats and the switch.
 - Upgrade card: **Brighter Bulbs**, the flash deals more damage.
 
 | Number | Value | Why |

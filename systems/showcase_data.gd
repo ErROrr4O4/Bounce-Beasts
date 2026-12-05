@@ -13,6 +13,11 @@ extends Resource
 ## The squad mate in relay beats and where it stands (0-1 of the area).
 @export var relay_ally: CreatureData
 @export var ally_home: Vector2 = Vector2(0.16, 0.93)
+## The second squad mate (the sleigh's last member) and where it stands.
+@export var second_ally: CreatureData
+@export var second_home: Vector2 = Vector2(0.58, 0.92)
+## Sleigh Ride beats: how far each team member trails the one ahead (0-1 of the flight).
+@export var sleigh_lag: float = 0.12
 @export var beats: Array[ShowcaseBeat] = []
 ## Pixel scale of the beast and monsters (whole numbers keep pixels crisp).
 @export var creature_scale: int = 2

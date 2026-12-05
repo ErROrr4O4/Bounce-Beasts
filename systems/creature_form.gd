@@ -15,17 +15,19 @@ extends CreatureArt
 @export var twist_in_battle: bool = false
 ## Id of what this form adds in a run (empty: only numbers). The run looks it up by id.
 @export var twist: StringName = &""
-## Playtest comparison (owner, 2026-12-04): a second idea for the same form. Settings switches
-## every form to its alt_twist and alt_description (where one exists) with use_alt.
-@export var alt_twist: StringName = &""
-@export_multiline var alt_description: String = ""
-## Set by GameData from the saved setting; true shows and plays set B.
-static var use_alt := false
+## Playtest comparison (owner, 2026-12-04/05): other ideas for the same form. twist and
+## description are set A; alt_twists[i] and alt_descriptions[i] are set B, C, ... Settings
+## picks the set (twist_set); a form with no entry for that set keeps set A.
+@export var alt_twists: Array[StringName] = []
+@export var alt_descriptions: PackedStringArray = PackedStringArray()
+## Set by GameData from the saved setting: 0 = set A, 1 = set B, ...
+static var twist_set := 0
 
 
 func active_twist() -> StringName:
-	return alt_twist if use_alt and alt_twist != &"" else twist
+	return alt_twists[twist_set - 1] if twist_set > 0 and twist_set <= alt_twists.size() else twist
 
 
 func active_description() -> String:
-	return alt_description if use_alt and alt_twist != &"" else description
+	var i := twist_set - 1
+	return alt_descriptions[i] if i >= 0 and i < alt_twists.size() and i < alt_descriptions.size() else description

@@ -102,6 +102,8 @@ var sfx: Sfx
 var glow_bonus := 0.0
 ## Twinkledeer Form 3's relay link: the next other creature launched carries a string for it.
 var relay_string: CreatureData = null
+## Sleigh Ride: the wave it was last used in (once per wave).
+var sleigh_wave := -1
 var _quills: Node2D
 var _vortices: Node2D
 
@@ -405,10 +407,51 @@ func launch() -> void:
 	if glow_bonus > 0.0:
 		b.boost = 1.0 + glow_bonus
 		glow_bonus = 0.0
+	if &"sleigh_ride" in c.twists(state.form_of(c)) and sleigh_wave != state.wave_index:
+		_start_sleigh(b, c)
 	sfx.play(&"launch")
 	_advance_slot()
 	_refresh_slots()
 	queue_redraw()
+
+
+## Sleigh Ride: every other ready beast launches too, as followers on the leader's exact path
+## (sleigh_gap seconds apart), sharing its light string. No one ready: nothing is used up.
+func _start_sleigh(leader: CreatureBall, c: CreatureData) -> void:
+	var team := {"pts": [], "walls": [], "done": false, "out": 1, "cool": state.ability(c, "sleigh_hit_cooldown")}
+	var gap := maxi(1, roundi(state.ability(c, "sleigh_gap") * Engine.physics_ticks_per_second))
+	for i in state.squad.size():
+		if i == selected or slot_state[i] != Slot.READY:
+			continue
+		var f := _spawn_ball(state.squad[i], launcher, aim_dir, 1.0, false)
+		f.set_meta("slot", i)
+		slot_state[i] = Slot.OUT
+		f.follow(team, gap * team.out)
+		f.strung = leader.strung
+		f.string_from = c
+		f.string_cap = int(state.ability(c, "max_links"))
+		team.out += 1
+	if team.out == 1:
+		return
+	leader.sleigh = team
+	sleigh_wave = state.wave_index
+	state.stats.sleighs += 1
+	sfx.play(&"chime", 0.3)
+
+
+## Sleigh followers don't collide: they hit every monster they pass over (once per
+## sleigh_hit_cooldown each), with their own abilities, and string it for the leader.
+func _sleigh_hits() -> void:
+	for n in _balls.get_children():
+		var f := n as CreatureBall
+		if f == null or f.follow_delay < 0 or f._follow_f < f.follow_delay or f.is_queued_for_deletion():
+			continue
+		for m in monsters():
+			if f.sleigh_cool.get(m, 0.0) > 0.0 or m.position.distance_to(f.position) > f.radius + m.radius:
+				continue
+			f.sleigh_cool[m] = f.sleigh.cool
+			f.bounces += 1
+			_on_hit_monster(f, m)
 
 
 func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: float, child: bool) -> CreatureBall:
@@ -435,7 +478,8 @@ func _on_ball_returned(b: CreatureBall) -> void:
 		_bubble_pop(b)
 	if not b.is_split_child:
 		_festive_join(b)
-	if not b.strung.is_empty():
+	# A sleigh's shared string flashes once, when the last of the team is home.
+	if not b.strung.is_empty() and (b.sleigh.is_empty() or b.sleigh.out == 0):
 		_string_flash(b)
 	if b.is_split_child or not b.has_meta("slot"):
 		return
@@ -572,12 +616,15 @@ func _fire_quills(pos: Vector2, c: CreatureData, scale_factor: float) -> void:
 
 
 ## Twinkledeer comes home: the light string flashes and zaps every monster still on it.
-## What its evolved forms add depends on the playtest set (CreatureForm.alt_twist):
+## What its evolved forms add depends on the playtest set (CreatureForm.alt_twists):
 ## set A: dazzle (Form 2: the flash stuns, through the control limit, never a boss) and relay
 ## (Form 3: the next beast launched carries a new string for it);
 ## set B: chain_reaction (Form 2: if the flash finishes a monster, the rest flash again for
 ## chain_share, up to chain_max times) and festive_spirit (Form 3: every other beast that comes
-## home while the string is lit adds its element to the flash).
+## home while the string is lit adds its element to the flash);
+## set C: relay on Form 2, and sleigh_ride (Form 3, once per wave: the ready squad flies behind
+## it on its exact path; everything any of them hits joins one string, which flashes when the
+## last of them is home; see launch() and _sleigh_hits()).
 func _string_flash(ball: CreatureBall) -> void:
 	var c := ball.string_from if ball.string_from else ball.creature
 	var dmg := maxi(1, roundi(state.compute_damage(c, 0, ball.damage_scale) * state.ability(c, "share")))
@@ -762,6 +809,7 @@ func _physics_process(delta: float) -> void:
 	elif w.boss and not boss_spawned:
 		boss_spawned = true
 		_spawn_monster(true)
+	_sleigh_hits()
 	for i in slot_state.size():
 		if slot_state[i] == Slot.COOLDOWN:
 			slot_cd[i] -= delta

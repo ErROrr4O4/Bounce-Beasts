@@ -83,13 +83,38 @@ var reduce_flashing := false:
 		save_now()
 
 
-## Playtest: which idea each evolved form plays (false = set A, true = set B; see
-## CreatureForm.alt_twist). Saved; switches battle, the showcase and the info screen together.
-var alt_twists := false:
+## Playtest: which idea each evolved form plays (0 = set A, 1 = B, 2 = C; see
+## CreatureForm.alt_twists). Saved; switches battle, the showcase and the info screen together.
+var twist_set := 0:
 	set(v):
-		alt_twists = v
-		CreatureForm.use_alt = v
+		twist_set = v
+		CreatureForm.twist_set = v
 		save_now()
+
+
+## Number of playtest sets any creature has (the Settings button cycles through them).
+func twist_set_count() -> int:
+	var n := 1
+	for c: CreatureData in creatures.values():
+		n = maxi(n, c.twist_sets())
+	return n
+
+
+## One line per set for Settings, built from the data: "C = Relay + Light Parade (Twinkledeer)".
+func twist_set_lines() -> PackedStringArray:
+	var out := PackedStringArray()
+	for s in twist_set_count():
+		var parts := PackedStringArray()
+		for c: CreatureData in creatures.values():
+			if c.twist_sets() < 2:
+				continue
+			var names := PackedStringArray()
+			for f in c.evolutions:
+				var id := f.twist if s == 0 or s > f.alt_twists.size() else f.alt_twists[s - 1]
+				names.append(String(id).capitalize())
+			parts.append("%s (%s)" % [" + ".join(names), c.display_name])
+		out.append("%s = %s" % [char(65 + s), ", ".join(parts)])
+	return out
 
 
 ## The save (docs/design/save.md): one JSON file in user://, written after every change.
@@ -159,7 +184,7 @@ func capture() -> Dictionary:
 		"energy": energy,
 		"stages": {"cleared": done},
 		"home": {"favorite": String(favorite), "favorite_form": favorite_form, "hub_tab": String(hub_tab)},
-		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing, "alt_twists": alt_twists},
+		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing, "twist_set": twist_set},
 		"stats": stats,
 	}
 
@@ -197,7 +222,8 @@ func apply(d: Dictionary) -> void:
 	favorite_form = clampi(int(home.get("favorite_form", 1)), 1, 3)
 	sound_on = bool((d.get("settings", {}) as Dictionary).get("sound", true))
 	reduce_flashing = bool((d.get("settings", {}) as Dictionary).get("reduce_flashing", false))
-	alt_twists = bool((d.get("settings", {}) as Dictionary).get("alt_twists", false))
+	var st: Dictionary = d.get("settings", {})
+	twist_set = int(st.get("twist_set", 1 if st.get("alt_twists", false) else 0))
 	_refresh_owned()
 	var sq: Array[StringName] = []
 	for id: String in d.get("squad", []):

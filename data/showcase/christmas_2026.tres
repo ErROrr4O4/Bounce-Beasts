@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/monsters/murkbat.tres" id="m2"]
 [ext_resource type="Resource" path="res://data/monsters/shadebeetle.tres" id="m3"]
 [ext_resource type="Resource" path="res://data/creatures/ember_fox.tres" id="ally"]
+[ext_resource type="Resource" path="res://data/creatures/bolt_beetle.tres" id="ally2"]
 
 [sub_resource type="Resource" id="b_intro"]
 script = ExtResource("2_sb")
@@ -111,15 +112,42 @@ pose = &"ready"
 caption = "FESTIVE SPIRIT"
 twist = "festive_spirit"
 
+[sub_resource type="Resource" id="b_relay2"]
+script = ExtResource("2_sb")
+kind = "ability"
+form = 2
+duration = 4.2
+zoom_from = 1.0
+zoom_to = 1.0
+focus = Vector2(0.5, 0.55)
+pose = &"ready"
+caption = "RELAY LIGHTS"
+twist = "relay"
+
+[sub_resource type="Resource" id="b_sleigh"]
+script = ExtResource("2_sb")
+kind = "ability"
+form = 3
+duration = 4.6
+zoom_from = 1.15
+zoom_to = 1.0
+focus = Vector2(0.55, 0.6)
+pose = &"ready"
+caption = "SLEIGH RIDE"
+twist = "sleigh_ride"
+
 [resource]
 script = ExtResource("1_sd")
 backdrop = ExtResource("3_bg")
 monsters = Array[Resource]([ExtResource("m1"), ExtResource("m2"), ExtResource("m3")])
 monster_spots = PackedVector2Array(0.58, 0.62, 0.75, 0.46, 0.88, 0.7)
 home = Vector2(0.36, 0.93)
-beats = Array[Resource]([SubResource("b_intro"), SubResource("b_ability"), SubResource("b_evo2"), SubResource("b_ability2"), SubResource("b_chain"), SubResource("b_evo3"), SubResource("b_ability3"), SubResource("b_festive"), SubResource("b_pose")])
+beats = Array[Resource]([SubResource("b_intro"), SubResource("b_ability"), SubResource("b_evo2"), SubResource("b_ability2"), SubResource("b_chain"), SubResource("b_relay2"), SubResource("b_evo3"), SubResource("b_ability3"), SubResource("b_festive"), SubResource("b_sleigh"), SubResource("b_pose")])
 relay_ally = ExtResource("ally")
 ally_home = Vector2(0.15, 0.8)
+second_ally = ExtResource("ally2")
+second_home = Vector2(0.54, 0.96)
+sleigh_lag = 0.12
 creature_scale = 2
 monster_scale = 1
 fade_time = 0.35

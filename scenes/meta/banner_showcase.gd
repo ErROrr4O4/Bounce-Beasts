@@ -22,7 +22,7 @@ var uncovered: Callable = func() -> bool: return true
 ## Times (loop clock) at which a white flash or tint started, for the flash-rate test.
 var flashes: Array[float] = []
 var _focused := true
-var _built_alt := false
+var _built_set := 0
 var _stop := 0.0
 var _redraw := 0.0
 var _pips: Array[Control] = []
@@ -49,7 +49,7 @@ func _build_beats() -> void:
 	beats.clear()
 	starts = PackedFloat32Array()
 	loop_len = 0.0
-	_built_alt = CreatureForm.use_alt
+	_built_set = CreatureForm.twist_set
 	for b in data.beats:
 		if not shows(b):
 			continue
@@ -70,16 +70,27 @@ func shows(b: ShowcaseBeat) -> bool:
 	var fd := creature.form_data(b.form)
 	if fd == null or fd.active_twist() != StringName(b.twist):
 		return false
-	return data.relay_ally != null or not b.twist in ["relay", "festive_spirit"]
+	match b.twist:
+		"relay", "festive_spirit":
+			return data.relay_ally != null
+		"sleigh_ride":
+			return data.relay_ally != null and data.second_ally != null
+	return true
 
 
 ## Flights of an ability beat as [start, end] shares of its duration: the beast's, and in a
-## relay the squad mate's after it. Each ends in a zap (a flash).
+## relay the squad mate's after it. Each ends in a zap.
 func passes(b: ShowcaseBeat) -> Array[Vector2]:
-	if b.twist == "relay":
-		var half := data.fly_share * 0.5
-		return [Vector2(0.0, half), Vector2(0.5, 0.5 + half)] as Array[Vector2]
-	return [Vector2(0.0, data.fly_share)] as Array[Vector2]
+	var n := 2 if b.twist == "relay" else 1
+	var out: Array[Vector2] = []
+	for i in n:
+		out.append(Vector2(float(i) / n, (i + data.fly_share) / n))
+	return out
+
+
+## The squad mates that carry strings in relay beats: [creature, home (pixels)].
+func _carriers() -> Array:
+	return [[data.relay_ally, data.ally_home * size], [data.second_ally, data.second_home * size]]
 
 
 func _build_overlay() -> void:
@@ -149,7 +160,7 @@ func active() -> bool:
 func _process(delta: float) -> void:
 	if not active():
 		return
-	if _built_alt != CreatureForm.use_alt:
+	if _built_set != CreatureForm.twist_set:
 		_build_beats()
 	step(delta)
 	_redraw += delta
@@ -364,18 +375,24 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 	for i in ps.size():
 		if k >= ps[i].x:
 			pi = i
-	var relay := pi == 1
-	var home := (data.ally_home if relay else data.home) * size
+	var allies := _carriers()
+	# Pass 0 is the beast; pass i > 0 is squad mate i - 1, flying from where it stands.
+	var home := data.home * size if pi == 0 else allies[pi - 1][1] as Vector2
 	var form := form_at(t)
 	var fly := ps[pi]
 	var last := pi == ps.size() - 1
-	var dizzy := b.twist == "dazzle" or (b.twist == "relay" and (relay or k >= ps[0].y))
-	if relay:
+	var dazzles := &"dazzle" in creature.twists(b.form)
+	var dizzy := dazzles and (pi > 0 or k >= ps[0].y)
+	if pi > 0:
 		_draw_beast(form, &"cheer", data.home * size, 0.0)
-	elif b.twist == "relay":
-		_draw_ally(data.ally_home * size, 0.0)  # waits for its turn
-	elif b.twist == "festive_spirit":
+	for a in ps.size() - 1:
+		if a + 1 != pi:  # the others wait (or cheer, done) where they stand
+			_draw_ally(allies[a][0], allies[a][1], 0.0)
+	if b.twist == "festive_spirit":
 		_draw_festive_ally(k, fly.y)
+	if b.twist == "sleigh_ride":
+		_draw_sleigh(k, fly.y, form)
+		return
 	if k < fly.y:
 		var pts: Array[Vector2] = [home]
 		for m in n:
@@ -385,13 +402,13 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		var seg := mini(int(seg_f), n)
 		var p := pts[seg].lerp(pts[seg + 1], seg_f - float(seg))
 		_draw_monsters(1.0, false)
-		if relay:
+		if dizzy:
 			_draw_dizzy(1.0)
 		_draw_string(p, seg)
 		for m in seg:
 			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((seg_f - float(m + 1)) * 2.0, 0.0, 1.0), ZAP, 14.0)
-		if relay:
-			_draw_ally(p, t * 14.0)
+		if pi > 0:
+			_draw_ally(allies[pi - 1][0], p, t * 14.0)
 		else:
 			_draw_beast(form, &"ready", p, t * 14.0)
 		return
@@ -402,8 +419,8 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		return
 	var finish := last and b.twist != "dazzle"
 	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0) if finish else 1.0, z < 0.45)
-	if dizzy and not finish:
-		_draw_dizzy(clampf((z - 0.2) / 0.2, 0.0, 1.0))
+	if (dazzles or b.twist == "dazzle") and not finish:
+		_draw_dizzy(clampf((z - 0.2) / 0.2, 0.0, 1.0) if pi == 0 else 1.0)
 	for m in n:
 		var p := _monster_pos(m) - Vector2(0, 10)
 		var r := 10.0 + 30.0 * _ease(clampf(z * 1.6, 0.0, 1.0))
@@ -413,10 +430,55 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		_draw_flames(clampf((z - 0.15) / 0.2, 0.0, 1.0) * (1.0 - clampf((z - 0.5) / 0.3, 0.0, 1.0)))
 	if z < 0.25:
 		_draw_string(home, n)
-	if relay:
-		_draw_ally(home, 0.0)
+	if pi > 0:
+		_draw_ally(allies[pi - 1][0], home, 0.0)
 	else:
 		_draw_beast(form, &"cheer", home, 0.0)
+
+
+## Sleigh Ride: the squad mates hitch up behind the beast and fly its exact path in a line,
+## tied by a gold harness; everyone they pass is strung; home, the one big string flashes.
+func _draw_sleigh(k: float, fly_end: float, form: int) -> void:
+	var n := data.monsters.size()
+	var home := data.home * size
+	var team := [null, data.relay_ally, data.second_ally]
+	var lag := data.sleigh_lag
+	var end := fly_end  # the last one home (the zap)
+	var lead := maxf(fly_end - lag * 2.0, 0.1)  # the beast's own flight
+	var pts: Array[Vector2] = [home]
+	for m in n:
+		pts.append(_monster_pos(m) - Vector2(0, 10))
+	pts.append(home)
+	if k < end:
+		_draw_monsters(1.0, false)
+		var pos: Array[Vector2] = []
+		var reached := 0
+		for i in 3:
+			var f := clampf((k - lag * i) / lead, 0.0, 1.0) * float(n + 1)
+			var seg := mini(int(f), n)
+			pos.append(pts[seg].lerp(pts[seg + 1], f - float(seg)))
+			reached = maxi(reached, seg)
+		_draw_string(pos[0], reached)
+		draw_polyline(PackedVector2Array([pos[0] - Vector2(0, 14), pos[1] - Vector2(0, 10), pos[2] - Vector2(0, 10)]),
+				Color(UiKit.GOLD, 0.9), 2.0)
+		for m in reached:
+			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf(k * 3.0 - m * 0.6, 0.0, 1.0), ZAP, 14.0)
+		for i in range(2, 0, -1):
+			_draw_ally(team[i], pos[i], t * 14.0)
+		_draw_beast(form, &"ready", pos[0], t * 14.0)
+		return
+	var z := (k - end) / maxf(1.0 - end, 0.001)
+	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0), z < 0.45)
+	for m in n:
+		var p := _monster_pos(m) - Vector2(0, 10)
+		draw_arc(p, 10.0 + 34.0 * _ease(clampf(z * 1.6, 0.0, 1.0)), 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(z * 1.3, 0.0, 1.0)), 3.0)
+		_draw_sparks(p, z, ZAP, 30.0)
+	if z < 0.25:
+		_draw_string(home, n)
+	_draw_ally(data.relay_ally, data.ally_home * size, 0.0)
+	_draw_ally(data.second_ally, data.second_home * size, 0.0)
+	_draw_beast(form, &"cheer", home, 0.0)
+	_draw_twinkles(1.0 - z)
 
 
 ## Chain Reaction: the flash finishes one monster, so the rest flash again (smaller rings),
@@ -453,7 +515,7 @@ func _draw_festive_ally(k: float, fly_end: float) -> void:
 		var a := clampf(k / land, 0.0, 1.0)
 		p = Vector2(home.x + 40.0 * (1.0 - a), lerpf(-30.0, home.y, _ease(a)))
 		spin = t * 14.0
-	_draw_ally(p, spin)
+	_draw_ally(data.relay_ally, p, spin)
 	var g := (k - land) / maxf(fly_end - land, 0.001)
 	if g > 0.0 and g < 1.0:
 		var to := data.home * size - Vector2(0, 30)
@@ -476,8 +538,10 @@ func _draw_flames(alpha: float) -> void:
 
 
 ## The relay's squad mate (Form 1, its ready pose while flying), feet on p.
-func _draw_ally(p: Vector2, spin: float) -> void:
-	var tex := data.relay_ally.anim_frame(&"ready" if spin != 0.0 else &"cheer", t)
+func _draw_ally(who: CreatureData, p: Vector2, spin: float) -> void:
+	if who == null:
+		return
+	var tex := who.anim_frame(&"ready" if spin != 0.0 else &"cheer", t)
 	if tex == null:
 		return
 	var sz := tex.get_size() * float(data.creature_scale)

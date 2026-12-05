@@ -37,6 +37,15 @@ var string_from: CreatureData = null
 var string_cap := 0
 ## Festive Spirit (Twinkledeer Form 3, set B): elements squad mates brought home while lit.
 var festive: Array[StringName] = []
+## Sleigh Ride (Twinkledeer Form 3, set C). The whole team shares one `sleigh` dictionary:
+## "pts" (the leader's position every physics frame), "walls" (frame numbers of its wall
+## bounces), "done" (the leader is home) and "out" (team members still out). A follower
+## (follow_delay >= 0) doesn't bounce: it retraces those points follow_delay frames behind.
+var sleigh: Dictionary = {}
+var follow_delay := -1
+var sleigh_cool := {}  # monster -> seconds until this follower can hit it again
+var _follow_f := 0
+var _wall_i := 0
 ## Bubbles (Budhop): drawn as a bubble, pop when max_life runs out (0 = no limit).
 var is_bubble := false
 var max_life := 0.0
@@ -136,14 +145,31 @@ func finish() -> void:
 	if _done:
 		return
 	_done = true
+	if not sleigh.is_empty():
+		sleigh.out -= 1
+		if follow_delay < 0:
+			sleigh.done = true
 	returned.emit(self)
 	queue_free()
+
+
+## Joins a sleigh team as a follower, retracing the leader's path `delay` frames behind.
+func follow(team: Dictionary, delay: int) -> void:
+	sleigh = team
+	follow_delay = delay
+	collision_mask = 0
+	collision_layer = 0
 
 
 func _physics_process(delta: float) -> void:
 	if _done:
 		return
+	if follow_delay >= 0:
+		_follow_step(delta)
+		return
 	_age += delta
+	if not sleigh.is_empty():
+		sleigh.pts.append(global_position)
 	if _recalled:
 		global_position += velocity * delta
 		if global_position.distance_to(home) < speed * delta * 2.0 or global_position.y > home.y + 40.0:
@@ -170,6 +196,8 @@ func _physics_process(delta: float) -> void:
 		if other is Enemy:
 			hit_monster.emit(self, other)
 		else:
+			if not sleigh.is_empty():
+				sleigh.walls.append(sleigh.pts.size())
 			hit_wall.emit(self)
 		if _done or _recalled:
 			return
@@ -181,6 +209,32 @@ func _physics_process(delta: float) -> void:
 		finish()
 	elif _age > timeout:
 		recall()
+
+
+## A follower's step: the leader's point from follow_delay frames ago, its wall bounces as
+## this ball's own (so wall abilities fire); home once it reaches the end after the leader.
+func _follow_step(delta: float) -> void:
+	_follow_f += 1
+	for m in sleigh_cool.keys():
+		sleigh_cool[m] -= delta
+	var i := _follow_f - follow_delay
+	var pts: Array = sleigh.pts
+	if i < 0:
+		return
+	if i < pts.size():
+		var p: Vector2 = pts[i]
+		if delta > 0.0 and p != global_position:
+			velocity = (p - global_position) / delta
+		global_position = p
+		var walls: Array = sleigh.walls
+		while _wall_i < walls.size() and walls[_wall_i] <= i:
+			_wall_i += 1
+			bounces += 1
+			hit_wall.emit(self)
+			if _done:
+				return
+	elif sleigh.done:
+		finish()
 
 
 ## Constant speed, and never so flat that it ping-pongs between the side walls forever.

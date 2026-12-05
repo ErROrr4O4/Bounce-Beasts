@@ -68,9 +68,12 @@ func twists(form: int) -> Array[StringName]:
 	return out
 
 
-## True when some form has a second idea to compare (Settings shows the switch).
-func has_alt_twists() -> bool:
-	return evolutions.any(func(f: CreatureForm) -> bool: return f.alt_twist != &"")
+## How many playtest sets this line has (1: only set A).
+func twist_sets() -> int:
+	var n := 1
+	for f in evolutions:
+		n = maxi(n, 1 + f.alt_twists.size())
+	return n
 
 
 ## Ability tier of a form: 1 = the base ability, 2 = its twist, 3 = its relay link.
