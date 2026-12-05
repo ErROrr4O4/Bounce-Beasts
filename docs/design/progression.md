@@ -91,7 +91,7 @@ Sunseeds are shared:
 
 | Milestone | Time for a daily free player |
 |---|---|
-| First Form 2 | Week 1 |
+| First Form 2 | Starters: day 1-3 (story first clears, `onboarding.md`); other beasts: week 1 |
 | Favourite at Form 3 | ~5 weeks |
 | Favourite fully maxed | ~3 months |
 | A full squad (3) at Form 3 | ~4 months |

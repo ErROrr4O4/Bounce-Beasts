@@ -37,12 +37,15 @@ E_MAX = tres("data/economy/energy.tres", "max_energy")
 E_MIN = tres("data/economy/energy.tres", "regen_minutes")
 
 # DESIGN: recommended team level per stage, W1 then W2 (index 0 = stage 1-1).
-REC = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10,  12, 13, 14, 15, 16, 17, 18, 19, 20, 20]
+REC = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10,  11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 RANK = [0, 0, 0, 0, 1, 0, 0, 0, 0, 2] * 2           # 1 = mini boss, 2 = world boss
 COIN_GROWTH = 0.03      # DESIGN: run coins x (1 + growth * stage index)
 FIRST_CLEAR_COINS = 50 # DESIGN: extra coins on a first clear, x the same growth
 STARTER_SHARDS = {9: 10}  # DESIGN: first clear of stage index -> shards for each starter
 FREE_FIRST_W1 = True      # DESIGN: first clears in World 1 cost no energy
+LEVEL_UP_AFTER = 2        # DESIGN: level up unlocks once this many stages are cleared (1-2)
+
+def team_size(stage): return 2 if stage < 4 else 3   # story: Dewdrop 1-1..1-4, Sparkbug from 1-5
 # Bot curve (tests/bot_runs.gd, w1_s5, 40 runs per level, 2026-12-05): logistic in
 # ln(team power / stage power). Slope fitted from lv1 22 %, lv4 42 %, lv7 52 %, lv10 82 %.
 SLOPE = 7.4
@@ -57,7 +60,9 @@ def level_cost(lv): return round(COST_BASE * lv ** COST_GROW)
 def power(lv, stars): return (1 + DPL * (lv - 1)) * (1 + STAR_DMG[stars - 1])
 
 def win_chance(team, stage, skill):
-    p_team = statistics.mean(power(b["lv"], b["stars"]) for b in team)
+    team = team[:team_size(stage)]   # a guest fights at the team's top level
+    top = max(b["lv"] for b in team)
+    p_team = statistics.mean(power(top if i > 0 and stage in (0, 4) else b["lv"], b["stars"]) for i, b in enumerate(team))
     x = skill + SLOPE * math.log(p_team / power(REC[stage], 1))
     x += BOSS_OFFSET if RANK[stage] else 0.0
     return 1 / (1 + math.exp(-x))
@@ -107,8 +112,9 @@ def play(kind, seed, trace=False):
                     f = b["form"]
                     if f < 3 and b["lv"] >= EVO_LV[f] and b["stars"] >= EVO_STAR[f] and seeds >= EVO_SEED[f]:
                         seeds -= EVO_SEED[f]; b["form"] += 1
-                while True:
-                    b = min(team, key=lambda x: x["lv"])
+                while cleared >= LEVEL_UP_AFTER:
+                    owned = team[:1 if cleared < 1 else 2 if cleared < 5 else 3]
+                    b = min(owned, key=lambda x: x["lv"])
                     if b["lv"] >= CAPS[b["form"] - 1] or coins < level_cost(b["lv"]):
                         break
                     coins -= level_cost(b["lv"]); b["lv"] += 1
