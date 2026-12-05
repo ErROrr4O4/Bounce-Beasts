@@ -38,7 +38,7 @@
 script = ExtResource("1_rc")
 biome = ExtResource("1_meadow")
 feel = ExtResource("1_feel")
-hp_scale = 0.86
+hp_scale = 0.884
 waves = Array[ExtResource("1_wd")]([ExtResource("2_wave_1"), ExtResource("3_wave_2"), ExtResource("4_wave_3"), ExtResource("5_wave_4"), ExtResource("6_wave_5")])
 upgrade_pool = Array[ExtResource("1_ud")]([ExtResource("7_sharp_claws"), ExtResource("8_momentum"), ExtResource("9_sticky_floor"), ExtResource("10_snack"), ExtResource("11_thick_hide"), ExtResource("12_hotter_embers"), ExtResource("13_wider_blast"), ExtResource("14_static_charge"), ExtResource("15_mitosis"), ExtResource("16_power_launch"), ExtResource("17_heavier_paws"), ExtResource("18_jet_stream"), ExtResource("19_lucky_streak"), ExtResource("20_quill_storm"), ExtResource("21_bright_lamp"), ExtResource("22_deep_shadow"), ExtResource("23_big_bubbles"), ExtResource("24_wide_whirl"), ExtResource("25_brighter_bulbs")])
 burn_fx = ExtResource("fx_burning")
