@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://systems/story_data.gd" id="1_sd"]
+[ext_resource type="Script" path="res://systems/story_panel.gd" id="1_sp"]
+[ext_resource type="Texture2D" path="res://assets/story/brood_1.png" id="a1"]
+[ext_resource type="Texture2D" path="res://assets/story/brood_2.png" id="a2"]
+[ext_resource type="Texture2D" path="res://assets/story/brood_3.png" id="a3"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("1_sp")
+art = ExtResource("a1")
+frame = Rect2(0, 0, 1, 0.4)
+caption = "Deep in Brood Hollow, the Broodmother hatches Gloom after Gloom."
+tail = Vector2(0.5, 0.6)
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("1_sp")
+art = ExtResource("a2")
+frame = Rect2(0, 0.42, 0.48, 0.58)
+speaker = &"bolt_beetle"
+speech = "Bzzt... I can't hold her back alone!"
+tail = Vector2(0.5, 0.8)
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("1_sp")
+art = ExtResource("a3")
+frame = Rect2(0.52, 0.42, 0.48, 0.58)
+speaker = &"jelly_slime"
+speech = "You're not alone anymore!"
+tail = Vector2(0.65, 0.7)
+
+[resource]
+script = ExtResource("1_sd")
+id = &"brood"
+title = "The Brood"
+panels = Array[ExtResource("1_sp")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])

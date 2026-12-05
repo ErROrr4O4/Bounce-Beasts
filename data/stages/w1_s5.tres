@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://systems/stage_data.gd" id="1_sd"]
 [ext_resource type="Resource" path="res://data/stages/w1_s5_run.tres" id="2_cfg"]
+[ext_resource type="Resource" path="res://data/story/brood.tres" id="9_story"]
 
 [resource]
 script = ExtResource("1_sd")
@@ -13,3 +14,4 @@ boss_rank = 1
 rec_level = 5
 guest = &"bolt_beetle"
 joins = &"bolt_beetle"
+story_before = ExtResource("9_story")

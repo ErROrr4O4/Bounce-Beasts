@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://systems/new_player.gd" id="1_np"]
 [ext_resource type="Resource" path="res://data/stages/w1_t.tres" id="2_tut"]
+[ext_resource type="Resource" path="res://data/story/intro.tres" id="3_intro"]
 
 [resource]
 script = ExtResource("1_np")
@@ -26,3 +27,4 @@ unlock_wallet = {
 "treats": 9999,
 "wild_shards": 999
 }
+intro = ExtResource("3_intro")

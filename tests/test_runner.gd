@@ -51,6 +51,7 @@ const TESTS := [
 	"test_onboarding_rules",
 	"test_guides",
 	"test_tutorial_coach",
+	"test_story",
 	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
@@ -93,6 +94,7 @@ func _initialize() -> void:
 	gd.unlock_all()
 	gd.login["last"] = gd.today()   # today's gift taken: no gift popup over the screens under test
 	gd.onboarding["guides"] = ["level_up", "summon"]   # guides done: none dims the screens under test
+	gd.onboarding["stories"] = ["intro", "trapped", "brood"]   # and no comic plays first
 	for t: String in TESTS:
 		var ok: Variant = await call(t)
 		if ok != true:
@@ -2565,6 +2567,62 @@ func test_tutorial_coach() -> bool:
 	check(not plain._hud.get_children().any(func(c: Node) -> bool: return c is TutorialCoach), "other stages have no coach")
 	plain.free()
 	gd.current_stage = keep_stage
+	return true
+
+
+## Comic scenes (onboarding.md 3.2): taps reveal panels and turn pages, the end is saved, SKIP
+## and back end it, a stage's scene plays once before its pre-battle, Settings replays it.
+func test_story() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var keep := (gd.capture() as Dictionary).duplicate(true)
+	var intro: StoryData = gd.new_player.intro
+	check(intro != null and intro.pages().size() == 2 and gd.world.stages[0].story_before != null and gd.world.stages[4].story_before != null, "the intro, 1-1 and 1-5 have comic scenes")
+	for st: StoryData in [intro, gd.world.stages[0].story_before, gd.world.stages[4].story_before]:
+		for p: StoryPanel in st.panels:
+			check(p.caption != "" or p.speech != "", "%s: every panel says something" % st.id)
+			check(p.speaker == &"" or gd.creatures.has(p.speaker), "%s: speakers are beasts" % st.id)
+	gd.onboarding["stories"] = []
+	var hub: Control = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	hub.play_story(intro)
+	await process_frame
+	var v: StoryView = hub.find_child("Story", false, false)
+	check(v._page_node.get_child_count() == 1, "the first panel shows")
+	var ended := [false]
+	v.finished.connect(func() -> void: ended[0] = true)
+	var taps := 0
+	while not ended[0] and taps < 20:
+		v.advance()
+		taps += 1
+	check(ended[0] and taps == intro.panels.size(), "each tap shows a panel or turns the page, then it ends")
+	check(gd.seen("stories", &"intro"), "a finished scene is saved")
+	await process_frame
+	hub.play_story(gd.world.stages[0].story_before)
+	await process_frame
+	var v2: StoryView = hub.find_child("Story", false, false)
+	v2.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	check(gd.seen("stories", &"trapped") and not is_instance_valid(v2), "back skips a scene")
+	gd.onboarding["stories"] = ["intro", "trapped"]
+	hub.open_prebattle(gd.world.stages[4])
+	await process_frame
+	var story: Node = hub.find_child("Story", false, false)
+	check(story is StoryView and hub.stack.is_empty(), "1-5's scene plays before its pre-battle the first time")
+	(story as StoryView).end()
+	await process_frame
+	await process_frame
+	check(hub.stack.size() == 1 and hub.stack[0] is PreBattle, "then the pre-battle opens")
+	hub.pop()
+	hub.open_prebattle(gd.world.stages[4])
+	await process_frame
+	check(hub.find_child("Story", false, false) == null and hub.stack.size() == 1, "and never again")
+	hub.pop()
+	hub.open_story_list()
+	check(hub.stack[0].find_child("Story_brood", true, false) != null and hub.stack[0].find_child("Story_intro", true, false) != null, "Settings > Story lists the scenes seen")
+	hub.free()
+	gd.apply(keep)
+	gd.save_now()
 	return true
 
 

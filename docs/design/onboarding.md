@@ -1,8 +1,8 @@
 # Onboarding, recommended levels and unlock order
 
 Status: **steps A and C built** (2026-12-05): energy, stage locks, recommended levels, stage
-pay, login gift, unlocks, tutorial stage and coach, guests and joins, guides, save v2. Step B
-(retune script) is running; step D (comic) is next.
+pay, login gift, unlocks, tutorial stage and coach, guests and joins, guides, save v2. Step D
+(comic) built too; step B (retune) is provisional.
 
 Owner's brief (2026-12-05):
 - Every stage shows a recommended level.
@@ -213,5 +213,9 @@ they are built.
   and summon guides (`scenes/ui/guide.gd`, `data/onboarding/guides/`, listed in
   `unlocks.tres`), the event and its limited banner shut until 2-10. Tests: `test_guides`,
   `test_tutorial_coach`. Later: a drawn hand in place of the code-drawn arrow and finger.
-- **D:** comic scenes: the StoryView scene, the three scripts, PixelLab panels, Settings →
-  Story.
+- **D (built 2026-12-05):** comic scenes: `scenes/meta/story_view.gd`; the three scripts in
+  `tools/story/make_stories.py` (writes `data/story/*.tres`; edit the text there and re-run);
+  12 PixelLab panels in `assets/story/`; the intro plays before the tutorial, Trapped! before
+  1-1's first pre-battle, The Brood before 1-5's; Settings → Story replays them. A speech
+  bubble sits at the bottom, or at the top when its `tail` (the speaker) is low in the panel.
+  Test: `test_story`.

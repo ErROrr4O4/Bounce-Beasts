@@ -1431,7 +1431,15 @@ func pop() -> void:
 		maybe_guide.call_deferred()
 
 
+## Pre-battle for a stage; a stage's story plays first, once (onboarding.md 3.1).
 func open_prebattle(stage: StageData) -> void:
+	if stage.story_before and not GameData.seen("stories", stage.story_before.id):
+		play_story(stage.story_before, _open_prebattle.bind(stage))
+		return
+	_open_prebattle(stage)
+
+
+func _open_prebattle(stage: StageData) -> void:
 	var forms := {}
 	for id in GameData.owned:
 		forms[id] = GameData.beast_form(id)
@@ -1450,7 +1458,21 @@ func open_prebattle(stage: StageData) -> void:
 func begin_story() -> void:
 	if get_tree().current_scene != self:   # a hub built in a test or preview never leaves
 		return
-	start_stage(GameData.new_player.tutorial)
+	play_story(GameData.new_player.intro, start_stage.bind(GameData.new_player.tutorial))
+
+
+## Plays a comic scene over the hub, then `after`. With no scene, or one already seen (and
+## `again` false), goes straight to `after`.
+func play_story(s: StoryData, after: Callable = Callable(), again := false) -> void:
+	if s == null or (GameData.seen("stories", s.id) and not again):
+		if after.is_valid():
+			after.call()
+		return
+	var v := StoryView.make(s, GameData.creatures)
+	v.finished.connect(GameData.mark_seen.bind("stories", s.id))
+	if after.is_valid():
+		v.finished.connect(after, CONNECT_DEFERRED)
+	add_child(v)
 
 
 ## Pays the run's energy (none for a World 1 first clear) and starts it; short of energy, says
@@ -1552,6 +1574,36 @@ func popup(title_text: String) -> VBoxContainer:
 	return box
 
 
+## Settings > Story: every comic scene seen so far, to watch again.
+func open_story_list() -> void:
+	var box := popup("STORY")
+	var any := false
+	for st in story_scenes():
+		if GameData.seen("stories", st.id):
+			any = true
+			var b := UiKit.button(st.title, 44, UiKit.WOOD, 16)
+			b.name = "Story_" + String(st.id)
+			b.pressed.connect(play_story.bind(st, Callable(), true))
+			box.add_child(b)
+	if not any:
+		box.add_child(UiKit.label("No story scenes yet.", 16))
+	var close := UiKit.button("Close", 40, UiKit.WOOD, 16)
+	close.pressed.connect(pop)
+	box.add_child(close)
+
+
+## The game's comic scenes in story order: the intro, then each stage's scene.
+func story_scenes() -> Array[StoryData]:
+	var out: Array[StoryData] = []
+	if GameData.new_player.intro:
+		out.append(GameData.new_player.intro)
+	for w in GameData.worlds:
+		for st: StageData in w.stages:
+			if st.story_before and not out.has(st.story_before):
+				out.append(st.story_before)
+	return out
+
+
 func open_settings() -> void:
 	var box := popup("SETTINGS")
 	var sound := UiKit.button("", 48)
@@ -1570,6 +1622,10 @@ func open_settings() -> void:
 		GameData.reduce_flashing = not GameData.reduce_flashing
 		flash_label.call())
 	box.add_child(flash)
+	var story := UiKit.button("Story", 48)
+	story.name = "Story"
+	story.pressed.connect(open_story_list)
+	box.add_child(story)
 	if GameData.testing_tools_shown():
 		var t := UiKit.label("Testing (until launch)", 11)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
