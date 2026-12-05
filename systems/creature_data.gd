@@ -58,22 +58,14 @@ func has_form_art(form: int) -> bool:
 	return f != null and f.sprite != null and form - 2 < evolutions.size()
 
 
-## What forms 2..form add in a run, in the current playtest set (a Form 3 keeps Form 2's too).
+## What forms 2..form add in a run (a Form 3 keeps Form 2's too).
 func twists(form: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for f in range(2, form + 1):
 		var fd := form_data(f)
-		if fd and fd.active_twist() != &"":
-			out.append(fd.active_twist())
+		if fd and fd.twist != &"":
+			out.append(fd.twist)
 	return out
-
-
-## How many playtest sets this line has (1: only set A).
-func twist_sets() -> int:
-	var n := 1
-	for f in evolutions:
-		n = maxi(n, 1 + f.alt_twists.size())
-	return n
 
 
 ## Ability tier of a form: 1 = the base ability, 2 = its twist, 3 = its relay link.

@@ -24,6 +24,8 @@ var wall_bounces := 0
 var monster_hits := 0
 ## Monsters it can still pass through (Shadepip); a pass-through hit sets just_pierced.
 var pierce_left := 0
+## Passes through every monster (each hit once per launch): the Sleigh Ride leader.
+var pierce_all := false
 var just_pierced := false
 ## Damage multiplier from a support's glow (Glimbun); > 1 draws a gold ring.
 var boost := 1.0
@@ -35,8 +37,6 @@ var strung: Array[Enemy] = []
 ## string_cap monsters; it flashes with that creature's damage when the ball comes home.
 var string_from: CreatureData = null
 var string_cap := 0
-## Festive Spirit (Twinkledeer Form 3, set B): elements squad mates brought home while lit.
-var festive: Array[StringName] = []
 ## Sleigh Ride (Twinkledeer Form 3, set C). The whole team shares one `sleigh` dictionary:
 ## "pts" (the leader's position every physics frame), "walls" (frame numbers of its wall
 ## bounces), "done" (the leader is home) and "out" (team members still out). A follower
@@ -183,9 +183,10 @@ func _physics_process(delta: float) -> void:
 		var n := col.get_normal()
 		var other := col.get_collider()
 		just_pierced = false
-		if other is Enemy and pierce_left > 0:
+		if other is Enemy and (pierce_all or pierce_left > 0):
 			# Pass through: keep going, never hit this monster again this launch.
-			pierce_left -= 1
+			if not pierce_all:
+				pierce_left -= 1
 			just_pierced = true
 			add_collision_exception_with(other)
 			motion = col.get_remainder()

@@ -4,7 +4,7 @@ Status: owner said go 2026-12-04; fresh-eyes review (8 gaps) answered in "Decisi
 fake urgency), `mobile-meta-ui`, `game-feel`.
 
 The limited banner plays a short hype loop of its beast inside the banner frame: its ability, then
-each evolution, with zooms, flashes and big captions. Layout mockup:
+each evolution, with flashes and big captions (no zooms, owner 2026-12-05: the whole stage always shows). Layout mockup:
 `docs/design/banner_showcase_mock.png`.
 
 ## Live scene, not a video file
@@ -31,15 +31,16 @@ driven by a list of beats in data. Why not an MP4:
 Tap the showcase: replay from the start. Tap a form pip: jump to that form. The banner keeps the
 holly trim of the event skin.
 
-## The loop (about 14 s, then a soft fade back to the start)
+## The loop (about 23 s, then a soft fade back to the start)
 | Time | Beat | Camera and effects |
 |---|---|---|
-| 0.0-1.5 | **Intro**: snow falls, the beast (Form 1) hops in, idles | Zoom in from 0.8x to 1.2x, name sign slides in |
-| 1.5-4.5 | **Ability**: it launches, bounces between 3-4 Gloom monsters, the light string links them, flashes and zaps them all | Camera follows, hit-stop on each hit, shake on the zap, damage numbers, caption "STRING OF LIGHTS" |
-| 4.5-7.5 | **Evolve to Form 2**: glows white, silhouette pulses, flash, sparks burst, Form 2 stands there | Zoom in tight (2x), light rays behind, caption "EVOLVES!", pip 2 lights |
-| 7.5-8.5 | Form 2 twist: the zap dazzles the monsters | Quick zoom out |
-| 8.5-12.0 | **Evolve to Form 3**: bigger glow, golden rays, the final stag rears up with its light-strung antlers | Slow zoom out to show the whole beast, gold twinkles, caption "FINAL FORM", pip 3 |
-| 12.0-14.0 | **Hero pose**: cheer pose, its rarity glow | Hold, then fade to the intro |
+| 0.0-1.5 | **Intro**: snow falls, the beast (Form 1) hops in, idles | Name sign slides in |
+| 1.5-4.5 | **Ability**: it launches, bounces between 3-4 Gloom monsters, the light string links them, flashes and zaps them all | Hit-stop on each hit, shake on the zap, damage numbers, caption "STRING OF LIGHTS" |
+| 4.5-7.5 | **Evolve to Form 2**: glows white, silhouette pulses, flash, sparks burst, Form 2 stands there | Light rays behind, caption "EVOLVES!", pip 2 lights |
+| 7.5-11.7 | **Relay Lights** (Form 2): it strings and zaps, then Emberkit flies through with a second string and zaps it | Caption "RELAY LIGHTS" |
+| 11.7-15.1 | **Evolve to Form 3**: bigger glow, golden rays, the final stag rears up with its light-strung antlers | Gold twinkles, caption "FINAL FORM", pip 3 |
+| 15.1-19.7 | **Sleigh Ride** (Form 3): the team crouches, then charges in a line (stag first) straight through every monster and off the right edge, knocking each back with sparks, runs back in from the left, and the string flashes | Speed lines, gold harness line, caption "SLEIGH RIDE" |
+| 19.7-22.1 | **Hero pose**: cheer pose, its rarity glow | Hold, then fade to the intro |
 
 **Reduce flashing** (Settings) swaps every white flash for a soft tint and keeps flashes at or
 under 3 per second (WCAG 2.3.1). The loop runs only while the Summon tab is on screen, and pauses
@@ -48,7 +49,7 @@ with the app.
 ## Data (a new limited beast needs only data and art)
 - `ShowcaseData` (`data/showcase/<banner>.tres`) on `BannerData.showcase`: the backdrop, the
   monsters in the demo, and a list of beats (`kind`: intro / ability / evolve / pose, `form`,
-  `duration`, `zoom_from`, `zoom_to`, `caption`). Timings and zooms live there, not in code (rule 1).
+  `duration`, `caption`, `twist`). Timings live there, not in code (rule 1).
 - `BannerData.name_art` and `button_art` as on the Standard Den.
 - The timer reads `EventData.end_date`; nothing new.
 - Tests: the timer text for 11 days, 5 hours and "ended"; the loop reaches every form and repeats;
@@ -80,16 +81,18 @@ generations.
    (the Summon tab is silent).
 4. **Only what exists.** Any beat whose form has no art (`has_form_art`) is skipped and its pip
    stays dark; a creature with only Form 1 shows intro, ability and pose. **Evolved abilities**
-   (owner, 2026-12-04): an ability beat may carry `twist` = `dazzle` (shown only when that form's
-   `ability_tier` >= 2: the zap leaves the monsters dizzy with circling gold stars, caption
-   "DAZZLE!") or `relay` (tier >= 3 and `ShowcaseData.relay_ally` set: the beast strings and zaps,
-   then the squad mate, Emberkit, waiting at `ally_home`, flies through with a new string and
-   zaps them, caption "RELAY LIGHTS"). Both are built in the run first, so the showcase shows
-   only what the beast does in battle. Twinkle Night loop: intro, String of Lights, evolve,
-   Dazzle, evolve, Relay Lights, hero pose (about 21 s); still at most 3 flashes a second.
+   (owner, 2026-12-05): an ability beat may carry `twist`, the same id as that form's
+   `CreatureForm.twist`, and plays only when the form has it: `relay` (with
+   `ShowcaseData.relay_ally`: the beast strings and zaps, then the squad mate, Emberkit, waiting
+   at `ally_home`, flies through with a new string and zaps them, caption "RELAY LIGHTS") or
+   `sleigh_ride` (with both allies: the team charges in a line through the monsters between
+   `charge_start` and `charge_end`, each `sleigh_lag` behind the one ahead, caption "SLEIGH
+   RIDE"). Both are built in the run first, so the showcase shows only what the beast does in
+   battle. Twinkle Night loop: intro, String of Lights, evolve, Relay Lights, evolve, Sleigh
+   Ride, hero pose (about 23 s); still at most 3 flashes a second.
 5. **Size.** Limited banner block: frame 336x260, showcase area 320x244 inside it (the backdrop
    is cropped to that), buttons below. A Control with `clip_contents`, drawn in `_draw` with
-   `draw_set_transform` for zoom and pan; no SubViewport, no Camera2D.
+   `draw_set_transform` only for the zap's shake (no zoom or pan); no SubViewport, no Camera2D.
 6. **Reduce flashing** is a new saved setting (`settings.reduce_flashing`, default off, a
    Settings toggle). On: white flashes become a soft gold tint. The showcase flashes only on the
    zap and on each evolution (at most 3 in any second, a test counts them); hits make sparks,
@@ -101,5 +104,5 @@ generations.
    Array[MonsterData]`, `monster_spots: PackedVector2Array` (0-1 of the area), `beats:
    Array[ShowcaseBeat]`, `fade_time`, `flash_time`, `hit_stop`, `shake`, `max_fps`.
    `systems/showcase_beat.gd` (`ShowcaseBeat`): `kind` (intro / ability / evolve / pose), `form`,
-   `duration`, `zoom_from`, `zoom_to`, `focus` (0-1 of the area), `pose`, `caption`.
+   `duration`, `pose`, `caption`, `twist`.
    `BannerData.showcase: ShowcaseData` (null: the plain banner). All timings live there.

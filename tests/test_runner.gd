@@ -43,7 +43,6 @@ const TESTS := [
 	"test_energy_rules",
 	"test_string_of_lights",
 	"test_twinkledeer_forms",
-	"test_twinkledeer_set_b",
 	"test_twinkledeer_sleigh_ride",
 	"test_beast_info",
 	"test_wave_mix",
@@ -65,8 +64,7 @@ const ABILITY_PARAMS := {
 	&"phase_pounce": ["pierce", "weak_time", "weak_mult"],
 	&"bubble_pop": ["every", "bubble_scale", "bubble_life", "bubble_damage", "pop_radius", "pop_damage"],
 	&"star_whirl": ["radius", "pull_speed", "duration", "squad_speed_aura"],
-	&"string_of_lights": ["share", "max_links", "dazzle_time", "relay_links", "chain_share", "chain_max", "festive_zap",
-		"festive_weak_time", "festive_weak_mult", "festive_stun", "festive_push", "sleigh_gap", "sleigh_hit_cooldown"],
+	&"string_of_lights": ["share", "max_links", "relay_links", "sleigh_gap", "sleigh_hit_cooldown"],
 }
 
 var passed := 0
@@ -1146,11 +1144,12 @@ func test_string_of_lights() -> bool:
 	return true
 
 
-## Evolved String of Lights: Form 1 only zaps; Form 2 also dazzles (through the control limit,
-## never pinning a monster, never a boss); Form 3 hands a new string to the next beast launched.
+## Evolved String of Lights: Form 1 only zaps; Forms 2 and 3 hand a new string to the next
+## beast launched (Relay).
 func test_twinkledeer_forms() -> bool:
 	var c: CreatureData = data.creatures[&"twinkledeer"]
-	check(c.ability_tier(1) == 1 and c.ability_tier(2) == 2 and c.ability_tier(3) == 3, "forms 1-3 have tiers 1-3")
+	check(c.twists(1).is_empty() and c.twists(2) == ([&"relay"] as Array[StringName])
+			and c.twists(3) == ([&"relay", &"sleigh_ride"] as Array[StringName]), "Form 2 Relay, Form 3 Relay + Sleigh Ride")
 	for form in [1, 2, 3]:
 		var run := await _ability_run([&"twinkledeer", &"jelly_slime", &"bolt_beetle"] as Array[StringName])
 		run.state.forms[0] = form
@@ -1159,26 +1158,9 @@ func test_twinkledeer_forms() -> bool:
 		var b := _ball(run, c, Vector2(180, 500))
 		run._batch2_on_hit(b, m)
 		run._on_ball_returned(b)
-		check((m.stun_left > 0.0) == (form >= 2), "form %d: dazzle %s" % [form, "on" if form >= 2 else "off"])
-		check((run.relay_string == c) == (form >= 3), "form %d: relay %s" % [form, "armed" if form >= 3 else "off"])
+		check(m.hp < 999, "form %d: the string flashes" % form)
+		check((run.relay_string == c) == (form >= 2), "form %d: relay %s" % [form, "armed" if form >= 2 else "off"])
 		if form == 2:
-			# Worst case: flashed again and again, the monster shakes it off and turns immune.
-			var immune := false
-			for i in 20:
-				var b2 := _ball(run, c, Vector2(180, 500))
-				run._batch2_on_hit(b2, m)
-				run._on_ball_returned(b2)
-				immune = immune or m.is_immune()
-				b2.free()
-			check(immune, "repeated dazzles reach the control limit")
-			var boss := _monster_at(run, Vector2(100, 200))
-			boss.is_boss = true
-			boss.hp = 999
-			var b3 := _ball(run, c, Vector2(180, 500))
-			run._batch2_on_hit(b3, boss)
-			run._on_ball_returned(b3)
-			check(boss.stun_left <= 0.0, "a boss is never dazzled")
-		if form == 3:
 			run.selected = 1
 			run.slot_state[1] = run.Slot.READY
 			run.launch()
@@ -1195,7 +1177,7 @@ func test_twinkledeer_forms() -> bool:
 			check(r.strung.size() == cap, "the relay string holds %d (%d)" % [cap, r.strung.size()])
 			var strings: int = run.state.stats.strings
 			run._on_ball_returned(r)
-			check(run.state.stats.strings == strings + 1 and hit[0].stun_left > 0.0, "it flashes and dazzles when that beast comes home")
+			check(run.state.stats.strings == strings + 1 and hit[0].hp < 999, "it flashes when that beast comes home")
 			check(run.relay_string == null, "a relay flash does not arm another relay")
 		run.free()
 	return true
@@ -1228,63 +1210,11 @@ func test_beast_info() -> bool:
 	return true
 
 
-## Set B (playtest): Form 2 Chain Reaction (the flash finishing a monster makes the rest flash
-## again, smaller), Form 3 Festive Spirit (squad mates coming home add their element).
-func test_twinkledeer_set_b() -> bool:
-	CreatureForm.twist_set = 1
-	var c: CreatureData = data.creatures[&"twinkledeer"]
-	check(c.twists(3) == ([&"chain_reaction", &"festive_spirit"] as Array[StringName]), "set B twists")
-	var run := await _ability_run([&"twinkledeer", &"ember_fox", &"bolt_beetle"] as Array[StringName])
-	run.state.forms[0] = 2
-	var weak := _monster_at(run, Vector2(100, 200))
-	var a := _monster_at(run, Vector2(180, 200))
-	var d := _monster_at(run, Vector2(260, 200))
-	a.hp = 999
-	d.hp = 999
-	var b := _ball(run, c, Vector2(180, 500))
-	var flash := maxi(1, roundi(run.state.compute_damage(c, 0, 1.0) * c.param("share")))
-	weak.hp = flash
-	for m in [weak, a, d]:
-		run._batch2_on_hit(b, m)
-	run._on_ball_returned(b)
-	check(weak.dead, "the flash finishes the weak one")
-	check(999 - a.hp > flash and run.state.stats.chains == 1, "so the rest flash again (%d damage, %d chains)" % [999 - a.hp, run.state.stats.chains])
-	check(a.stun_left <= 0.0 and run.relay_string == null, "set B: no dazzle, no relay")
-	var hp_a := a.hp
-	var b2 := _ball(run, c, Vector2(180, 500))
-	run._batch2_on_hit(b2, a)
-	run._on_ball_returned(b2)
-	check(hp_a - a.hp == flash and run.state.stats.chains == 1, "nothing finished: no chain")
-	# Form 3: Emberkit comes home while the string is lit, so the flash sets them burning.
-	run.state.forms[0] = 3
-	var b3 := _ball(run, c, Vector2(180, 500))
-	run._batch2_on_hit(b3, a)
-	run._batch2_on_hit(b3, d)
-	var fox := _ball(run, data.creatures[&"ember_fox"], Vector2(100, 500))
-	run._on_ball_returned(fox)
-	var bug := _ball(run, data.creatures[&"bolt_beetle"], Vector2(100, 500))
-	run._on_ball_returned(bug)
-	check(b3.festive == ([&"fire", &"lightning"] as Array[StringName]), "squad mates add their elements (%s)" % [b3.festive])
-	var hp_d := d.hp
-	run._on_ball_returned(b3)
-	check(a.is_burning() and d.is_burning(), "fire: the string's monsters burn")
-	check(hp_d - d.hp > flash, "lightning: an extra zap")
-	check(b3.festive.is_empty() and run.state.stats.festive == 1, "the elements are used up")
-	var b4 := _ball(run, c, Vector2(180, 500))
-	run._on_ball_returned(_ball(run, data.creatures[&"ember_fox"], Vector2(100, 500)))
-	check(b4.festive.is_empty(), "nothing is added while the string is empty")
-	run.free()
-	CreatureForm.twist_set = 0
-	return true
-
-
-## Set C: Relay at Form 2; Sleigh Ride at Form 3 (once per wave the ready squad flies behind
-## Twinkledeer on its exact path, hits with its own abilities, and shares one string that
-## flashes when the last of them is home).
+## Sleigh Ride (Form 3): once per wave the ready squad flies behind Twinkledeer on its exact
+## path, the whole team piercing every monster (only walls turn them), hits with its own
+## abilities, and shares one string that flashes when the last of them is home.
 func test_twinkledeer_sleigh_ride() -> bool:
-	CreatureForm.twist_set = 2
 	var c: CreatureData = data.creatures[&"twinkledeer"]
-	check(c.twists(2) == ([&"relay"] as Array[StringName]) and c.twists(3) == ([&"relay", &"sleigh_ride"] as Array[StringName]), "set C twists")
 	var run := await _ability_run([&"twinkledeer", &"ember_fox", &"bolt_beetle"] as Array[StringName])
 	run.state.forms[0] = 3
 	run.selected = 0
@@ -1299,6 +1229,8 @@ func test_twinkledeer_sleigh_ride() -> bool:
 	var leader := team[0]
 	var fox := team[1]
 	check(fox.follow_delay > 0 and fox.strung == leader.strung and fox.string_from == c, "followers share its string")
+	check(leader.pierce_all and team.slice(1).all(func(f: CreatureBall) -> bool: return f.collision_mask == 0),
+			"the whole team pierces: the leader passes through monsters, followers never collide")
 	for i in 40:
 		await physics_frame
 	check(fox.follow_delay >= 0 and fox.global_position.distance_to(leader.sleigh.pts[fox._follow_f - fox.follow_delay]) < 0.01,
@@ -1326,7 +1258,6 @@ func test_twinkledeer_sleigh_ride() -> bool:
 	run.launch()
 	check(run.state.stats.sleighs == 1 and run.slot_state[1] == run.Slot.READY, "only once per wave")
 	run.free()
-	CreatureForm.twist_set = 0
 	return true
 
 
@@ -2078,7 +2009,7 @@ func test_banner_showcase() -> bool:
 	var sc := BannerShowcase.make(banner.showcase, deer, Vector2(320, 244))
 	root.add_child(sc)
 	check(sc.beats.size() == banner.showcase.beats.filter(func(bt: ShowcaseBeat) -> bool:
-			return bt.twist == "" or "%s%d" % [bt.twist, bt.form] in ["dazzle2", "relay3"]).size(), "every beat of set A plays when every form has art")
+			return true).size(), "every beat plays when every form has art")
 	var seen := {}
 	var dt := 1.0 / 60.0
 	var steps := int((sc.loop_len + 2.0) / dt)  # + hit-stops
@@ -2100,20 +2031,8 @@ func test_banner_showcase() -> bool:
 		seen[sc.form_at(sc.t)] = true
 	check(seen.has(1) and seen.has(2) and seen.has(3), "the loop shows forms 1, 2 and 3")
 	var twists := sc.beats.map(func(bt: ShowcaseBeat) -> String: return "%s%d" % [bt.twist, bt.form])
-	check(twists.has("dazzle2") and twists.has("relay3"), "it shows the evolved abilities: Form 2 dazzle, Form 3 relay")
-	check(sc.passes(sc.beats[twists.find("relay3")]).size() == 2, "a relay beat has two flights (beast, then squad mate)")
-	CreatureForm.twist_set = 1
-	sc._process(0.0)
-	var twists_b := sc.beats.map(func(bt: ShowcaseBeat) -> String: return "%s%d" % [bt.twist, bt.form])
-	check(twists_b.has("chain_reaction2") and twists_b.has("festive_spirit3") and not twists_b.has("dazzle2"),
-			"set B shows Chain Reaction and Festive Spirit instead (%s)" % [twists_b])
-	CreatureForm.twist_set = 2
-	sc._process(0.0)
-	var twists_c := sc.beats.map(func(bt: ShowcaseBeat) -> String: return "%s%d" % [bt.twist, bt.form])
-	check(twists_c.has("relay2") and twists_c.has("sleigh_ride3") and not twists_c.has("relay3"),
-			"set C shows Relay at Form 2 and Sleigh Ride at Form 3 (%s)" % [twists_c])
-	CreatureForm.twist_set = 0
-	sc._build_beats()
+	check(twists.has("relay2") and twists.has("sleigh_ride3"), "it shows the evolved abilities: Form 2 Relay, Form 3 Sleigh Ride")
+	check(sc.passes(sc.beats[twists.find("relay2")]).size() == 2, "a relay beat has two flights (beast, then squad mate)")
 	check(wrapped, "and starts again")
 	var worst := 0
 	for f in all_flashes:
@@ -2143,7 +2062,6 @@ func test_banner_showcase() -> bool:
 	for f: CreatureForm in deer.evolutions:
 		var g := f.duplicate() as CreatureForm
 		g.twist = &""
-		g.alt_twists = []
 		weak.evolutions.append(g)
 	var sc3 := BannerShowcase.make(banner.showcase, weak, Vector2(320, 244))
 	check(sc3.beats.any(func(b: ShowcaseBeat) -> bool: return b.kind == "evolve")
@@ -2174,14 +2092,6 @@ func test_banner_showcase() -> bool:
 	flash.pressed.emit()
 	check(gd.reduce_flashing != was_flash and gd.capture()["settings"]["reduce_flashing"] == gd.reduce_flashing, "Reduce flashing is a saved setting")
 	gd.reduce_flashing = was_flash
-	var alt: Button = hub.stack[0].find_child("AltTwists", true, false)
-	alt.pressed.emit()
-	check(gd.twist_set == 1 and CreatureForm.twist_set == 1 and gd.capture()["settings"]["twist_set"] == 1 and alt.text.ends_with("B"),
-			"the evolved-ability set is a saved setting")
-	alt.pressed.emit()
-	alt.pressed.emit()
-	check(gd.twist_set == 0 and alt.text.ends_with("A"), "it cycles A, B, C and back to A")
-	check(gd.twist_set_lines().size() == 3 and gd.twist_set_lines()[2].contains("Sleigh Ride"), "Settings lists each set from the data")
 	hub.free()
 	gd.event_preview = was_preview
 	return true

@@ -33,28 +33,21 @@ its antlers, red scarf); draw its Form 3 sprite to match that picture.
   between them, so the chain is visible and reads in a muted clip). When it comes home, the
   string flashes and zaps every monster on it at once for a share of its damage. Longer bounce
   chains mean a longer string: the sweet spot is visible.
-- Form 2 twist (built 2026-12-04, `CreatureForm.ability_tier` 2): when the string flashes, every
-  monster on it is Dazzled for `dazzle_time` (0.8 s), through the control limit; never a boss.
-- Form 3 relay link (built, tier 3): after its string flashes, the next other beast launched
-  carries a new string for it (up to `relay_links`, 4 monsters) and flashes it with
-  Twinkledeer's damage and dazzle when that beast comes home. A relay flash arms no new relay.
-  Forms come with save (level and evolve); the bot plays Form 1, so the 27% below is unchanged.
-- **Playtest set B** (owner, 2026-12-04, to compare with the set above; Settings → "Evolved
-  abilities: SET A/B", saved, switches battle, showcase and info screen; `CreatureForm.alt_twist`):
-  Form 2 **Chain Reaction**: if the flash finishes a monster, the rest of the string flashes
-  again for `chain_share` (50%), up to `chain_max` (2) more times. Form 3 **Festive Spirit**:
-  every other beast that comes home while the string is lit adds its element to the flash
-  (fire burns, lightning +`festive_zap`, water/shadow weaken, earth/air knock back, light
-  dazzles; control through the control limit, never a boss).
-- **Playtest set C** (owner, 2026-12-05): Form 2 **Relay** (as set A's Form 3), Form 3 **Sleigh
-  Ride**: once per wave, launching Yulestag also launches every other ready beast. They don't
-  bounce on their own: each retraces Yulestag's exact path `sleigh_gap` (0.14 s) behind the one
-  ahead, hits every monster it passes (once per `sleigh_hit_cooldown`) and every wall Yulestag
-  bounced off, with its own ability, and strings it on Yulestag's one shared string, which
-  flashes when the last of them is home. The cost: the whole team is out at once.
-- Sets live in `CreatureForm.twist` (A) and `alt_twists`/`alt_descriptions` (B, C, ...);
-  Settings cycles them (`GameData.twist_set`, saved). When the owner picks, delete the other
-  sets' twists, their showcase beats and the switch.
+- Evolved abilities (owner chose set C, 2026-12-05; earlier sets A (Dazzle, Relay at Form 3)
+  and B (Chain Reaction, Festive Spirit) are removed):
+  - Form 2 **Relay** (`CreatureForm.twist` `relay`): after its string flashes, the next other
+    beast launched carries a new string for it (up to `relay_links`, 4 monsters) and flashes it
+    with Twinkledeer's damage when that beast comes home. A relay flash arms no new relay.
+  - Form 3 keeps Relay and adds **Sleigh Ride** (`sleigh_ride`): once per wave, launching
+    Yulestag also launches every other ready beast. They don't bounce on their own: each retraces
+    Yulestag's exact path `sleigh_gap` (0.14 s) behind the one ahead. **The whole team pierces**
+    (owner, 2026-12-05): Yulestag passes through every monster and only walls turn it; the
+    followers never collide, they hit every monster they pass (once per `sleigh_hit_cooldown`)
+    with their own ability and replay Yulestag's wall bounces. Everything they hit joins
+    Yulestag's one shared string, which flashes when the last of them is home. The cost: the
+    whole team is out at once.
+  - Forms come with save (level and evolve); the bot plays Form 1, so the 27% below is unchanged
+    and Sleigh Ride's balance is not checked yet.
 - Upgrade card: **Brighter Bulbs**, the flash deals more damage.
 
 | Number | Value | Why |

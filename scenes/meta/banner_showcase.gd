@@ -22,7 +22,6 @@ var uncovered: Callable = func() -> bool: return true
 ## Times (loop clock) at which a white flash or tint started, for the flash-rate test.
 var flashes: Array[float] = []
 var _focused := true
-var _built_set := 0
 var _stop := 0.0
 var _redraw := 0.0
 var _pips: Array[Control] = []
@@ -44,12 +43,11 @@ static func make(d: ShowcaseData, c: CreatureData, area: Vector2) -> BannerShowc
 	return s
 
 
-## The beats this beast plays now (rebuilt when the playtest set A/B changes).
+## The beats this beast plays (those `shows` allows), with their start times.
 func _build_beats() -> void:
 	beats.clear()
 	starts = PackedFloat32Array()
 	loop_len = 0.0
-	_built_set = CreatureForm.twist_set
 	for b in data.beats:
 		if not shows(b):
 			continue
@@ -68,10 +66,10 @@ func shows(b: ShowcaseBeat) -> bool:
 	if b.twist == "":
 		return true
 	var fd := creature.form_data(b.form)
-	if fd == null or fd.active_twist() != StringName(b.twist):
+	if fd == null or fd.twist != StringName(b.twist):
 		return false
 	match b.twist:
-		"relay", "festive_spirit":
+		"relay":
 			return data.relay_ally != null
 		"sleigh_ride":
 			return data.relay_ally != null and data.second_ally != null
@@ -160,8 +158,6 @@ func active() -> bool:
 func _process(delta: float) -> void:
 	if not active():
 		return
-	if _built_set != CreatureForm.twist_set:
-		_build_beats()
 	step(delta)
 	_redraw += delta
 	if _redraw >= 1.0 / maxf(data.max_fps, 1.0):
@@ -209,6 +205,15 @@ func _events(a: float, b: float) -> void:
 		var s := starts[i]
 		if bt.kind == "ability":
 			var n := data.monsters.size()
+			if bt.twist == "sleigh_ride":
+				for k in n:
+					var hit := s + bt.duration * (data.charge_start + (data.charge_end - data.charge_start) * float(k + 1) / float(n + 1))
+					if a < hit and b >= hit:
+						_stop = data.hit_stop
+				var zap := s + bt.duration * data.fly_share
+				if a < zap and b >= zap:
+					flashes.append(zap)
+				continue
 			for ps in passes(bt):
 				var fly := bt.duration * (ps.y - ps.x)
 				var from := s + bt.duration * ps.x
@@ -264,15 +269,12 @@ func _draw() -> void:
 	var i := beat_index(t)
 	var b := beats[i]
 	var k := clampf((t - starts[i]) / b.duration, 0.0, 1.0) if t < loop_len - data.fade_time else 1.0
-	var z := lerpf(b.zoom_from, b.zoom_to, _ease(k))
 	var shake := Vector2.ZERO
 	var since_flash := _since_flash()
 	if b.kind == "ability" and since_flash < 0.3:
 		shake = Vector2(sin(t * 90.0), cos(t * 70.0)) * data.shake * (1.0 - since_flash / 0.3)
-	# Camera: zoom around the focus, never showing past the backdrop's edges.
-	var half := size / (2.0 * z)
-	var c := Vector2(clampf(b.focus.x * size.x, half.x, size.x - half.x), clampf(b.focus.y * size.y, half.y, size.y - half.y))
-	_set_cam(Transform2D(0.0, Vector2(z, z), 0.0, size / 2.0 - c * z + shake))
+	# The whole stage, no zoom (owner, 2026-12-05); only the zap's shake moves it.
+	_set_cam(Transform2D(0.0, shake))
 	if data.backdrop:
 		draw_texture(data.backdrop, Vector2.ZERO)
 	else:
@@ -349,25 +351,23 @@ func _monster_pos(m: int) -> Vector2:
 	return data.monster_spots[m] * size if m < data.monster_spots.size() else Vector2(size.x * (m + 1) / 4.0, size.y * 0.3)
 
 
-func _draw_monsters(alpha: float, hit: bool, per := PackedFloat32Array()) -> void:
+## Monsters in their spots; offs (optional) jolts each one (the sleigh's knock-back).
+func _draw_monsters(alpha: float, hit: bool, offs := PackedVector2Array()) -> void:
 	if alpha <= 0.0:
 		return
 	for m in data.monsters.size():
-		var a := alpha * (per[m] if m < per.size() else 1.0)
-		if a <= 0.0:
-			continue
+		var a := alpha
 		var art := data.monsters[m]
 		var tex := art.anim_frame(&"hit" if hit else &"idle", t + m * 0.3)
 		if tex == null:
 			continue
 		var sz := tex.get_size() * float(data.monster_scale)
-		var p := _monster_pos(m)
+		var p := _monster_pos(m) + (offs[m] if m < offs.size() else Vector2.ZERO)
 		draw_texture_rect(tex, Rect2(p - Vector2(sz.x / 2.0, sz.y), sz), false, Color(1, 1, 1, a))
 
 
 ## Flies home -> each monster -> home, stringing them; then the string flashes and zaps them.
-## Form 1 finishes them; a dazzle leaves them dizzy; a relay hands a new string to the squad
-## mate, whose flight and zap finish them.
+## In a relay the squad mate then flies with a new string, and its zap finishes them.
 func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 	var n := data.monsters.size()
 	var ps := passes(b)
@@ -381,17 +381,13 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 	var form := form_at(t)
 	var fly := ps[pi]
 	var last := pi == ps.size() - 1
-	var dazzles := &"dazzle" in creature.twists(b.form)
-	var dizzy := dazzles and (pi > 0 or k >= ps[0].y)
 	if pi > 0:
 		_draw_beast(form, &"cheer", data.home * size, 0.0)
 	for a in ps.size() - 1:
 		if a + 1 != pi:  # the others wait (or cheer, done) where they stand
 			_draw_ally(allies[a][0], allies[a][1], 0.0)
-	if b.twist == "festive_spirit":
-		_draw_festive_ally(k, fly.y)
 	if b.twist == "sleigh_ride":
-		_draw_sleigh(k, fly.y, form)
+		_draw_sleigh(k, form)
 		return
 	if k < fly.y:
 		var pts: Array[Vector2] = [home]
@@ -402,8 +398,6 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		var seg := mini(int(seg_f), n)
 		var p := pts[seg].lerp(pts[seg + 1], seg_f - float(seg))
 		_draw_monsters(1.0, false)
-		if dizzy:
-			_draw_dizzy(1.0)
 		_draw_string(p, seg)
 		for m in seg:
 			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((seg_f - float(m + 1)) * 2.0, 0.0, 1.0), ZAP, 14.0)
@@ -414,20 +408,12 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		return
 	var end := ps[pi + 1].x if not last else 1.0
 	var z := (k - fly.y) / maxf(end - fly.y, 0.001)
-	if b.twist == "chain_reaction":
-		_draw_chain(z, home, form)
-		return
-	var finish := last and b.twist != "dazzle"
-	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0) if finish else 1.0, z < 0.45)
-	if (dazzles or b.twist == "dazzle") and not finish:
-		_draw_dizzy(clampf((z - 0.2) / 0.2, 0.0, 1.0) if pi == 0 else 1.0)
+	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0) if last else 1.0, z < 0.45)
 	for m in n:
 		var p := _monster_pos(m) - Vector2(0, 10)
 		var r := 10.0 + 30.0 * _ease(clampf(z * 1.6, 0.0, 1.0))
 		draw_arc(p, r, 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(z * 1.3, 0.0, 1.0)), 3.0)
 		_draw_sparks(p, z, ZAP, 26.0)
-	if b.twist == "festive_spirit":
-		_draw_flames(clampf((z - 0.15) / 0.2, 0.0, 1.0) * (1.0 - clampf((z - 0.5) / 0.3, 0.0, 1.0)))
 	if z < 0.25:
 		_draw_string(home, n)
 	if pi > 0:
@@ -436,105 +422,100 @@ func _draw_ability(b: ShowcaseBeat, k: float) -> void:
 		_draw_beast(form, &"cheer", home, 0.0)
 
 
-## Sleigh Ride: the squad mates hitch up behind the beast and fly its exact path in a line,
-## tied by a gold harness; everyone they pass is strung; home, the one big string flashes.
-func _draw_sleigh(k: float, fly_end: float, form: int) -> void:
+## Sleigh Ride as a charge: the team lines up behind the beast, crouches, then rushes in a
+## tight line through every monster (piercing: no bouncing, each one knocked back with sparks
+## as they burst through it) and off the stage; they run back in to their spots and the one
+## big string flashes. Speed lines behind every runner, no spinning.
+func _draw_sleigh(k: float, form: int) -> void:
 	var n := data.monsters.size()
 	var home := data.home * size
 	var team := [null, data.relay_ally, data.second_ally]
+	var spots: Array[Vector2] = [home, data.ally_home * size, data.second_home * size]
+	var pts := _charge_path()
+	var c0 := data.charge_start
+	var c1 := data.charge_end
 	var lag := data.sleigh_lag
-	var end := fly_end  # the last one home (the zap)
-	var lead := maxf(fly_end - lag * 2.0, 0.1)  # the beast's own flight
-	var pts: Array[Vector2] = [home]
+	var u0 := (k - c0) / (c1 - c0)  # the leader's progress along the path (0-1)
+	# Knock-back: a monster jolts along the charge as the leader bursts through it.
+	var offs := PackedVector2Array()
+	var hit := false
 	for m in n:
-		pts.append(_monster_pos(m) - Vector2(0, 10))
-	pts.append(home)
-	if k < end:
-		_draw_monsters(1.0, false)
+		var since := u0 - float(m + 1) / float(n + 1)
+		var dir := (pts[m + 2] - pts[m + 1]).normalized()
+		offs.append(dir * 10.0 * exp(-since * 12.0) if since > 0.0 else Vector2.ZERO)
+		hit = hit or (since > 0.0 and since < 0.08)
+	var zap := clampf((k - data.fly_share) / (1.0 - data.fly_share), 0.0, 1.0)
+	var alpha := 1.0 - clampf((zap - 0.45) / 0.4, 0.0, 1.0)
+	_draw_monsters(alpha, hit or (zap > 0.0 and zap < 0.45), offs)
+	var reached := clampi(int(u0 * float(n + 1)), 0, n)
+	if k < c0:
+		# Line up and crouch: the team shuffles back, ready to run.
+		var crouch := sin(clampf(k / c0, 0.0, 1.0) * PI) * 4.0
+		for i in range(2, 0, -1):
+			_draw_ally(team[i], home - Vector2(26.0 * i, -crouch * 0.5), 0.0)
+		_draw_beast(form, &"ready", home + Vector2(0, crouch * 0.5), 0.0)
+		return
+	if k < c1 + lag * 2.0:
 		var pos: Array[Vector2] = []
-		var reached := 0
 		for i in 3:
-			var f := clampf((k - lag * i) / lead, 0.0, 1.0) * float(n + 1)
-			var seg := mini(int(f), n)
-			pos.append(pts[seg].lerp(pts[seg + 1], f - float(seg)))
-			reached = maxi(reached, seg)
+			pos.append(_along(pts, clampf(u0 - lag * i / (c1 - c0), 0.0, 1.0)))
 		_draw_string(pos[0], reached)
 		draw_polyline(PackedVector2Array([pos[0] - Vector2(0, 14), pos[1] - Vector2(0, 10), pos[2] - Vector2(0, 10)]),
 				Color(UiKit.GOLD, 0.9), 2.0)
 		for m in reached:
-			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf(k * 3.0 - m * 0.6, 0.0, 1.0), ZAP, 14.0)
-		for i in range(2, 0, -1):
-			_draw_ally(team[i], pos[i], t * 14.0)
-		_draw_beast(form, &"ready", pos[0], t * 14.0)
+			_draw_sparks(_monster_pos(m) - Vector2(0, 10), clampf((u0 - float(m + 1) / float(n + 1)) * 4.0, 0.0, 1.0), ZAP, 22.0)
+		var tilt := 0.18
+		for i in range(2, -1, -1):
+			var ahead := _along(pts, clampf(u0 - lag * i / (c1 - c0) + 0.02, 0.0, 1.0))
+			var d := (ahead - pos[i]).normalized()
+			_draw_speed_lines(pos[i] - Vector2(0, 12), d)
+			if i == 0:
+				_draw_beast(form, &"ready", pos[0], tilt * signf(d.x))
+			else:
+				_draw_ally(team[i], pos[i], tilt * signf(d.x))
 		return
-	var z := (k - end) / maxf(1.0 - end, 0.001)
-	_draw_monsters(1.0 - clampf((z - 0.45) / 0.4, 0.0, 1.0), z < 0.45)
-	for m in n:
-		var p := _monster_pos(m) - Vector2(0, 10)
-		draw_arc(p, 10.0 + 34.0 * _ease(clampf(z * 1.6, 0.0, 1.0)), 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(z * 1.3, 0.0, 1.0)), 3.0)
-		_draw_sparks(p, z, ZAP, 30.0)
-	if z < 0.25:
-		_draw_string(home, n)
-	_draw_ally(data.relay_ally, data.ally_home * size, 0.0)
-	_draw_ally(data.second_ally, data.second_home * size, 0.0)
-	_draw_beast(form, &"cheer", home, 0.0)
-	_draw_twinkles(1.0 - z)
-
-
-## Chain Reaction: the flash finishes one monster, so the rest flash again (smaller rings),
-## and again: one wave per monster left, each finishing the next.
-func _draw_chain(z: float, home: Vector2, form: int) -> void:
-	var n := data.monsters.size()
-	var wave_len := 1.0 / float(n + 1)
-	var alphas := PackedFloat32Array()
-	for m in n:
-		alphas.append(1.0 - clampf((z - wave_len * (m + 0.6)) / (wave_len * 0.5), 0.0, 1.0))
-	_draw_monsters(1.0, false, alphas)
-	for w in n:
-		var wz := (z - wave_len * w) / wave_len
-		if wz < 0.0 or wz > 1.0:
-			continue
-		for m in range(w, n):
+	# Back in from the left to their spots; then the flash.
+	var back := clampf((k - c1 - lag * 2.0) / maxf(data.fly_share - c1 - lag * 2.0, 0.01), 0.0, 1.0)
+	for i in range(2, -1, -1):
+		var p := Vector2(-30.0 - 26.0 * i, spots[i].y).lerp(spots[i], _ease(back))
+		if i == 0:
+			_draw_beast(form, &"cheer" if back >= 1.0 else &"ready", p, 0.0)
+		else:
+			_draw_ally(team[i], p, 0.0)
+	if zap > 0.0:
+		for m in n:
 			var p := _monster_pos(m) - Vector2(0, 10)
-			var r := (10.0 + 30.0 * _ease(clampf(wz * 1.6, 0.0, 1.0))) * (1.0 - 0.25 * w)
-			draw_arc(p, r, 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(wz * 1.3, 0.0, 1.0)), 3.0 - w)
-			_draw_sparks(p, wz, ZAP, 26.0 - w * 6.0)
-	if z < 0.2:
+			draw_arc(p, 10.0 + 34.0 * _ease(clampf(zap * 1.6, 0.0, 1.0)), 0.0, TAU, 24, Color(ZAP, 1.0 - clampf(zap * 1.3, 0.0, 1.0)), 3.0)
+			_draw_sparks(p, zap, ZAP, 30.0)
+		_draw_twinkles(1.0 - zap)
+	if zap < 0.25:
 		_draw_string(home, n)
-	_draw_beast(form, &"cheer", home, 0.0)
 
 
-## Festive Spirit: while the beast is out, the squad mate comes home (dropping in from above),
-## and a gold spark runs from it to the string; it waits there and cheers at the flash.
-func _draw_festive_ally(k: float, fly_end: float) -> void:
-	var land := fly_end * 0.6
-	var home := data.ally_home * size
-	var p := home
-	var spin := 0.0
-	if k < land:
-		var a := clampf(k / land, 0.0, 1.0)
-		p = Vector2(home.x + 40.0 * (1.0 - a), lerpf(-30.0, home.y, _ease(a)))
-		spin = t * 14.0
-	_draw_ally(data.relay_ally, p, spin)
-	var g := (k - land) / maxf(fly_end - land, 0.001)
-	if g > 0.0 and g < 1.0:
-		var to := data.home * size - Vector2(0, 30)
-		var s := home - Vector2(0, 30)
-		draw_line(s, s.lerp(to, g), Color(1, 0.6, 0.2, 1.0 - g * 0.5), 2.0)
-		_draw_sparks(s.lerp(to, g), 0.5, Color(1, 0.6, 0.2), 6.0)
-
-
-## Flames flickering on every monster (the fire the squad mate brought).
-func _draw_flames(alpha: float) -> void:
-	if alpha <= 0.0:
-		return
+## The charge: home, through every monster, then off the right edge.
+func _charge_path() -> Array[Vector2]:
+	var pts: Array[Vector2] = [data.home * size]
 	for m in data.monsters.size():
-		var base := _monster_pos(m) - Vector2(0, 4)
-		for i in 4:
-			var x := -9.0 + i * 6.0
-			var h := 6.0 + 4.0 * absf(sin(t * 9.0 + i * 1.7 + m))
-			draw_rect(Rect2((base + Vector2(x, -h)).floor(), Vector2(3, h)), Color(1, 0.45, 0.1, alpha))
-			draw_rect(Rect2((base + Vector2(x + 1, -h * 0.6)).floor(), Vector2(1, h * 0.6)), Color(1, 0.9, 0.3, alpha))
+		pts.append(_monster_pos(m) - Vector2(0, 10))
+	var last := pts[pts.size() - 1]
+	pts.append(last + (last - pts[pts.size() - 2]).normalized() * size.x)
+	return pts
+
+
+## A point along a path of evenly timed segments (u 0-1).
+func _along(pts: Array[Vector2], u: float) -> Vector2:
+	var f := u * float(pts.size() - 1)
+	var seg := mini(int(f), pts.size() - 2)
+	return pts[seg].lerp(pts[seg + 1], f - float(seg))
+
+
+## White streaks trailing a runner (p: its middle, d: its direction).
+func _draw_speed_lines(p: Vector2, d: Vector2) -> void:
+	var side := Vector2(-d.y, d.x)
+	for i in 3:
+		var o := p + side * (float(i) - 1.0) * 6.0 - d * 10.0
+		var l := 10.0 + 6.0 * absf(sin(t * 20.0 + i))
+		draw_line(o, o - d * l, Color(1, 1, 1, 0.75), 1.0)
 
 
 ## The relay's squad mate (Form 1, its ready pose while flying), feet on p.
@@ -548,19 +529,6 @@ func _draw_ally(who: CreatureData, p: Vector2, spin: float) -> void:
 	draw_set_transform_matrix(_cam_xf * Transform2D(spin, p - Vector2(0, sz.y / 2.0)))
 	draw_texture_rect(tex, Rect2(-sz / 2.0, sz), false)
 	draw_set_transform_matrix(_cam_xf)
-
-
-## Dazzled: little gold stars circling over every monster's head.
-func _draw_dizzy(alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	for m in data.monsters.size():
-		var top := _monster_pos(m) - Vector2(0, 30)
-		for i in 3:
-			var a := t * 5.0 + TAU * i / 3.0
-			var p := (top + Vector2(cos(a) * 11.0, sin(a) * 4.0)).floor()
-			draw_rect(Rect2(p - Vector2(1, 3), Vector2(2, 6)), Color(UiKit.GOLD, alpha))
-			draw_rect(Rect2(p - Vector2(3, 1), Vector2(6, 2)), Color(UiKit.GOLD, alpha))
 
 
 ## The light string from the beast through the first `count` monsters (newest first), drawn

@@ -16,8 +16,12 @@ extends Resource
 ## The second squad mate (the sleigh's last member) and where it stands.
 @export var second_ally: CreatureData
 @export var second_home: Vector2 = Vector2(0.58, 0.92)
-## Sleigh Ride beats: how far each team member trails the one ahead (0-1 of the flight).
-@export var sleigh_lag: float = 0.12
+## Sleigh Ride beats (0-1 of the beat): the charge runs from charge_start (after the crouch)
+## to charge_end (the leader off the stage); each member trails the one ahead by sleigh_lag;
+## the string flashes at fly_share.
+@export var charge_start: float = 0.15
+@export var charge_end: float = 0.45
+@export var sleigh_lag: float = 0.05
 @export var beats: Array[ShowcaseBeat] = []
 ## Pixel scale of the beast and monsters (whole numbers keep pixels crisp).
 @export var creature_scale: int = 2
