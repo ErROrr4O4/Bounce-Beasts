@@ -5,7 +5,8 @@
 > beast's info screen (FEATURED on a limited banner opens it) starts a real run
 > (`data/run/practice.tres`) where that beast leads a squad of three against dummy monsters and a
 > boss behind them that take every hit and effect but never die, march or summon, with FORM 1-2-3
-> tabs to switch forms and TEAM to pick its two companions from the owned beasts (GO restarts the
+> buttons 1-2-3 to switch forms (tap a team slot first to change a companion's form; every form
+> works, a form without art flies in the art before it) and TEAM to pick its two companions from the owned beasts (GO restarts the
 > practice with them); Sleigh Ride works on every launch there. Leaving reopens the info screen.
 > Ability and twist beats below are history.
 

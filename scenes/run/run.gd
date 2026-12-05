@@ -133,6 +133,9 @@ func _ready() -> void:
 	if not practice.is_empty():
 		state.forms.fill(1)
 		state.forms[0] = int(practice.form)
+		var mate_forms: Dictionary = practice.get("mate_forms", {})
+		for i in range(1, state.squad.size()):
+			state.forms[i] = clampi(int(mate_forms.get(String(state.squad[i].id), 1)), 1, 3)
 	view = get_viewport_rect().size
 	arena = Rect2(SIDE, TOP_Y, view.x - SIDE * 2.0, view.y - TOP_Y - BOTTOM_UI)
 	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
@@ -215,20 +218,34 @@ func _make_dummy(m: Enemy) -> void:
 	m.rush_until_y = -INF
 
 
-## Practice: switch the lead beast's form (forms with art only).
+## Practice: switch the form of the beast picked in the team slots (the lead at first). Every
+## form works, art or not: a form without its own art flies in the art before it, with that
+## form's numbers, twist and trail.
 func set_practice_form(f: int) -> void:
-	var c := state.squad[0]
-	if not c.has_form_art(f):
-		return
-	state.forms[0] = f
-	practice.form = f
+	var i := _form_target
+	state.forms[i] = clampi(f, 1, 3)
+	if i == 0:
+		practice.form = state.forms[0]
+	else:
+		var mf: Dictionary = practice.get("mate_forms", {})
+		mf[String(state.squad[i].id)] = state.forms[i]
+		practice.mate_forms = mf
 	GameData.practice = practice
 	sleigh_wave = -1
 	_refresh_practice_tabs()
 	_refresh_slots()
 
 
+## Practice: tap a team slot to pick which beast the form buttons change.
+func set_form_target(i: int) -> void:
+	_form_target = clampi(i, 0, state.squad.size() - 1)
+	_refresh_practice_tabs()
+	_refresh_slots()
+
+
 var _form_tabs: Array[Button] = []
+var _form_target := 0
+var _form_label: Label
 var _team_pick: Array[StringName] = []
 
 
@@ -298,10 +315,11 @@ func _apply_practice_team() -> void:
 
 
 func _refresh_practice_tabs() -> void:
+	if _form_label:
+		_form_label.text = "FORM: %s" % state.squad[_form_target].display_name
 	for i in _form_tabs.size():
-		var on := state.forms[0] == i + 1
+		var on := state.forms[_form_target] == i + 1
 		var b := _form_tabs[i]
-		b.disabled = not state.squad[0].has_form_art(i + 1)
 		for st in ["normal", "hover", "focus"]:
 			b.add_theme_stylebox_override(st, UiKit.box(UiKit.RED if on else UiKit.WOOD, UiKit.GOLD if on else UiKit.OUTLINE, 2, 6))
 
@@ -1394,23 +1412,38 @@ func _build_hud() -> void:
 		# Practice: form tabs where the HP and wave bars go (nothing can hurt the squad here).
 		_hp_bar.visible = false
 		_wave_bar.visible = false
+		# Compact: "FORM: <beast>" over buttons 1-2-3, then TEAM, all clear of the team slots.
+		_form_label = _label(Vector2(SIDE + 2, y - 4), 11)
+		_form_label.name = "PracticeFormLabel"
+		_form_label.size = Vector2(180, 14)
+		_form_label.clip_text = true
 		for f in 3:
-			var b := UiKit.button("FORM\n%d" % (f + 1), 40, UiKit.WOOD, 11)
+			var b := UiKit.button("%d" % (f + 1), 30, UiKit.WOOD, 16)
 			b.name = "PracticeForm%d" % (f + 1)
 			b.focus_mode = Control.FOCUS_NONE
-			b.position = Vector2(SIDE + f * 47, y + 6)
-			b.size = Vector2(44, 40)
+			b.position = Vector2(SIDE + f * 34, y + 14)
+			b.size = Vector2(30, 30)
 			b.pressed.connect(set_practice_form.bind(f + 1))
 			_hud.add_child(b)
 			_form_tabs.append(b)
-		_refresh_practice_tabs()
-		var team := UiKit.button("TEAM", 40, UiKit.GREEN, 11)
+		var team := UiKit.button("TEAM", 30, UiKit.GREEN, 11)
 		team.name = "PracticeTeam"
 		team.focus_mode = Control.FOCUS_NONE
-		team.position = Vector2(SIDE + 3 * 47, y + 6)
-		team.size = Vector2(44, 40)
+		team.position = Vector2(SIDE + 3 * 34 + 8, y + 14)
+		team.size = Vector2(56, 30)
 		team.pressed.connect(open_practice_team)
 		_hud.add_child(team)
+		# Tap a team slot to change that beast's form.
+		for i in _slot_buttons.size():
+			var pick := Button.new()
+			pick.name = "PracticeSlot%d" % i
+			pick.flat = true
+			pick.focus_mode = Control.FOCUS_NONE
+			pick.position = _slot_buttons[i].position
+			pick.size = SLOT
+			pick.pressed.connect(set_form_target.bind(i))
+			_hud.add_child(pick)
+		_refresh_practice_tabs()
 	# Combo badge, top left of the arena; it gains effects as the combo climbs, never size.
 	_combo = ComboBadge.new()
 	_combo.setup(cfg.feel, cfg)
@@ -1456,8 +1489,10 @@ func _refresh_slots() -> void:
 		var ready := slot_state[i] == Slot.READY
 		# Cream slots in the wood rack; the beast up next is framed in gold.
 		var up := i == selected and ready
+		# Practice: the beast the form buttons change is framed in green.
+		var target := not practice.is_empty() and i == _form_target
 		b.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM if ready else UiKit.CREAM_DARK.darkened(0.3),
-				UiKit.GOLD if up else UiKit.EDGE, 3 if up else 2, 4))
+				UiKit.GREEN if target else (UiKit.GOLD if up else UiKit.EDGE), 3 if up or target else 2, 4))
 		var look := state.art(i)
 		_slot_text[i].text = "" if look.icon() else (c.form_name(state.forms[i]).left(1) if ready else "...")
 		b.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.5)

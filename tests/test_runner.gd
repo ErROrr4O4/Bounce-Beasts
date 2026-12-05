@@ -2038,6 +2038,25 @@ func test_practice_battle() -> bool:
 	check(m.position.distance_to(spot) < 4.0, "knocked back, it drifts home")
 	run.set_practice_form(1)
 	check(run.state.forms[0] == 1 and (run.find_child("PracticeForm1", true, false) as Button) != null, "form tabs switch the form")
+	# Companions: tap a team slot, then a form button.
+	(run.find_child("PracticeSlot1", true, false) as Button).pressed.emit()
+	run.set_practice_form(3)
+	var mate_id := String(run.state.squad[1].id)
+	check(run.state.forms[1] == 3 and run.state.forms[0] == 1 and run.practice.mate_forms.get(mate_id) == 3, "a tapped companion changes form, the lead keeps its own")
+	check((run.find_child("PracticeFormLabel", true, false) as Label).text.contains(run.state.squad[1].display_name), "the label names the beast being changed")
+	run.set_practice_form(1)
+	run.set_form_target(0)
+	# The bar's buttons never overlap each other or the team slots.
+	var rects: Array[Rect2] = []
+	for nm in ["PracticeForm1", "PracticeForm2", "PracticeForm3", "PracticeTeam"]:
+		rects.append((run.find_child(nm, true, false) as Control).get_rect())
+	rects.append(Rect2(run._slot_buttons[0].position - Vector2(4, 4), Vector2(1, 1)))
+	var apart := true
+	for i in rects.size():
+		for j in range(i + 1, rects.size()):
+			if rects[i].grow(1.0).intersects(rects[j]) or rects[i].end.x > rects[-1].position.x:
+				apart = false
+	check(apart, "practice buttons sit apart, clear of the team slots")
 	# TEAM: pick the two companions from the owned beasts.
 	check(run.find_child("PracticeTeam", true, false) != null, "practice has a TEAM button")
 	run.open_practice_team()
