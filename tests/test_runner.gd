@@ -36,6 +36,8 @@ const TESTS := [
 	"test_pose_animations",
 	"test_evolution_forms",
 	"test_batch2_abilities",
+	"test_fence_bounce",
+	"test_skills",
 	"test_chosen_squad",
 	"test_combo_badge",
 	"test_control_limit",
@@ -1304,6 +1306,93 @@ func _monster_at(run: Node, pos: Vector2) -> Enemy:
 func _ball(run: Node, c: CreatureData, pos: Vector2) -> CreatureBall:
 	var b: CreatureBall = run._spawn_ball(c, pos, Vector2(0.3, -1).normalized(), 1.0, false)
 	return b
+
+
+## docs/design/skills.md 1: a beast coming down bounces off the fence once (a wall bounce),
+## then goes home the next time it comes down.
+func test_fence_bounce() -> bool:
+	var cr: Dictionary = data.creatures
+	var run: Node = await _ability_run([&"zipwing", &"pebblepup", &"glimbun"] as Array[StringName])
+	check(run.cfg.fence_bounces == 1, "one fence bounce per launch")
+	for m in run.monsters():
+		m.free()
+	run.spawned = 999   # no more monsters this test
+	var b: CreatureBall = run._spawn_ball(cr[&"zipwing"], Vector2(180, run.defend_y - 30), Vector2(0.3, 1).normalized(), 1.0, false)
+	check(b.fence_left == 1 and is_equal_approx(b.fence_y, run.defend_y), "a launched beast carries its fence bounce")
+	var bounced := false
+	var home := false
+	for i in 400:
+		await physics_frame
+		if not is_instance_valid(b):
+			home = true
+			break
+		if b.velocity.y < 0.0 and not bounced:
+			bounced = true
+			check(b.wall_bounces == 1 and b.fence_left == 0, "the fence bounce counts as a wall bounce (%d)" % b.wall_bounces)
+			check(b.position.y <= run.defend_y + 0.5, "it turns at the fence (%s)" % b.position.y)
+	check(bounced, "it bounced off the fence")
+	check(home, "the second time down it goes home")
+	run.free()
+	return true
+
+
+## docs/design/skills.md 2: hits charge the slot's meter, a full meter fires the skill on the
+## next hit and empties, the charge stays between waves, and every beast's skill does something.
+func test_skills() -> bool:
+	var cr: Dictionary = data.creatures
+	for c: CreatureData in cr.values():
+		check(c.skill != &"" and c.skill_name != "" and c.skill_text != "" and c.skill_charge > 0,
+				"%s has a skill with a name, text and charge" % c.id)
+	var run: Node = await _ability_run([&"ember_fox", &"jelly_slime", &"bolt_beetle"] as Array[StringName])
+	var c: CreatureData = run.state.squad[0]
+	var m := _monster_at(run, Vector2(180, 250))
+	m.hp = 9999
+	m.stun(99.0)
+	var b := _ball(run, c, Vector2(180, 280))
+	b.set_meta("slot", 0)
+	for i in c.skill_charge:
+		run._on_hit_monster(b, m)
+	check(run.state.charge[0] == c.skill_charge and run.state.skill_ready(0), "%d hits fill the meter" % c.skill_charge)
+	check(b.skill_ready, "a full beast glows in flight")
+	run._refresh_slots()
+	check(run._slot_meter[0].size.x == roundf(run.SLOT.x - 8), "the slot meter is full (%s)" % run._slot_meter[0].size.x)
+	# Between waves the charge stays.
+	run.state.wave_index = 1
+	run._start_wave()
+	check(run.state.charge[0] == c.skill_charge, "the charge stays between waves")
+	var hp0 := m.hp
+	run._on_hit_monster(b, m)
+	await process_frame
+	check(run.state.stats.skills == 1 and run.state.charge[0] == 0, "the next hit fires the skill and empties the meter")
+	check(m.is_burning() and hp0 - m.hp > run.hit_damage(b), "Flare Burst hurts and burns (%d)" % (hp0 - m.hp))
+	check(not b.skill_ready, "the glow goes out")
+	# A launch with a full meter glows from the start.
+	run.state.charge[run.selected] = run.state.squad[run.selected].skill_charge
+	run.aim_dir = Vector2.UP
+	run.launch()
+	var launched: CreatureBall = run._balls.get_child(run._balls.get_child_count() - 1)
+	check(launched.skill_ready, "a beast launched with a full meter glows")
+	run.free()
+	# Every skill has an effect.
+	var squads := [[&"ember_fox", &"jelly_slime", &"bolt_beetle"], [&"budhop", &"cometail", &"glimbun"],
+			[&"hootlet", &"pebblepup", &"shadepip"], [&"thornhog", &"zipwing", &"twinkledeer"]]
+	for sq in squads:
+		run = await _ability_run(Array(sq, TYPE_STRING_NAME, &"", null))
+		for i in 3:
+			var sc: CreatureData = run.state.squad[i]
+			var t := _monster_at(run, Vector2(120 + i * 60, 260))
+			t.hp = 9999
+			var h0 := t.hp
+			var ball := _ball(run, sc, Vector2(t.position.x, 290))
+			var before := [run._balls.get_child_count(), run._quills.get_child_count(), run._vortices.get_child_count(),
+					run.glow_bonus, ball.boost, ball.pierce_all]
+			run._fire_skill(ball, i, t.position, t)
+			var after := [run._balls.get_child_count(), run._quills.get_child_count(), run._vortices.get_child_count(),
+					run.glow_bonus, ball.boost, ball.pierce_all]
+			check(t.hp < h0 or before != after, "%s's %s does something" % [sc.id, sc.skill])
+		check(run.state.stats.skills == 3, "skills are counted")
+		run.free()
+	return true
 
 
 ## Creature batch 2: each ability does what its card says (docs/design/creatures_batch2.md).

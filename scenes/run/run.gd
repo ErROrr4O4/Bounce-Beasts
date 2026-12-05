@@ -94,6 +94,7 @@ var _debug_label: Label
 var _slot_buttons: Array[Panel] = []
 var _slot_art: Array[TextureRect] = []
 var _slot_text: Array[Label] = []
+var _slot_meter: Array[ColorRect] = []   # skill charge fill under each slot
 var _overlay: Control
 var _pause_button: Button
 var _results_meter: Meter
@@ -602,6 +603,7 @@ func launch() -> void:
 	slot_state[selected] = Slot.OUT
 	var b := _spawn_ball(c, launcher, aim_dir, 1.0, false)
 	b.set_meta("slot", selected)
+	b.skill_ready = state.skill_ready(selected)
 	if relay_string and relay_string != c:
 		b.string_from = relay_string
 		b.string_cap = int(state.ability(relay_string, "relay_links"))
@@ -681,6 +683,8 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 	b.is_split_child = child
 	if c.on_hit_ability == &"phase_pounce" and not child:
 		b.pierce_left = int(state.ability(c, "pierce"))
+	b.fence_left = cfg.fence_bounces
+	b.fence_y = defend_y
 	b.launch(dir)
 	b.hit_monster.connect(_on_hit_monster)
 	b.hit_wall.connect(_on_hit_wall)
@@ -737,6 +741,7 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 		_batch2_on_hit(ball, m)
 		if ball.string_from and not ball.strung.has(m) and ball.strung.size() < ball.string_cap:
 			ball.strung.append(m)
+		_charge_skill(ball, m)
 	_after_bounce(ball)
 	_show_combo(ball.bounces)
 
@@ -804,6 +809,185 @@ func _batch2_on_hit(ball: CreatureBall, m: Enemy) -> void:
 		&"string_of_lights":
 			if not ball.strung.has(m) and ball.strung.size() < int(state.ability(c, "max_links")):
 				ball.strung.append(m)
+
+
+# ---------------------------------------------------------------- charged skills
+
+## A beast's own monster hit (not its droplets, bubbles or quills) adds 1 to its slot's skill
+## meter; with the meter full, this hit fires the skill instead and empties it.
+## docs/design/skills.md
+func _charge_skill(ball: CreatureBall, m: Enemy) -> void:
+	var c := ball.creature
+	if c.skill == &"" or not ball.has_meta("slot"):
+		return
+	var i: int = ball.get_meta("slot")
+	if state.skill_ready(i):
+		state.charge[i] = 0
+		ball.skill_ready = false
+		_fire_skill.call_deferred(ball, i, m.position, m)
+	else:
+		state.charge[i] = mini(state.charge[i] + 1, c.skill_charge)
+		ball.skill_ready = state.skill_ready(i)
+
+
+## Monsters within r of pos (counting their size).
+func _monsters_near(pos: Vector2, r: float) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for m in monsters():
+		if m.position.distance_to(pos) <= r + m.radius:
+			out.append(m)
+	return out
+
+
+## The skill moment and its effect. The ball may be gone by now; the effects that change the
+## launch (Shadow Rush, Jet Stream) need it, the rest only the hit point.
+func _fire_skill(ball: CreatureBall, slot: int, at: Vector2, target: Enemy) -> void:
+	if phase != Phase.PLAYING:
+		return
+	var c := state.squad[slot]
+	var live := is_instance_valid(ball) and not ball.is_queued_for_deletion()
+	state.stats.skills += 1
+	var dmg := maxi(1, roundi(state.compute_damage(c, 0, 1.0) * state.skill(c, "damage"))) if c.skill_params.has("damage") else 0
+	var col := c.placeholder_color
+	match c.skill:
+		&"flare_burst":
+			for m in _monsters_near(at, state.skill(c, "radius")):
+				_damage(m, dmg, 0, Color(1, 0.6, 0.25))
+				if not m.dead:
+					m.ignite(cfg.burn_time * state.skill(c, "burn_mult"), cfg.burn_tick)
+			sfx.play(&"fire")
+		&"tidal_splash":
+			for m in _monsters_near(at, state.skill(c, "radius")):
+				_damage(m, dmg, 0, Color(0.6, 0.85, 1.0))
+			var n := int(state.skill(c, "count"))
+			for k in n:
+				var dir := Vector2.UP.rotated(lerpf(-0.9, 0.9, (k + 0.5) / n))
+				_spawn_ball(c, at, dir, cfg.split_scale, true)
+		&"thunder_chain":
+			var hit: Array[Enemy] = []
+			var from := at
+			var next: Enemy = target if is_instance_valid(target) and not target.dead else null
+			for k in int(state.skill(c, "links")):
+				if next == null:
+					var best := state.skill(c, "range")
+					for m in monsters():
+						var d := m.position.distance_to(from)
+						if not hit.has(m) and d <= best:
+							best = d
+							next = m
+				if next == null:
+					break
+				hit.append(next)
+				Fx.line(_fx, from, next.position, Color(1, 0.95, 0.45), 0.25)
+				from = next.position
+				next.stun(state.skill(c, "stun"))
+				next.add_control(state.skill(c, "stun"))
+				_damage(next, dmg, 0, Color(1, 0.95, 0.45))
+				next = null
+			sfx.play(&"zap")
+		&"bubble_storm":
+			var n := int(state.skill(c, "count"))
+			for k in n:
+				var b := _spawn_ball(c, at, Vector2.UP.rotated(TAU * k / n), state.ability(c, "bubble_scale"), true)
+				b.is_bubble = true
+				b.max_life = state.ability(c, "bubble_life")
+				b.damage_scale *= state.ability(c, "bubble_damage")
+			state.stats.bubbles += n
+		&"black_hole":
+			_vortices.add_child(Vortex.make(at, state.skill(c, "radius"), state.skill(c, "pull_speed"),
+					state.skill(c, "duration")))
+			for m in _monsters_near(at, state.skill(c, "radius")):
+				_damage(m, dmg, 0, Color(0.75, 0.6, 1.0))
+			sfx.play(&"chime")
+		&"jackpot":
+			glow_bonus = maxf(glow_bonus, state.skill(c, "bonus"))
+			if is_instance_valid(target):
+				_damage(target, dmg, 0, Color(1, 0.85, 0.3))
+			sfx.play(&"chime", 0.4)
+		&"sunburst":
+			for m in monsters():
+				m.stun(state.skill(c, "dazzle_time"))
+				m.add_control(state.skill(c, "dazzle_time"))
+				_damage(m, dmg, 0, Color(1, 0.92, 0.5))
+			sfx.play(&"chime", 0.2)
+		&"quake_stomp":
+			for m in _monsters_near(at, state.skill(c, "radius")):
+				if m.can_control() and not m.is_boss:
+					m.push(Vector2(0, -state.skill(c, "knockback") * m.control_strength()))
+					m.add_control(cfg.knockback_control)
+				_damage(m, dmg, 0)
+		&"shadow_rush":
+			if live:
+				ball.pierce_all = true
+			if is_instance_valid(target):
+				target.weaken(state.ability(c, "weak_time"), state.ability(c, "weak_mult"))
+				_damage(target, dmg, 0, Color(0.7, 0.5, 0.9))
+		&"thorn_nova":
+			var qd := maxi(1, roundi(state.compute_damage(c, 0, 1.0) * state.skill(c, "quill_damage")))
+			var n := int(state.skill(c, "count"))
+			for k in n:
+				_quills.add_child(Quill.make(at, Vector2.RIGHT.rotated(TAU * (k + 0.5) / n) * state.ability(c, "speed"), qd))
+			sfx.play(&"wall", 0.3)
+		&"jet_stream":
+			if live:
+				ball.speed *= state.skill(c, "speed_mult")
+				ball.boost *= state.skill(c, "boost")
+				ball.velocity = ball.velocity.normalized() * ball.speed
+		&"light_show":
+			for m in _monsters_near(at, state.skill(c, "radius")):
+				Fx.line(_fx, at, m.position, Color(1, 0.9, 0.45), 0.3)
+				Fx.ring(_fx, m.position, m.radius + 6.0, Color(1, 0.9, 0.45), 0.3)
+				_damage(m, dmg, 0, Color(1, 0.9, 0.45))
+			sfx.play(&"chime", 0.1)
+		_:
+			push_warning("%s: unknown skill %s" % [c.id, c.skill])
+	_skill_moment(c, slot, at, col)
+
+
+## What the player sees: a hit-stop and shake, the beast's ability pose big over the hit, a ring
+## in its colour and its skill name.
+func _skill_moment(c: CreatureData, slot: int, at: Vector2, col: Color) -> void:
+	juice.add_trauma(cfg.skill_trauma)
+	if quiet:
+		return
+	juice.hit_stop(cfg.skill_hit_stop)
+	Fx.ring(_fx, at, 70.0, col.lightened(0.3), 0.35)
+	Fx.ring(_fx, at, 40.0, Color(1, 0.95, 0.7), 0.25)
+	var look := state.art(slot)
+	var pose := &"ability" if look.has_anim(&"ability") else &"ready"
+	var spr := Sprite2D.new()
+	spr.name = "SkillPose"
+	spr.texture = look.anim_frame(pose, 0.0) if look.has_anim(pose) else look.icon()
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.position = Vector2(clampf(at.x, arena.position.x + 40, arena.end.x - 40), clampf(at.y, arena.position.y + 50, arena.end.y - 50))
+	spr.z_index = 20
+	spr.scale = Vector2.ONE * cfg.skill_pose_scale * 0.4
+	_fx.add_child(spr)
+	var t := cfg.skill_pose_time
+	var tw := spr.create_tween().set_ignore_time_scale(true)
+	tw.tween_property(spr, "scale", Vector2.ONE * cfg.skill_pose_scale, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if look.has_anim(pose):
+		tw.parallel().tween_method(func(k: float) -> void:
+			if is_instance_valid(spr):
+				spr.texture = look.anim_frame(pose, k), 0.0, t, t)
+	tw.tween_property(spr, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(spr.queue_free)
+	# Its skill name, above the pose (below it near the top of the arena).
+	var l := UiKit.label(c.skill_name.to_upper() + "!", 33, UiKit.GOLD, 8)
+	l.name = "SkillName"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(view.x, 44)
+	var above := spr.position.y - 32.0 * cfg.skill_pose_scale
+	l.position = Vector2(0, above - 44 if above - 44 > arena.position.y else spr.position.y + 28.0 * cfg.skill_pose_scale)
+	l.pivot_offset = l.size / 2.0
+	l.scale = Vector2(0.4, 0.4)
+	l.z_index = 21
+	_fx.add_child(l)
+	var lt := l.create_tween().set_ignore_time_scale(true)
+	lt.tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	lt.tween_interval(cfg.skill_shout_time * 0.6)
+	lt.tween_property(l, "modulate:a", 0.0, cfg.skill_shout_time * 0.4)
+	lt.tween_callback(l.queue_free)
 
 
 ## Bounce-count abilities (wall or monster): Thornhog's quills on its Nth bounce.
@@ -1488,6 +1672,21 @@ func _build_hud() -> void:
 		_slot_buttons.append(b)
 		_slot_art.append(art)
 		_slot_text.append(t)
+		# Skill meter: a thin bar along the slot's bottom edge.
+		var track := ColorRect.new()
+		track.color = Color(UiKit.OUTLINE, 0.85)
+		track.position = Vector2(3, SLOT.y - 7)
+		track.size = Vector2(SLOT.x - 6, 5)
+		track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(track)
+		var fill := ColorRect.new()
+		fill.name = "SkillMeter"
+		fill.position = Vector2(1, 1)
+		fill.size = Vector2(0, 3)
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		track.add_child(fill)
+		track.visible = state.squad[i].skill != &""
+		_slot_meter.append(fill)
 	# HP and wave progress, bottom left: wood-framed bars (concept_11).
 	var y := view.y - BOTTOM_UI + 10
 	_hp_bar = HudBar.make(BAR_W, UiKit.GREEN, "HP")
@@ -1601,6 +1800,12 @@ func _refresh_slots() -> void:
 			if k < 1.0:
 				hop = roundf(sin(k * PI) * f.slot_hop)
 		art.position.y = -hop
+		# Skill meter: fills in the beast's colour; full, it pulses gold.
+		if c.skill != &"":
+			var full := state.skill_ready(i)
+			var k := float(state.charge[i]) / maxf(1.0, c.skill_charge)
+			_slot_meter[i].size.x = roundf((SLOT.x - 8) * k)
+			_slot_meter[i].color = UiKit.GOLD.lerp(Color.WHITE, 0.2 + 0.2 * sin(anim_t * 10.0)) if full else c.placeholder_color
 
 
 func _show_combo(combo: int) -> void:

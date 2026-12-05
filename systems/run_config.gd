@@ -37,6 +37,19 @@ extends Resource
 ## Stops near-horizontal bounces from ping-ponging forever (0..1 share of speed).
 @export_range(0.05, 0.6) var min_vertical: float = 0.22
 
+## Times a launched beast bounces off the fence on the way down before it goes home (a wall
+## bounce). docs/design/skills.md
+@export var fence_bounces: int = 1
+
+@export_group("Skills")
+## The skill moment (docs/design/skills.md): a hit-stop, the beast's ability pose drawn big
+## over the hit for skill_pose_time seconds, its skill name shouted, a shake.
+@export var skill_hit_stop: float = 0.12
+@export var skill_pose_time: float = 0.7
+@export var skill_pose_scale: float = 3.0
+@export var skill_trauma: float = 0.6
+@export var skill_shout_time: float = 0.9
+
 @export_group("Damage")
 ## Damage multiplier added per bounce of the same launch: dmg = base * (1 + bounces * step).
 @export var combo_step: float = 0.12

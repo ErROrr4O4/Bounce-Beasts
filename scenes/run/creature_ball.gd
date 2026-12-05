@@ -54,6 +54,12 @@ var max_life := 0.0
 ## Bounces this launch; drives the combo damage multiplier.
 var bounces := 0
 var home := Vector2.ZERO
+## Fence bounces left (RunConfig.fence_bounces): coming down past fence_y bounces it back up
+## (a wall bounce) instead of going home. docs/design/skills.md
+var fence_left := 0
+var fence_y := INF
+## Its skill meter is full: the next monster hit fires the skill (glows in flight).
+var skill_ready := false
 var timeout := 9.0
 var min_vertical := 0.22
 
@@ -206,8 +212,17 @@ func _physics_process(delta: float) -> void:
 		if _done or _recalled:
 			return
 	_keep_angle()
-	# Coming back down past the launcher = home.
-	if global_position.y > home.y and velocity.y > 0.0:
+	# Coming down onto the fence: bounce once (a wall bounce), then past the launcher = home.
+	if fence_left > 0 and global_position.y > fence_y and velocity.y > 0.0:
+		fence_left -= 1
+		global_position.y = fence_y
+		velocity.y = -absf(velocity.y)
+		bounces += 1
+		_burst()
+		if not sleigh.is_empty():
+			sleigh.walls.append(sleigh.pts.size())
+		hit_wall.emit(self)
+	elif global_position.y > home.y and velocity.y > 0.0:
 		finish()
 	elif max_life > 0.0 and _age >= max_life:
 		finish()
@@ -622,6 +637,10 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, radius * wob, 0.0, TAU, 24, Color(0.85, 0.97, 1.0, 0.9), 1.5)
 		draw_circle(Vector2(-radius * 0.35, -radius * 0.35), radius * 0.22, Color(1, 1, 1, 0.85))
 		return
+	if skill_ready and creature:
+		var k := 0.5 + 0.5 * sin(_life * 10.0)
+		draw_circle(Vector2.ZERO, radius + 7.0 + 2.0 * k, Color(creature.placeholder_color, 0.25 + 0.2 * k))
+		draw_arc(Vector2.ZERO, radius + 7.0 + 2.0 * k, 0.0, TAU, 28, Color(1, 0.95, 0.6, 0.9), 2.0)
 	if boost > 1.0:
 		draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.3, 0.8), 2.0)
 	var tex: Texture2D = null

@@ -20,6 +20,14 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 ## docs/design/creatures_batch2.md. Read with param(); a missing key is a data error.
 @export var ability_params: Dictionary = {}
 @export_multiline var description: String = ""
+## Charged skill (docs/design/skills.md): every monster hit by this beast adds 1 charge;
+## skill_charge hits fill it and the next hit fires `skill` (run.gd _fire_skill).
+@export var skill: StringName = &""
+@export var skill_name: String = ""
+@export_multiline var skill_text: String = ""
+@export var skill_charge: int = 8
+## The skill's numbers (keys per skill in docs/design/skills.md). Read with skill_param().
+@export var skill_params: Dictionary = {}
 ## How it looks in flight, matching its ability (data/fx/trails/). Every new creature gets one.
 @export var trail: TrailStyle
 ## Forms 2 and 3 of this line (form 1 is this resource). See docs/design/theme_and_evolution.md.
@@ -91,6 +99,14 @@ func form_damage_bonus(form: int) -> int:
 func form_radius_scale(form: int) -> float:
 	var f := form_data(form)
 	return f.radius_scale if f else 1.0
+
+
+## One skill number from skill_params. A missing key warns and returns 0.
+func skill_param(key: String) -> float:
+	if not skill_params.has(key):
+		push_warning("%s: skill_params has no '%s'" % [id, key])
+		return 0.0
+	return float(skill_params[key])
 
 
 ## One ability number from ability_params. A missing key warns and returns 0 so a typo shows up.
