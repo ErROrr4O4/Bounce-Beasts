@@ -9,3 +9,7 @@ id = &"w1_s1"
 display_name = "Meadow Edge"
 blurb = "Little Gloomlets are spilling out of the bushes. Flick your beasts up and bounce them off the walls!"
 config = ExtResource("2_cfg")
+rec_level = 1
+team_size = 2
+guest = &"jelly_slime"
+joins = &"jelly_slime"

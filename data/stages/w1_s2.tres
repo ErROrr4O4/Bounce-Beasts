@@ -9,3 +9,5 @@ id = &"w1_s2"
 display_name = "Bramble Path"
 blurb = "Murkbats flutter side to side. Bank your shots off the walls to catch them."
 config = ExtResource("2_cfg")
+rec_level = 2
+team_size = 2

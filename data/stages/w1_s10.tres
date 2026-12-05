@@ -10,3 +10,4 @@ display_name = "Gloom Tower"
 blurb = "World boss! The Gloom King waits in the old tower. Hold the line for 5 waves and break the crown."
 config = ExtResource("2_cfg")
 boss_rank = 2
+rec_level = 10

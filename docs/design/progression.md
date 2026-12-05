@@ -72,7 +72,7 @@ cap, star up with shards, evolve, then level and skill up further.
 
 ### Pacing: content must last (owner direction)
 Nothing maxes out in weeks. Two levers set the pace, both free and never sold:
-- **Sunseeds** (~8 a week, front-loaded by first clears so the first Form 2 happens in week 1)
+- **Sunseeds** (~8 a week; the beginner login gift front-loads 30 so the starters reach Form 2 on days 1-3)
   gate evolution. One creature needs 40, so they are the long-term limiter.
 - **The ★4 cap on Wild Shards** means ★5 always needs the creature's own shards.
 
@@ -81,7 +81,7 @@ Simulated free player, 6 pulls a day, everything aimed at one favourite
 
 | Goal | Common | Rare | Epic | Legendary |
 |---|---|---|---|---|
-| Form 2 | 2 weeks (1 week with first-clear Sunseeds) | same | same | same |
+| Form 2 | 2 weeks (days 1-3 for the starters, login gift) | same | same | same |
 | Form 3 | 5 weeks | 5 weeks | 5 weeks | 5 weeks |
 | ★5 (median / unlucky 10%) | 10 / 12 weeks | 7 / 10 weeks | 9 / 14 weeks | 7 / 11 weeks |
 
@@ -91,7 +91,7 @@ Sunseeds are shared:
 
 | Milestone | Time for a daily free player |
 |---|---|
-| First Form 2 | Starters: day 1-3 (story first clears, `onboarding.md`); other beasts: week 1 |
+| First Form 2 | Starters: day 1-3 (beginner login gift, `onboarding.md`); other beasts: week 1 |
 | Favourite at Form 3 | ~5 weeks |
 | Favourite fully maxed | ~3 months |
 | A full squad (3) at Form 3 | ~4 months |
@@ -120,7 +120,8 @@ creatures and harder challenges*, not bigger numbers:
 | Element Crystals (7) | Skills | Stages of that element's world, daily quests | Skill-ups |
 | Shards (per creature) | Stars | Duplicates, story (starters), event shops | Star-ups |
 | Wild Shards | Shards for any creature | Daily quests, boss clears, event shops, overflow past ★5 | Star-ups of any creature |
-| Sunseeds | Evolution | Boss clears, first clears, daily quests (never sold) | Form 2 and Form 3 |
+| Sunseeds | Evolution | Login gift, summons, events, mail, missions, shop (never from stages; owner 2026-12-05) | Form 2 and Form 3 |
+| Treats | Level up (Treats = current level) | Stages: 1 per wave, 5 on a first clear | Every level |
 | Pull Tickets / Gems / Event tokens | As in the economy draft | | |
 
 Sunseeds, Element Crystals and Shards are **never sold for money**; Gems buy Pull Tickets and
@@ -129,7 +130,7 @@ cosmetics only. Paying speeds up *collecting*; playing is what makes a creature 
 ## 5. In the code today (Phase 3, 2026-12-05)
 - Rules in data: `data/economy/progression.tres` (`ProgressionRules`: level caps 10/20/30 per
   form, level cost `round(15 * L^1.25)` coins, +4 % damage per level, star costs 10/30/60/100
-  shards, star damage, coins per wave and win bonus, first-clear Sunseeds by stage rank) and
+  shards, star damage, coins per wave and win bonus, first-clear Treats and Gems; stages pay no Sunseeds) and
   `data/economy/evolution.tres` (`EvolutionRules`: level 10/20, Sunseeds 10/30, star gates
   2/4; `missing()` lists what is still needed).
 - Saved per beast: level, stars, form (`GameData.level_up`, `star_up`, `evolve`). Real runs use
@@ -138,6 +139,6 @@ cosmetics only. Paying speeds up *collecting*; playing is what makes a creature 
 - Beast page (Beasts tab → tap a beast): level and cap, stars, shard meter, LEVEL UP / STAR UP /
   EVOLVE with the price or what is missing, and the evolution moment (`EvolveMoment`, look in
   `data/economy/evolve_look.tres`; gold glow instead of a white flash with Reduce flashing).
-- Results pay coins (per wave cleared plus a win bonus) and Sunseeds on a first clear.
+- Results pay Coins and Treats (per wave cleared plus a win bonus, growing 3 % per stage) and Gems on a first clear (`onboarding.md` 2.4).
 - Not built yet: skills, star traits, Form 2-3 ability upgrades for non-starter beasts,
   recommended levels per stage and the onboarding story (next design doc).

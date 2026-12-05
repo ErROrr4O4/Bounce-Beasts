@@ -4,7 +4,7 @@ class_name SaveGame
 extends RefCounted
 
 ## Bump when the shape changes, and add a migration from the old version to MIGRATIONS.
-const VERSION := 1
+const VERSION := 2
 
 enum Status { OK, NONE, NEWER, CORRUPT }
 
@@ -52,11 +52,31 @@ static func migrate(d: Dictionary) -> Dictionary:
 	var v := int(d.get("version", 1))
 	while v < VERSION:
 		match v:
+			1:
+				_v1_to_v2(d)
 			_:
-				pass   # v1 is the first shipped shape; future steps go here (v -> v + 1).
+				pass
 		v += 1
 	d["version"] = v
 	return d
+
+
+## v2 (2026-12-05, docs/design/onboarding.md): Dewdrop and Sparkbug join through the story
+## instead of starting on loan, so a v1 player keeps all three starters, skips the tutorial and
+## has seen the stories and guides.
+static func _v1_to_v2(d: Dictionary) -> void:
+	var beasts: Dictionary = d.get("beasts", {})
+	for id: String in ["ember_fox", "jelly_slime", "bolt_beetle"]:
+		if not beasts.has(id):
+			beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": 0, "skill": 1}
+	d["beasts"] = beasts
+	var stages: Dictionary = d.get("stages", {})
+	var done: Array = stages.get("cleared", [])
+	if not done.has("w1_t"):
+		done.append("w1_t")
+	stages["cleared"] = done
+	d["stages"] = stages
+	d["onboarding"] = {"stories": ["intro", "trapped", "brood"], "guides": ["level_up", "summon"]}
 
 
 ## Removes everything about one save from disk (RESET ALL).

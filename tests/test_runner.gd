@@ -48,6 +48,7 @@ const TESTS := [
 	"test_practice_battle",
 	"test_form_trails",
 	"test_progression",
+	"test_onboarding_rules",
 	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
@@ -88,6 +89,7 @@ func _initialize() -> void:
 	SaveGame.erase(TEST_SAVE)
 	gd.load_game()
 	gd.unlock_all()
+	gd.login["last"] = gd.today()   # today's gift taken: no gift popup over the screens under test
 	for t: String in TESTS:
 		var ok: Variant = await call(t)
 		if ok != true:
@@ -437,6 +439,9 @@ func test_hub_tabs_and_back() -> bool:
 	gd.event_preview = true
 	var was_cleared: Dictionary = gd.cleared.duplicate()
 	gd.cleared.clear()   # tests run with everything unlocked; the map checks want a fresh path
+	gd.cleared[gd.new_player.tutorial.id] = true
+	var keep_unlocks: UnlockRules = gd.unlocks
+	gd.unlocks = UnlockRules.new()   # every tab open here; test_unlocks checks the locks
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
@@ -476,7 +481,11 @@ func test_hub_tabs_and_back() -> bool:
 	gd.load_game()
 	check(gd.cleared.has(gd.world.stages[0].id) and gd.cleared.size() == 1, "cleared stages are kept in the save")
 	gd.cleared = was_cleared
+	gd.unlocks = keep_unlocks
 	gd.save_now()
+	hub.pop()
+	hub.open_world_map()   # rebuilt now that World 1 is cleared again
+	map = hub.stack[0]
 	var w2_tab: Button = map.find_child("World2", true, false)
 	check(map.find_child("World1", true, false) != null and w2_tab != null, "the map has a tab per world")
 	w2_tab.pressed.emit()
@@ -1454,7 +1463,7 @@ func test_chosen_squad() -> bool:
 	# Pre-battle: only owned beasts, team in tap order, START needs a full team.
 	var have: Array[StringName] = [&"ember_fox", &"zipwing", &"budhop", &"pebblepup"]
 	var started := []
-	var stage: StageData = gd.world.stages[0]
+	var stage: StageData = gd.world.stages[5]   # a full team of three, no story guest
 	var pre := PreBattle.make(stage, gd.world, gd.creatures, {}, func(team: Array[StringName]) -> void: started.append(team), func() -> void: pass,
 			[&"jelly_slime", &"zipwing"] as Array[StringName], have)
 	check(pre.squad_ids == ([&"zipwing"] as Array[StringName]), "a remembered team keeps only owned beasts (%s)" % [pre.squad_ids])
@@ -1902,17 +1911,19 @@ func test_save_system() -> bool:
 	gd.load_game()
 	check(gd.saving_enabled and FileAccess.file_exists(path), "a new player is saved at once")
 	var np: NewPlayer = gd.new_player
-	check(np.starters.all(func(id: StringName) -> bool: return gd.owned.has(id)) and gd.owned.size() == np.starters.size(), "a new player has the three starters (on loan) and nothing else")
+	check(np.starters == ([&"ember_fox"] as Array[StringName]) and gd.owned.has(&"ember_fox") and not gd.owned.has(&"bolt_beetle"), "a new player starts with Emberkit only")
 	check(gd.favorite == &"jelly_slime" and gd.cleared.has(&"w1_s1"), "old playtest prefs are imported")
-	check(gd.beasts.has(np.starters[0]) and not gd.beasts.has(np.starters[1]), "a starter joins for good at its story stage")
+	check(gd.beasts.has(&"jelly_slime") and not gd.beasts.has(&"bolt_beetle"), "Dewdrop joins for good when 1-1 is cleared (StageData.joins)")
 	var pid := String(gd.account.player_id)
 	check(pid.length() == 32 and gd.account.provider == "guest", "every player gets a guest account id")
-	gd.squad = [np.starters[1], np.starters[0]] as Array[StringName]
+	gd.squad = [&"jelly_slime", &"ember_fox"] as Array[StringName]
+	gd.energy["value"] = 3
 	gd.energy["run_open"] = "w1_s2"
+	gd.energy["run_cost"] = 1
 	gd.save_now()
 	gd.load_game()
-	check(gd.squad == ([np.starters[1], np.starters[0]] as Array[StringName]), "the squad is saved")
-	check(String(gd.energy.run_open) == "", "a run left open by a killed app is closed on load")
+	check(gd.squad == ([&"jelly_slime", &"ember_fox"] as Array[StringName]), "the squad is saved")
+	check(String(gd.energy.run_open) == "" and int(gd.energy.value) >= 4, "a run left open by a killed app is closed and refunded on load")
 	check(String(gd.account.player_id) == pid, "the account id never changes")
 	gd.unlock_all()
 	gd.load_game()
@@ -1920,6 +1931,7 @@ func test_save_system() -> bool:
 	gd.reset_all()
 	gd.load_game()
 	check(gd.owned.size() == np.starters.size() and gd.cleared.is_empty() and String(gd.account.player_id) == pid, "RESET ALL starts a new player with the same account")
+	gd.cleared[np.tutorial.id] = true   # else the hub sends the new player into the tutorial
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
@@ -2159,10 +2171,14 @@ func test_progression() -> bool:
 	var id := &"ember_fox"
 	gd.beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": 0, "skill": 1}
 	gd.wallet["coins"] = 0
+	gd.wallet["treats"] = 0
 	gd.wallet["sunseeds"] = 0
 	check(gd.level_cost(id) == rules.level_cost(1) and rules.level_cost(5) > rules.level_cost(1), "levels cost Coins, more each level")
+	check(gd.level_treats(id) == rules.treat_cost(1) and rules.treat_cost(5) > rules.treat_cost(1), "and Treats, more each level")
 	check(not gd.level_up(id) and gd.beast(id).level == 1, "no Coins, no level")
 	gd.wallet["coins"] = 100000
+	check(not gd.level_up(id) and gd.currency("coins") == 100000, "Coins but no Treats: no level, nothing spent")
+	gd.wallet["treats"] = 100000
 	for i in 40:
 		gd.level_up(id)
 	check(gd.beast(id).level == rules.level_cap(1), "levels stop at Form 1's cap (%d)" % gd.beast(id).level)
@@ -2180,16 +2196,23 @@ func test_progression() -> bool:
 	check(power_before > 1.0, "levels and stars add damage (x%.2f)" % power_before)
 	var saved: Dictionary = SaveGame.read(gd.save_path).data
 	check(int(saved.beasts["ember_fox"].form) == 2 and int(saved.beasts["ember_fox"].level) == rules.level_cap(1), "it is saved at once")
-	# Runs pay: Coins per wave (a loss too) and Sunseeds for a first clear only.
-	var stage: StageData = gd.world.stages[4]
+	# Runs pay Coins and Treats per wave (a loss too), more on a first clear, plus Gems; never
+	# Sunseeds or shards (owner 2026-12-05). Pay grows with the stage.
+	var w1: WorldData = gd.worlds[0]
+	var stage: StageData = w1.stages[4]
 	gd.cleared.erase(stage.id)
-	gd.wallet["coins"] = 0
+	gd.wallet["sunseeds"] = 0
+	var m := rules.stage_mult(4)
 	var lost: Dictionary = gd.reward_run(false, 2, stage)
-	check(lost.coins == 2 * rules.coins_per_wave and lost.sunseeds == 0, "a loss pays for the waves it cleared")
+	check(lost.coins == roundi(2 * rules.coins_per_wave * m) and lost.treats == roundi(2 * rules.treats_per_wave * m) and lost.gems == 0, "a loss pays for the waves it cleared")
 	var won: Dictionary = gd.reward_run(true, 5, stage)
-	check(won.coins == 5 * rules.coins_per_wave + rules.coins_win_bonus and won.sunseeds == rules.first_clear_sunseeds[stage.boss_rank], "a first clear pays Sunseeds (%d)" % won.sunseeds)
+	check(won.coins == roundi((5 * rules.coins_per_wave + rules.coins_win_bonus + rules.first_clear_coins) * m) and won.gems == rules.first_clear_gems[stage.boss_rank], "a first clear pays extra Coins and Gems (%s)" % [won])
+	check(gd.currency("sunseeds") == 0, "stages never pay Sunseeds")
 	gd.mark_cleared(stage.id)
-	check(gd.reward_run(true, 5, stage).sunseeds == 0, "a repeat clear pays Coins only")
+	var again: Dictionary = gd.reward_run(true, 5, stage)
+	check(again.gems == 0 and again.coins < won.coins, "a repeat clear pays less and no Gems")
+	check(rules.run_pay(true, 5, 0, 0, false).coins == 100 and rules.run_pay(true, 5, 19, 0, false).coins == 157, "a win pays 100 Coins on 1-1 and 157 on 2-10 (onboarding.md 2.2)")
+	check(gd.stage_index(w1.stages[0]) == 0 and gd.stage_index(gd.worlds[1].stages[9]) == 19 and gd.stage_index(gd.new_player.tutorial) == -1, "stage index: 1-1 is 0, 2-10 is 19, the tutorial is in no world")
 	# A real run uses the saved form and power.
 	var run: Node = load("res://scenes/run/run.tscn").instantiate()
 	run.squad_ids = [id, &"jelly_slime", &"bolt_beetle"] as Array[StringName]
@@ -2403,3 +2426,100 @@ func test_banner_showcase() -> bool:
 	hub.free()
 	gd.event_preview = was_preview
 	return true
+
+
+## Energy, stage and world locks, feature unlocks, the login gift, story teams and the v1 -> v2
+## save migration (docs/design/onboarding.md).
+func test_onboarding_rules() -> bool:
+	var RUN_SCRIPT: GDScript = load("res://scenes/run/run.gd")
+	var gd: Node = root.get_node("GameData")
+	var keep := (gd.capture() as Dictionary).duplicate(true)
+	var w1: WorldData = gd.worlds[0]
+	var w2: WorldData = gd.worlds[1]
+	var er: EnergyRules = gd.energy_rules
+	var per := int(er.regen_minutes * 60.0)
+	# Energy: refills one point per regen period up to the cap; the clock waits when full.
+	gd.energy = {"value": 2, "last_refill": 1000, "run_open": "", "run_cost": 0}
+	gd.refresh_energy(1000 + per * 3 + 5)
+	check(int(gd.energy.value) == 5 and int(gd.energy.last_refill) == 1000 + per * 3, "energy refills one point per %d min" % int(er.regen_minutes))
+	gd.refresh_energy(1000 + per * 100)
+	check(int(gd.energy.value) == er.max_energy, "and stops at the cap")
+	# World 1 first clears and the tutorial are free; replays and World 2 cost energy.
+	gd.cleared.clear()
+	check(gd.run_cost(w1.stages[0]) == 0 and gd.run_cost(gd.new_player.tutorial) == 0, "World 1 first clears and the tutorial cost no energy")
+	gd.cleared[w1.stages[0].id] = true
+	check(gd.run_cost(w1.stages[0]) == er.run_cost and gd.run_cost(w2.stages[0]) == er.run_cost, "replays and World 2 cost energy")
+	gd.energy["value"] = er.max_energy
+	gd.energy["last_refill"] = SaveGame.now()
+	check(gd.start_run(w2.stages[0]) and int(gd.energy.value) == er.max_energy - er.run_cost, "starting a run pays for it")
+	gd.end_run(false)
+	check(int(gd.energy.value) == er.max_energy and String(gd.energy.run_open) == "", "a loss gives the energy back")
+	gd.start_run(w2.stages[0])
+	gd.end_run(true)
+	check(int(gd.energy.value) == er.max_energy - er.run_cost, "a win keeps it spent")
+	gd.energy["value"] = 0
+	check(not gd.start_run(w2.stages[0]) and gd.energy_wait() > 0, "no energy: no run, and the wait is known")
+	# Locks: the tutorial opens World 1, each stage opens the next, 1-10 opens World 2.
+	gd.cleared.clear()
+	check(not gd.world_open(w1) and not gd.stage_open(w1.stages[0]), "before the tutorial the stage map is shut")
+	gd.cleared[gd.new_player.tutorial.id] = true
+	check(gd.stage_open(w1.stages[0]) and not gd.stage_open(w1.stages[1]), "the tutorial opens 1-1 only")
+	gd.cleared[w1.stages[0].id] = true
+	check(gd.stage_open(w1.stages[1]) and not gd.world_open(w2), "clearing 1-1 opens 1-2, World 2 stays shut")
+	for st in w1.stages:
+		gd.cleared[st.id] = true
+	check(gd.world_open(w2) and gd.stage_open(w2.stages[0]) and not gd.stage_open(w2.stages[1]), "clearing 1-10 opens World 2 at 2-1")
+	# Recommended levels never fall and every stage has one.
+	var last := 0
+	var rising := true
+	for w in gd.worlds:
+		for st in w.stages:
+			rising = rising and st.rec_level >= maxi(last, 1)
+			last = st.rec_level
+	check(rising and last >= 20, "every stage has a recommended level and it never falls (%d at the end)" % last)
+	# Feature unlocks read one rule for the lock and its text.
+	gd.cleared.clear()
+	check(not gd.is_unlocked(&"summon") and gd.unlock_text(&"summon") == "Clear 1-5 Brood Hollow to unlock Summon", "Summon is locked with its reason")
+	check(not gd.is_unlocked(&"event") and gd.unlock_text(&"event").begins_with("Clear 2-10"), "the event waits for World 2")
+	check(gd.is_unlocked(&"settings"), "a feature with no rule is open")
+	gd.cleared[&"w1_s5"] = true
+	check(gd.is_unlocked(&"summon") and gd.unlocked_by(&"w1_s5").has(&"summon"), "clearing 1-5 unlocks Summon")
+	# Story teams: Dewdrop guests at 1-1 and joins; Sparkbug guests at 1-5.
+	var t11: Array[StringName] = RUN_SCRIPT.stage_team(w1.stages[0], [&"ember_fox", &"jelly_slime", &"bolt_beetle"] as Array[StringName])
+	check(t11 == ([&"ember_fox", &"jelly_slime"] as Array[StringName]), "1-1: Emberkit with Dewdrop as guest (%s)" % [t11])
+	var t15: Array[StringName] = RUN_SCRIPT.stage_team(w1.stages[4], [&"ember_fox", &"jelly_slime", &"zipwing"] as Array[StringName])
+	check(t15 == ([&"ember_fox", &"jelly_slime", &"bolt_beetle"] as Array[StringName]), "1-5: Sparkbug fights in the last slot (%s)" % [t15])
+	var t12: Array[StringName] = RUN_SCRIPT.stage_team(w1.stages[1], [&"ember_fox", &"jelly_slime", &"zipwing"] as Array[StringName])
+	check(t12.size() == 2, "1-2 to 1-4 field two beasts")
+	gd.beasts.erase(&"jelly_slime")
+	gd.beasts.erase(&"bolt_beetle")
+	gd.mark_cleared(w1.stages[0].id)
+	check(gd.beasts.has(&"jelly_slime"), "clearing 1-1 gives Dewdrop for good")
+	var pre := PreBattle.make(w1.stages[4], w1, gd.creatures, {}, func(_t: Array[StringName]) -> void: pass, func() -> void: pass,
+			[] as Array[StringName], [&"ember_fox", &"jelly_slime"] as Array[StringName])
+	root.add_child(pre)
+	await process_frame
+	check(pre.pick_count() == 2 and pre.find_child("Guest", true, false) != null, "pre-battle locks the guest in the last slot")
+	check((pre.find_child("RecLevel", true, false) as Label).text.contains("Recommended Lv 5"), "and shows the recommended level")
+	pre.free()
+	# Login gift: one a day in order; shards for a beast not met yet wait for it.
+	gd.login = {"day": 0, "last": ""}
+	gd.wallet["sunseeds"] = 0
+	check(gd.login_claimable("2026-12-05"), "day 1's gift is ready")
+	gd.claim_login("2026-12-05")
+	check(gd.currency("sunseeds") == 10 and not gd.login_claimable("2026-12-05"), "it gives Sunseeds and only once a day")
+	check(gd.login_claimable("2026-12-06"), "the next day brings the next gift")
+	gd.claim_login("2026-12-06")
+	gd.claim_login("2026-12-07")
+	check(gd.currency("shards:bolt_beetle") == 10, "Sparkbug's shards wait until it joins")
+	gd.grant_beast(&"bolt_beetle")
+	check(int(gd.beast(&"bolt_beetle").shards) == 10 and gd.currency("shards:bolt_beetle") == 0, "and are its own when it joins")
+	# v1 saves keep all three starters and skip the story.
+	var old := {"version": 1, "beasts": {"ember_fox": {"level": 4}}, "stages": {"cleared": ["w1_s1"]}}
+	var up := SaveGame.migrate(old)
+	check(int(up.version) == SaveGame.VERSION and (up.beasts as Dictionary).has("bolt_beetle") and (up.stages.cleared as Array).has("w1_t"), "a v1 save keeps the three starters and skips the tutorial")
+	check(int(up.beasts.ember_fox.level) == 4 and (up.onboarding.stories as Array).has("intro"), "keeps its levels and has seen the stories")
+	gd.apply(keep)
+	gd.save_now()
+	return true
+

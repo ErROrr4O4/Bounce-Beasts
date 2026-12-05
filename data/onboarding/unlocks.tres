@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UnlockRules" format=3]
+
+[ext_resource type="Script" path="res://systems/unlock_rules.gd" id="1_ul"]
+
+[resource]
+script = ExtResource("1_ul")
+after_stage = {
+&"beasts": &"w1_s2",
+&"event": &"w2_s10",
+&"home_beast": &"w1_s6",
+&"summon": &"w1_s5"
+}
+names = {
+&"beasts": "Beasts and Level Up",
+&"event": "Events",
+&"home_beast": "Home Beast",
+&"summon": "Summon"
+}

@@ -9,3 +9,4 @@ id = &"w2_s8"
 display_name = "Shellback Den"
 blurb = "A Big Shellcap guards the den at the end. Its shell blocks almost every hit from below."
 config = ExtResource("2_cfg")
+rec_level = 18

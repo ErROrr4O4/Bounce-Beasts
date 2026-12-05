@@ -22,6 +22,9 @@ extends Resource
 
 @export_group("Player")
 @export var player_max_hp: int = 40
+## Tutorial only (> 0): a monster that reaches the line is thrown back up this far instead of
+## hurting, so the run cannot be lost.
+@export var no_defeat_pushback: float = 0.0
 
 @export_group("Launch")
 ## Creatures fly at a constant speed with no gravity; they bounce off walls and monsters.

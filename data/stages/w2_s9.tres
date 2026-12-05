@@ -9,3 +9,4 @@ id = &"w2_s9"
 display_name = "Spore Gate"
 blurb = "Every mushroom of the forest at the gate. Read the board before each shot."
 config = ExtResource("2_cfg")
+rec_level = 19

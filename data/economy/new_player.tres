@@ -1,16 +1,18 @@
 [gd_resource type="Resource" script_class="NewPlayer" format=3]
 
 [ext_resource type="Script" path="res://systems/new_player.gd" id="1_np"]
+[ext_resource type="Resource" path="res://data/stages/w1_t.tres" id="2_tut"]
 
 [resource]
 script = ExtResource("1_np")
-starters = Array[StringName]([&"ember_fox", &"jelly_slime", &"bolt_beetle"])
-join_stages = Array[StringName]([&"w1_s1", &"w1_s2", &"w1_s3"])
+starters = Array[StringName]([&"ember_fox"])
+tutorial = ExtResource("2_tut")
 wallet = {
 "coins": 0,
 "limited_tickets": 0,
 "sunseeds": 0,
-"tickets": 10
+"tickets": 10,
+"treats": 0
 }
 testing_tools = true
 events_always_on = true
@@ -21,5 +23,6 @@ unlock_wallet = {
 "snowflakes": 9999,
 "sunseeds": 999,
 "tickets": 999,
+"treats": 9999,
 "wild_shards": 999
 }

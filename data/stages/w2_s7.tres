@@ -9,3 +9,4 @@ id = &"w2_s7"
 display_name = "Root Tunnels"
 blurb = "Shellcaps march under the roots with bats overhead. Wall shots win here."
 config = ExtResource("2_cfg")
+rec_level = 17

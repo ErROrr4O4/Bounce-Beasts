@@ -13,7 +13,7 @@ var events: Dictionary = {}  # StringName -> EventData
 const WORLD_PATHS := ["res://data/stages/world_1.tres", "res://data/stages/world_2.tres"]
 var worlds: Array[WorldData] = []
 ## The world shown on the Play tab and its stage map.
-## shortcut: every world is open for playtests; save (Phase 3) unlocks World 2 after World 1.
+## A world opens when the last stage of the world before it is cleared (world_open).
 var world: WorldData
 ## The stage the next run plays; set by the pre-battle screen. Null: the default run config.
 var current_stage: StageData
@@ -106,6 +106,11 @@ var favorite: StringName = &""
 var favorite_form := 1
 var cleared: Dictionary = {}  # stage id -> true
 var event_state: Dictionary = {}  # event id -> {tickets_bought}
+var onboarding: Dictionary = {"stories": [], "guides": []}   # seen story ids, finished guide ids
+var login: Dictionary = {"day": 0, "last": ""}   # beginner gifts claimed, UTC date of the last
+var energy_rules: EnergyRules = preload("res://data/economy/energy.tres")
+var login_rules: LoginRules = preload("res://data/economy/login.tres")
+var unlocks: UnlockRules = preload("res://data/onboarding/unlocks.tres")
 
 
 ## Loads the save; a new player when there is none (importing old playtest prefs).
@@ -127,8 +132,8 @@ func load_game() -> void:
 			apply(_new_player_state(""))
 			_import_prefs()
 	# A run that was paid for and never finished (app killed) is refunded like a loss.
-	if String(energy.get("run_open", "")) != "":
-		energy["run_open"] = ""
+	end_run(false)
+	refresh_energy()
 	_loading = false
 	save_now()
 
@@ -156,6 +161,8 @@ func capture() -> Dictionary:
 		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing},
 		"stats": stats,
 		"events": event_state,
+		"onboarding": onboarding,
+		"login": login,
 	}
 
 
@@ -182,7 +189,13 @@ func apply(d: Dictionary) -> void:
 		wallet[k] = maxi(0, int(w[k]))
 	pity = (d.get("pity", {}) as Dictionary).duplicate(true)
 	var e: Dictionary = d.get("energy", {})
-	energy = {"value": int(e.get("value", 0)), "last_refill": int(e.get("last_refill", SaveGame.now())), "run_open": String(e.get("run_open", ""))}
+	energy = {"value": int(e.get("value", 0)), "last_refill": int(e.get("last_refill", SaveGame.now())),
+		"run_open": String(e.get("run_open", "")), "run_cost": int(e.get("run_cost", 0))}
+	var ob: Dictionary = d.get("onboarding", {})
+	onboarding = {"stories": (ob.get("stories", []) as Array).map(func(x: Variant) -> String: return String(x)),
+		"guides": (ob.get("guides", []) as Array).map(func(x: Variant) -> String: return String(x))}
+	var lg: Dictionary = d.get("login", {})
+	login = {"day": maxi(0, int(lg.get("day", 0))), "last": String(lg.get("last", ""))}
 	stats = (d.get("stats", {}) as Dictionary).duplicate(true)
 	event_state.clear()
 	var evs: Dictionary = d.get("events", {})
@@ -213,7 +226,7 @@ func _new_player_state(player_id: String) -> Dictionary:
 		"energy": {"value": e.max_energy, "last_refill": SaveGame.now(), "run_open": ""}}
 
 
-## Owned = beasts in the save, plus the starters on loan until their story stage is cleared.
+## Owned = beasts in the save, plus the starters (Emberkit) a new player begins with.
 func _refresh_owned() -> void:
 	var o: Array[StringName] = []
 	for id: StringName in beasts:
@@ -224,12 +237,22 @@ func _refresh_owned() -> void:
 	owned = o
 
 
-## Gives a creature for good (pull, story, UNLOCK ALL). Already owned: nothing yet (shards
-## come with the shards step).
+## Gives a creature for good (pull, story, UNLOCK ALL), with any shards that waited for it
+## (a login gift for a beast not met yet). Already owned: nothing (summons give shards).
 func grant_beast(id: StringName) -> void:
 	if creatures.has(id) and not beasts.has(id):
-		beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": 0, "skill": 1}
+		var waiting := currency("shards:" + String(id))
+		wallet.erase("shards:" + String(id))
+		beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": waiting, "skill": 1}
 		_refresh_owned()
+
+
+## Shards for one beast; kept in the wallet until the beast joins.
+func add_shards(id: StringName, n: int) -> void:
+	if beasts.has(id):
+		beasts[id]["shards"] = int(beasts[id]["shards"]) + n
+	else:
+		wallet["shards:" + String(id)] = currency("shards:" + String(id)) + n
 
 
 # ---------------------------------------------------------------- growing beasts (progression.md)
@@ -252,12 +275,19 @@ func level_cost(id: StringName) -> int:
 	return progression.level_cost(int(b.level))
 
 
-## One level for Coins. False (nothing spent) when capped, not owned or short of Coins.
+## Treats for its next level (0 when capped or not owned).
+func level_treats(id: StringName) -> int:
+	return 0 if level_cost(id) == 0 else progression.treat_cost(int(beast(id).level))
+
+
+## One level for Coins and Treats. False (nothing spent) when capped, not owned or short.
 func level_up(id: StringName) -> bool:
 	var cost := level_cost(id)
-	if cost <= 0 or currency("coins") < cost:
+	var treats := level_treats(id)
+	if cost <= 0 or currency("coins") < cost or currency("treats") < treats:
 		return false
 	wallet["coins"] = currency("coins") - cost
+	wallet["treats"] = currency("treats") - treats
 	beasts[id]["level"] = int(beasts[id]["level"]) + 1
 	save_now()
 	return true
@@ -311,17 +341,225 @@ func beast_power(id: StringName) -> float:
 	return 1.0 if b.is_empty() else progression.power(int(b.level), int(b.stars))
 
 
-## A finished run's pay: Coins for the waves cleared (and a win), Sunseeds for a stage's first
-## clear. Call before mark_cleared. Saves once. Returns {coins, sunseeds}.
+## A finished run's pay (ProgressionRules.run_pay): Coins and Treats for the waves cleared,
+## more on a first clear, plus free Gems. Call before mark_cleared. Saves once.
+## Returns {coins, treats, gems}.
 func reward_run(won: bool, waves_cleared: int, stage: StageData) -> Dictionary:
-	var coins := waves_cleared * progression.coins_per_wave + (progression.coins_win_bonus if won else 0)
-	var seeds := 0
-	if won and stage and not cleared.has(stage.id):
-		seeds = progression.first_clear_sunseeds[clampi(stage.boss_rank, 0, progression.first_clear_sunseeds.size() - 1)]
-	wallet["coins"] = currency("coins") + coins
-	wallet["sunseeds"] = currency("sunseeds") + seeds
+	var first := stage != null and not cleared.has(stage.id)
+	var pay := progression.run_pay(won, waves_cleared, maxi(stage_index(stage), 0),
+			stage.boss_rank if stage else 0, first)
+	wallet["coins"] = currency("coins") + int(pay.coins)
+	wallet["treats"] = currency("treats") + int(pay.treats)
+	wallet["gems_free"] = currency("gems_free") + int(pay.gems)
+	end_run(won)
 	save_now()
-	return {"coins": coins, "sunseeds": seeds}
+	return pay
+
+
+# ---------------------------------------------------------------- stages, energy, unlocks
+# (docs/design/onboarding.md)
+
+## A stage's place across all worlds: 1-1 is 0, 2-10 is 19. -1: not in a world (tutorial).
+func stage_index(stage: StageData) -> int:
+	if stage == null:
+		return -1
+	for w in worlds:
+		for i in w.stages.size():
+			if w.stages[i].id == stage.id:
+				return (w.number - 1) * 10 + i
+	return -1
+
+
+func stage_by_id(id: StringName) -> StageData:
+	for w in worlds:
+		for st in w.stages:
+			if st.id == id:
+				return st
+	if new_player.tutorial and new_player.tutorial.id == id:
+		return new_player.tutorial
+	return null
+
+
+func world_of(stage: StageData) -> WorldData:
+	for w in worlds:
+		for st in w.stages:
+			if st.id == stage.id:
+				return w
+	return null
+
+
+## World 1 is open once the tutorial is done; each later world once the one before is cleared.
+func world_open(w: WorldData) -> bool:
+	var i := worlds.find(w)
+	if i <= 0:
+		return tutorial_done()
+	var before: WorldData = worlds[i - 1]
+	return before.stages.is_empty() or cleared.has(before.stages[-1].id)
+
+
+## A stage opens when the stage before it is cleared (the first one with its world).
+func stage_open(stage: StageData) -> bool:
+	var w := world_of(stage)
+	if w == null:
+		return true
+	var i := w.stages.find(stage)
+	return world_open(w) if i <= 0 else cleared.has(w.stages[i - 1].id)
+
+
+func tutorial_done() -> bool:
+	return new_player.tutorial == null or cleared.has(new_player.tutorial.id)
+
+
+## Energy a run of this stage costs: nothing for the tutorial and World 1 first clears.
+func run_cost(stage: StageData) -> int:
+	if stage == null or stage.tutorial:
+		return 0
+	var w := world_of(stage)
+	if w and w.number == 1 and not cleared.has(stage.id):
+		return 0
+	return energy_rules.run_cost
+
+
+## Adds the points refilled since last_refill (never above the cap; when full the clock waits).
+func refresh_energy(now := SaveGame.now()) -> void:
+	var v := int(energy.get("value", energy_rules.max_energy))
+	var last := int(energy.get("last_refill", now))
+	var per := maxi(1, int(energy_rules.regen_minutes * 60.0))
+	if v >= energy_rules.max_energy:
+		last = now
+	else:
+		var got := maxi(0, (now - last) / per)
+		v = mini(energy_rules.max_energy, v + got)
+		last = now if v >= energy_rules.max_energy else last + got * per
+	energy["value"] = v
+	energy["last_refill"] = last
+
+
+func energy_value() -> int:
+	refresh_energy()
+	return int(energy.value)
+
+
+## Seconds until the next point (0 when full).
+func energy_wait(now := SaveGame.now()) -> int:
+	refresh_energy(now)
+	if int(energy.value) >= energy_rules.max_energy:
+		return 0
+	return maxi(0, int(energy.last_refill) + int(energy_rules.regen_minutes * 60.0) - now)
+
+
+## Pays for a run of this stage. False (nothing spent) when short of energy.
+func start_run(stage: StageData) -> bool:
+	refresh_energy()
+	var cost := run_cost(stage)
+	if int(energy.value) < cost:
+		return false
+	energy["value"] = int(energy.value) - cost
+	energy["run_open"] = String(stage.id) if stage else ""
+	energy["run_cost"] = cost
+	save_now()
+	return true
+
+
+## A run ended: a loss gets its energy back.
+func end_run(won: bool) -> void:
+	if String(energy.get("run_open", "")) == "":
+		return
+	if not won and energy_rules.refund_on_loss:
+		energy["value"] = int(energy.value) + int(energy.get("run_cost", 0))
+	energy["run_open"] = ""
+	energy["run_cost"] = 0
+	save_now()
+
+
+## A feature's lock (unlocks.tres): open when it has no rule or its stage is cleared.
+func is_unlocked(feature: StringName) -> bool:
+	var st: StringName = unlocks.after_stage.get(feature, &"")
+	return st == &"" or cleared.has(st)
+
+
+## "Clear 1-5 Brood Hollow to unlock Summon".
+func unlock_text(feature: StringName) -> String:
+	var stage := stage_by_id(unlocks.after_stage.get(feature, &""))
+	if stage == null:
+		return ""
+	return "Clear %s %s to unlock %s" % [stage_label(stage), stage.display_name, unlocks.names.get(feature, String(feature))]
+
+
+## Features a stage's first clear opens (results show them).
+func unlocked_by(stage_id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for f: StringName in unlocks.after_stage:
+		if unlocks.after_stage[f] == stage_id:
+			out.append(f)
+	return out
+
+
+## "1-5" (or "T" for the tutorial).
+func stage_label(stage: StageData) -> String:
+	var w := world_of(stage)
+	return "%d-%d" % [w.number, w.stages.find(stage) + 1] if w else "T"
+
+
+## Team level: the rounded mean of the team's levels; a guest counts at the best owned level.
+func team_level(ids: Array[StringName]) -> int:
+	if ids.is_empty():
+		return 1
+	var best := 1
+	for id in beasts:
+		best = maxi(best, int(beasts[id].level))
+	var sum := 0
+	for id in ids:
+		sum += int(beast(id).level) if beasts.has(id) else best
+	return roundi(float(sum) / ids.size())
+
+
+## The level a guest fights at (the player's best beast).
+func guest_level() -> int:
+	var best := 1
+	for id in beasts:
+		best = maxi(best, int(beasts[id].level))
+	return best
+
+
+func seen(kind: String, id: StringName) -> bool:
+	return (onboarding.get(kind, []) as Array).has(String(id))
+
+
+## Marks a story ("stories") or guide ("guides") as done.
+func mark_seen(kind: String, id: StringName) -> void:
+	var list: Array = onboarding.get(kind, [])
+	if not list.has(String(id)):
+		list.append(String(id))
+	onboarding[kind] = list
+	save_now()
+
+
+# ---------------------------------------------------------------- beginner login gift
+
+func login_claimable(date := "") -> bool:
+	return int(login.day) < login_rules.days.size() and String(login.last) != (date if date != "" else today())
+
+
+## Today's gift: granted and saved first, then returned for the popup.
+func claim_login(date := "") -> Dictionary:
+	if not login_claimable(date):
+		return {}
+	var gift: Dictionary = login_rules.days[int(login.day)]
+	grant(gift)
+	login["day"] = int(login.day) + 1
+	login["last"] = date if date != "" else today()
+	save_now()
+	return gift
+
+
+## Adds a reward dictionary (currency id -> amount, "shards:<id>" -> shards).
+func grant(reward: Dictionary) -> void:
+	for k: String in reward:
+		if k.begins_with("shards:"):
+			add_shards(StringName(k.trim_prefix("shards:")), int(reward[k]))
+		else:
+			wallet[k] = currency(k) + int(reward[k])
 
 
 ## Pity state of a banner's group (saved).
@@ -420,9 +658,9 @@ func _import_prefs() -> void:
 
 func mark_cleared(id: StringName) -> void:
 	cleared[id] = true
-	var i := new_player.join_stages.find(id)
-	if i >= 0 and i < new_player.starters.size():
-		grant_beast(new_player.starters[i])   # the story starter joins for good
+	var st := stage_by_id(id)
+	if st and st.joins != &"":
+		grant_beast(st.joins)   # the story beast joins for good
 	save_now()
 
 
@@ -439,6 +677,8 @@ func unlock_all() -> void:
 	for w: WorldData in worlds:
 		for st in w.stages:
 			cleared[st.id] = true
+	if new_player.tutorial:
+		cleared[new_player.tutorial.id] = true
 	for k: String in new_player.unlock_wallet:
 		wallet[k] = int(new_player.unlock_wallet[k])
 	save_now()

@@ -9,3 +9,4 @@ id = &"w1_s6"
 display_name = "Flower Fields"
 blurb = "A swarm in the flowers: many small Gloomlets close together. One good shot can chain through them all."
 config = ExtResource("2_cfg")
+rec_level = 6

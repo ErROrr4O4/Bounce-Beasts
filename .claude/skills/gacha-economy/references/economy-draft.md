@@ -4,12 +4,13 @@
 | Currency | Role | Sources | Sinks |
 |---|---|---|---|
 | Coins (soft) | Everyday progress | Every run, daily quests | Creature level-ups, upgrade rerolls |
+| Treats (owner 2026-12-05) | Level-up material | Stages: 1 per wave, 5 on a first clear (x1.03 per stage), login day 5 | Level-ups (Treats = current level) |
 | Pull Tickets | Gacha only | Runs (slow), daily login, pass, events, Gems | Banner pulls |
-| Shards (per creature) | Stars and traits; ★2/★4 gate evolution | Duplicate pulls (C5/R10/E20/L40), story (starters), event shops | Star-ups (★2-★5: 10/30/60/100) |
+| Shards (per creature) | Stars and traits; ★2/★4 gate evolution | Duplicate pulls (C5/R10/E20/L40), login gift (starters, days 1-3), event shops; never stages | Star-ups (★2-★5: 10/30/60/100) |
 | Wild Shards | Shards for any creature | Daily quests, boss clears, event shops, overflow past ★5 (50%); ~20/week cap | Star-ups up to ★4 only |
-| Sunseeds | Evolution (never sold) | Boss clears, first clears, daily quests (~8/week) | Form 2 (10) and Form 3 (30); the main pacing lever |
+| Sunseeds | Evolution (never sold) | Login gift, events, mail, missions, summons (~8/week); never stages (owner 2026-12-05) | Form 2 (10) and Form 3 (30); the main pacing lever |
 | Element Crystals | Skill levels (never sold) | Stages of that element's world, daily quests | Skill-ups |
-| Gems (premium) | Convenience and cosmetics | Purchase, monthly pass, small free drips | Tickets, cosmetics, pass |
+| Gems (premium) | Convenience and cosmetics | Purchase, monthly pass, small free drips (first clears 10/30/50, login day 7: 100) | Tickets, cosmetics, pass |
 | Event tokens | One event only | Event runs | Event shop; leftovers convert to Coins at event end |
 | Energy (owner decision 2026-12-04) | Paces runs per sitting | Refills over time (1 per 20 min, max 9), player level-up refills it, daily quests | 1 per run started; **a lost run gives it back** (you only pay for wins, so a hard stage never drains you) |
 

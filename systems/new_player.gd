@@ -3,10 +3,13 @@
 class_name NewPlayer
 extends Resource
 
-## The story starters, on loan from the first stage; each joins for good when its stage is
-## cleared (same order: starters[i] joins at join_stages[i]).
-@export var starters: Array[StringName] = [&"ember_fox", &"jelly_slime", &"bolt_beetle"]
-@export var join_stages: Array[StringName] = [&"w1_s1", &"w1_s2", &"w1_s3"]
+## Beasts a new player owns from the start (Emberkit). Dewdrop and Sparkbug join through the
+## story (StageData.joins on 1-1 and 1-5; docs/design/onboarding.md).
+@export var starters: Array[StringName] = [&"ember_fox"]
+## The guided first battle, played before the stage map opens.
+@export var tutorial: StageData
+## The comic that opens the game (before the tutorial).
+@export var intro: StoryData
 ## Starting wallet (currency id -> amount). Missing currencies start at 0.
 @export var wallet: Dictionary = {"coins": 0, "tickets": 0, "limited_tickets": 0, "sunseeds": 0}
 

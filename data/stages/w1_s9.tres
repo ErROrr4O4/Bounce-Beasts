@@ -9,3 +9,4 @@ id = &"w1_s9"
 display_name = "Gloomwood Gate"
 blurb = "Everything the Gloom has, all at once. Read the board before each shot."
 config = ExtResource("2_cfg")
+rec_level = 9

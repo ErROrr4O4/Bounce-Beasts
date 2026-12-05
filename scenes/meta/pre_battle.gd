@@ -15,6 +15,13 @@ var squad_ids: Array[StringName] = []
 ## Beasts the player can pick from (GameData.owned).
 var owned: Array[StringName] = []
 var on_start: Callable
+## Each owned beast's level (id -> level) and the level a story guest fights at, for the
+## recommended-level line; energy this run costs (0 = free). Set by the hub.
+var levels: Dictionary = {}
+var guest_level := 1
+var cost := 0
+var _rec: Label
+var _cost: Label
 var _team_row: HBoxContainer
 var _grid: GridContainer
 var _start: Button
@@ -25,12 +32,12 @@ static func make(s: StageData, w: WorldData, all: Dictionary, f: Dictionary, sta
 		squad: Array[StringName] = [], have: Array[StringName] = []) -> PreBattle:
 	var p := PreBattle.new()
 	p.owned = have if not have.is_empty() else Array(all.keys(), TYPE_STRING_NAME, "", null)
+	p.stage = s
 	var first := squad if not squad.is_empty() else s.config.squad
 	for id in first:
-		if p.owned.has(id) and p.squad_ids.size() < s.config.squad.size():
+		if p.owned.has(id) and id != s.guest and p.squad_ids.size() < p.pick_count():
 			p.squad_ids.append(id)
 	p.name = "PreBattle"
-	p.stage = s
 	p.world = w
 	p.creatures = all
 	p.forms = f
@@ -121,6 +128,10 @@ func _ready() -> void:
 		row.add_child(_tile(found.boss.icon(), found.boss.display_name, UiKit.GOLD, true, "", tw))
 	col.add_child(row)
 
+	_rec = UiKit.label("", 16, UiKit.CREAM, 4)
+	_rec.name = "RecLevel"
+	_rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_rec)
 	col.add_child(_section("YOUR TEAM  ·  launches in this order"))
 	_team_row = HBoxContainer.new()
 	_team_row.name = "Team"
@@ -135,6 +146,12 @@ func _ready() -> void:
 	_start.size = Vector2(260, 60)
 	_start.pressed.connect(start)
 	add_child(_start)
+	_cost = UiKit.label("FREE: first clear" if cost == 0 else "Costs %d energy (given back if you lose)" % cost, 11, UiKit.CREAM, 3)
+	_cost.name = "Cost"
+	_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cost.position = Vector2(0, h - 94)
+	_cost.size = Vector2(360, 16)
+	add_child(_cost)
 
 	var scroll := ScrollContainer.new()
 	scroll.name = "BeastScroll"
@@ -153,24 +170,44 @@ func _ready() -> void:
 		return
 	var top := col.position.y + col.get_combined_minimum_size().y + 4
 	scroll.position = Vector2(14, top)
-	scroll.size = Vector2(332, maxf(80.0, h - 84 - top))
+	scroll.size = Vector2(332, maxf(80.0, h - 100 - top))
 
 
+## Beasts this stage fields (the story keeps early stages small).
 func team_size() -> int:
-	return stage.config.squad.size()
+	return mini(stage.team_size, stage.config.squad.size())
+
+
+## Slots the player fills (a story guest takes the last one).
+func pick_count() -> int:
+	return team_size() - (1 if stage.guest != &"" else 0)
+
+
+## Team level: rounded mean, the guest at its level (GameData.team_level does the same).
+func team_level() -> int:
+	if squad_ids.is_empty():
+		return 1
+	var sum := 0
+	for id in squad_ids:
+		sum += int(levels.get(id, 1))
+	var n := squad_ids.size()
+	if stage.guest != &"":
+		sum += guest_level
+		n += 1
+	return roundi(float(sum) / n)
 
 
 ## Tap on a beast: in the team -> out; otherwise into the next free slot.
 func pick(id: StringName) -> void:
 	if squad_ids.has(id):
 		squad_ids.erase(id)
-	elif squad_ids.size() < team_size():
+	elif squad_ids.size() < pick_count() and id != stage.guest:
 		squad_ids.append(id)
 	_refresh()
 
 
 func start() -> void:
-	if squad_ids.size() != team_size():
+	if squad_ids.size() != pick_count():
 		return
 	on_start.call(squad_ids.duplicate())
 
@@ -178,9 +215,11 @@ func start() -> void:
 func _refresh() -> void:
 	for n in _team_row.get_children() + _grid.get_children():
 		n.queue_free()
-	for i in team_size():
+	for i in pick_count():
 		var c: CreatureData = creatures.get(squad_ids[i]) if i < squad_ids.size() else null
 		_team_row.add_child(_slot(c, i))
+	if stage.guest != &"" and creatures.has(stage.guest):
+		_team_row.add_child(_slot(creatures[stage.guest], pick_count(), true))
 	var list: Array[CreatureData] = []
 	for id in owned:
 		if creatures.has(id):
@@ -188,14 +227,19 @@ func _refresh() -> void:
 	list.sort_custom(func(x: CreatureData, y: CreatureData) -> bool:
 		return x.rarity > y.rarity if x.rarity != y.rarity else x.display_name < y.display_name)
 	for c in list:
-		_grid.add_child(_pick_tile(c))
-	var full := squad_ids.size() == team_size()
+		if c.id != stage.guest:
+			_grid.add_child(_pick_tile(c))
+	var full := squad_ids.size() == pick_count()
 	_start.disabled = not full
-	_start.text = "START" if full else "PICK %d MORE" % (team_size() - squad_ids.size())
+	_start.text = "START" if full else "PICK %d MORE" % (pick_count() - squad_ids.size())
+	var lv := team_level()
+	_rec.text = "Recommended Lv %d  ·  Your team Lv %d" % [stage.rec_level, lv]
+	_rec.add_theme_color_override("font_color", UiKit.RED.lightened(0.3) if lv <= stage.rec_level - 3 else UiKit.CREAM)
 
 
 ## A team slot: number, creature and name; empty slots are dashed cream. Tap to take it out.
-func _slot(c: CreatureData, i: int) -> Control:
+## A story guest's slot says GUEST and stays.
+func _slot(c: CreatureData, i: int, guest := false) -> Control:
 	var b := Button.new()
 	b.name = "Slot%d" % (i + 1)
 	b.focus_mode = Control.FOCUS_NONE
@@ -216,7 +260,13 @@ func _slot(c: CreatureData, i: int) -> Control:
 		n.size = Vector2(92, 16)
 		n.position = Vector2(0, 62)
 		b.add_child(n)
-		b.pressed.connect(pick.bind(c.id))
+		if guest:
+			b.name = "Guest"
+			var g := UiKit.label("GUEST", 11, UiKit.GOLD, 3)
+			g.position = Vector2(46, 0)
+			b.add_child(g)
+		else:
+			b.pressed.connect(pick.bind(c.id))
 	else:
 		var e := UiKit.label("empty", 11, Color(UiKit.TEXT, 0.6))
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

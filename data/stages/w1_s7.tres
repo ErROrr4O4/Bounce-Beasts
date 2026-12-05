@@ -9,3 +9,4 @@ id = &"w1_s7"
 display_name = "Bat Cliffs"
 blurb = "The cliffs are full of Murkbats. Aim for the walls, not the bats."
 config = ExtResource("2_cfg")
+rec_level = 7

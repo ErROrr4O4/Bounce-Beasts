@@ -9,3 +9,4 @@ id = &"w2_s2"
 display_name = "Capstone Path"
 blurb = "Shellcaps block hits from the front. Bounce off the walls and hit them from the sides or behind."
 config = ExtResource("2_cfg")
+rec_level = 12

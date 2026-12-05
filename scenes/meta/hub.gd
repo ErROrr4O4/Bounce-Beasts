@@ -54,6 +54,10 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_tab_bar()
 	show_tab(GameData.hub_tab)
+	if not GameData.tutorial_done():
+		# A new player starts in the guided first battle (docs/design/onboarding.md 3.1).
+		begin_story.call_deferred()
+		return
 	if GameData.open_stage_map:
 		GameData.open_stage_map = false
 		open_world_map()
@@ -62,9 +66,13 @@ func _ready() -> void:
 		GameData.reopen_info = {}
 		if GameData.creatures.has(back.creature):
 			open_beast_info(GameData.creatures[back.creature], int(back.form))
+	elif GameData.tutorial_done() and GameData.login_claimable() and stack.is_empty():
+		open_login_gift()
 
 
 func _process(delta: float) -> void:
+	if int(t + delta) != int(t):
+		_refresh_top_bar()
 	t += delta
 	for a in _anim:
 		if is_instance_valid(a[0]) and a[0].is_visible_in_tree():
@@ -78,6 +86,10 @@ func _process(delta: float) -> void:
 
 func show_tab(id: StringName) -> void:
 	if not pages.has(id):
+		id = &"play"
+	if not GameData.is_unlocked(id):
+		if is_inside_tree() and current != &"":
+			UiKit.toast(self, GameData.unlock_text(id) + ".")
 		id = &"play"
 	current = id
 	GameData.hub_tab = id
@@ -120,6 +132,13 @@ func _build_tab_bar() -> void:
 		l.position = Vector2(0, 40)
 		b.add_child(l)
 		b.pressed.connect(show_tab.bind(tab[0]))
+		if not GameData.is_unlocked(tab[0]):
+			b.modulate = Color(0.7, 0.7, 0.7)
+			var lk := UiKit.icon_pic("lock", 16)
+			lk.name = "Lock"
+			lk.position = Vector2(b.size.x - 20, 2)
+			lk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(lk)
 		add_child(b)
 		tab_buttons[tab[0]] = b
 		if tab[0] == &"event":
@@ -183,8 +202,8 @@ func _build_top_bar() -> void:
 	var chips := [
 		["coin", str(int(w.get("coins", 0))), "Coins: from every run and daily quests. Spent on level-ups."],
 		["gem", str(int(w.get("gems_free", 0)) + int(w.get("gems_paid", 0))), "Gems: free from quests and events, or bought. Buy summon tickets and cosmetics."],
-		["energy", "%d/%d" % [int(GameData.energy.get("value", energy.max_energy)), energy.max_energy],
-			"Energy: 1 per run, given back if you lose. Refills 1 every %d min." % int(energy.regen_minutes)],
+		["energy", "%d/%d" % [GameData.energy_value(), energy.max_energy],
+			"Energy: 1 per run, given back if you lose. Refills 1 every %d min. World 1 first clears are free." % int(energy.regen_minutes)],
 	]
 	for i in chips.size():
 		var c: Array = chips[i]
@@ -199,11 +218,17 @@ func _build_top_bar() -> void:
 		add_child(chip)
 
 
-## Coins and the other counters after something was spent or earned.
+## Coins and the other counters after something was spent or earned (energy also each second).
 func _refresh_top_bar() -> void:
 	var coin := find_child("Chip_coin", false, false)
 	if coin:
 		(coin.get_node("Value") as Label).text = str(GameData.currency("coins"))
+	var gem := find_child("Chip_gem", false, false)
+	if gem:
+		(gem.get_node("Value") as Label).text = str(GameData.currency("gems_free") + GameData.currency("gems_paid"))
+	var en := find_child("Chip_energy", false, false)
+	if en:
+		(en.get_node("Value") as Label).text = "%d/%d" % [GameData.energy_value(), GameData.energy_rules.max_energy]
 
 
 # ---------------------------------------------------------------- pages
@@ -281,6 +306,8 @@ func _play_page() -> Control:
 	var y := 84.0
 	if event:
 		var ev := _side_button("EventButton", "tab_event", "EVENT", Vector2(10, y), show_tab.bind(&"event"))
+		if not GameData.is_unlocked(&"event"):
+			ev.modulate = Color(0.7, 0.7, 0.7)
 		UiKit.trim(ev)
 		page.add_child(ev)
 		y += 72.0
@@ -326,7 +353,8 @@ func _play_page() -> Control:
 		var pet := PetBeast.make(fav.art(home_form()), 192)
 		pet.position = Vector2((W - 192) / 2.0, ph * 0.72 - 180)
 		page.add_child(pet)
-	page.add_child(_side_button("Favorite", "heart", "HOME BEAST", Vector2(W - 60, 118), open_favorite_picker))
+	if GameData.is_unlocked(&"home_beast"):
+		page.add_child(_side_button("Favorite", "heart", "HOME BEAST", Vector2(W - 60, 118), open_favorite_picker))
 	var play := UiKit.primary("PLAY", 60)
 	play.name = "Play"
 	play.position = Vector2(70, ph - 78.0)
@@ -545,7 +573,16 @@ func _world_tabs(screen: Control, frame: Rect2) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.position = Vector2(x + i * (w + 8.0), frame.end.y - 48)
 		b.size = Vector2(w, 40)
-		b.pressed.connect(show_world.bind(wd))
+		if GameData.world_open(wd):
+			b.pressed.connect(show_world.bind(wd))
+		else:
+			var lk := UiKit.icon_pic("lock", 16)
+			lk.position = Vector2(w - 20, 4)
+			lk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(lk)
+			var before: WorldData = GameData.worlds[i - 1]
+			b.pressed.connect(func() -> void:
+				UiKit.toast(self, "Clear %d-%d %s to open World %d." % [before.number, before.stages.size(), before.stages[-1].display_name, wd.number]))
 		screen.add_child(b)
 
 
@@ -621,8 +658,9 @@ static func _tag_right(at: Vector2) -> bool:
 ## bigger and on a red disc.
 func _stage_node(i: int, at: Vector2) -> Control:
 	var world: WorldData = GameData.world
-	var open := i < world.stages.size()
-	var stage: StageData = world.stages[i] if open else null
+	var built := i < world.stages.size()
+	var stage: StageData = world.stages[i] if built else null
+	var open := built and GameData.stage_open(stage)
 	var current_node := open and i == current_stage()
 	var done := open and GameData.cleared.has(stage.id)
 	var rank := stage.boss_rank if open else 0
@@ -640,8 +678,8 @@ func _stage_node(i: int, at: Vector2) -> Control:
 	b.text = "%d" % (i + 1)
 	b.add_theme_font_size_override("font_size", 22)
 	var right := _tag_right(at)
-	if open:
-		var tag := _map_label("Tag", stage.display_name, UiKit.CREAM, UiKit.WOOD, UiKit.INK, 0)
+	if built:
+		var tag := _map_label("Tag", "%s  Lv %d" % [stage.display_name, stage.rec_level], UiKit.CREAM, UiKit.WOOD, UiKit.INK, 0)
 		b.add_child(tag)
 		# Centred on the disc's height, beside it.
 		tag.position = Vector2(48.0 if right else -4.0 - tag.size.x, 22.0 - tag.size.y / 2.0)
@@ -654,7 +692,17 @@ func _stage_node(i: int, at: Vector2) -> Control:
 			b.add_child(star)
 		if rank > 0:
 			_boss_badge(b, stage, rank, right)
-		b.pressed.connect(open_prebattle.bind(stage))
+		if open:
+			b.pressed.connect(open_prebattle.bind(stage))
+		else:
+			b.modulate = Color(0.85, 0.85, 0.85)
+			var lk := UiKit.icon_pic("lock", 24)
+			lk.name = "Lock"
+			lk.position = Vector2(26, 24)
+			lk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(lk)
+			b.pressed.connect(func() -> void:
+				UiKit.toast(self, "Clear stage %d-%d first." % [world.number, i]))
 	else:
 		b.modulate = Color(1, 1, 1, 0.85)
 		var lk := UiKit.icon_pic("lock", 24)
@@ -1186,10 +1234,12 @@ func open_beast(c: CreatureData) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var lcost := GameData.level_cost(c.id)
+	var ltreats := GameData.level_treats(c.id)
+	var can_level := lcost > 0 and GameData.currency("coins") >= lcost and GameData.currency("treats") >= ltreats
 	var missing := GameData.evolve_missing(c.id)
 	var specs := [
-		["LevelUp", "LEVEL UP", UiKit.GREEN, "coin", lcost, lcost > 0 and GameData.currency("coins") >= lcost,
-			"Max level for this form" if lcost == 0 else "Need %d Coins" % lcost, GameData.level_up],
+		["LevelUp", "LEVEL UP", UiKit.GREEN, "coin", lcost, can_level,
+			"Max level for this form" if lcost == 0 else "Need %d Coins and %d Treats (from stages)" % [lcost, ltreats], GameData.level_up],
 		["StarUp", "STAR UP", UiKit.GOLD_DARK, "star", next_star, next_star > 0 and shards >= next_star,
 			"Max stars" if next_star == 0 else "Need %d shards (duplicate summons)" % next_star, GameData.star_up],
 		["Evolve", "EVOLVE", UiKit.RED, "sunseed", 0, missing.is_empty(),
@@ -1199,7 +1249,10 @@ func open_beast(c: CreatureData) -> void:
 		var btn := UiKit.button(sp[1], 44, sp[2] if sp[5] else UiKit.WOOD, 16)
 		btn.name = sp[0]
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if int(sp[4]) > 0:
+		if sp[0] == "LevelUp" and lcost > 0:
+			btn.text = "LEVEL UP\n%d c  ·  %d t" % [lcost, ltreats]
+			btn.add_theme_font_size_override("font_size", 11)
+		elif int(sp[4]) > 0:
 			btn.text = "%s\n%d" % [sp[1], sp[4]]
 			btn.add_theme_font_size_override("font_size", 11)
 		if sp[5]:
@@ -1216,7 +1269,7 @@ func open_beast(c: CreatureData) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(W - 84, 0)
 	box.add_child(hint)
-	var wallet := UiKit.label("Coins %d   ·   Sunseeds %d   ·   Shards %d" % [GameData.currency("coins"), GameData.currency("sunseeds"), shards], 11, UiKit.TEXT)
+	var wallet := UiKit.label("Coins %d  ·  Treats %d  ·  Sunseeds %d  ·  Shards %d" % [GameData.currency("coins"), GameData.currency("treats"), GameData.currency("sunseeds"), shards], 11, UiKit.TEXT)
 	wallet.name = "Wallet"
 	wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(wallet)
@@ -1355,16 +1408,95 @@ func open_prebattle(stage: StageData) -> void:
 	var forms := {}
 	for id in GameData.owned:
 		forms[id] = GameData.beast_form(id)
-	push(PreBattle.make(stage, GameData.world, GameData.creatures, forms,
+	var pb := PreBattle.make(stage, GameData.world, GameData.creatures, forms,
 			func(team: Array[StringName]) -> void:
 				GameData.squad = team
-				start_stage(stage), pop, GameData.squad_for(stage.config), GameData.owned))
+				start_stage(stage), pop, GameData.squad_for(stage.config), GameData.owned)
+	for id in GameData.owned:
+		pb.levels[id] = int(GameData.beast(id).get("level", 1))
+	pb.guest_level = GameData.guest_level()
+	pb.cost = GameData.run_cost(stage)
+	push(pb)
 
 
+## The new player's start: the intro comic, then the tutorial battle.
+func begin_story() -> void:
+	if get_tree().current_scene != self:   # a hub built in a test or preview never leaves
+		return
+	start_stage(GameData.new_player.tutorial)
+
+
+## Pays the run's energy (none for a World 1 first clear) and starts it; short of energy, says
+## when the next point comes.
 func start_stage(stage: StageData) -> void:
+	if not GameData.start_run(stage):
+		var wait := GameData.energy_wait()
+		UiKit.toast(self, "Not enough energy. Next point in %d:%02d." % [wait / 60, wait % 60])
+		return
 	GameData.current_stage = stage
 	GameData.hub_tab = &"play"
 	get_tree().change_scene_to_file(RUN_SCENE)
+
+
+## The beginner login gift: seven days of gifts in a row, today's lit; CLAIM grants and saves
+## first, then the popup shows what came (mobile-meta-ui claim moment).
+func open_login_gift() -> void:
+	var box := popup("DAILY GIFT")
+	box.get_parent().get_parent().name = "LoginGift"
+	(box.get_parent() as Control).position.y = 120
+	var today := int(GameData.login.day)
+	var grid := GridContainer.new()
+	grid.name = "Days"
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	var days: Array[Dictionary] = GameData.login_rules.days
+	for i in days.size():
+		var card := PanelContainer.new()
+		card.name = "Day%d" % (i + 1)
+		var lit := i == today and GameData.login_claimable()
+		card.add_theme_stylebox_override("panel", UiKit.box(UiKit.CREAM if lit else UiKit.WOOD_DARK, UiKit.GOLD if lit else UiKit.EDGE, 3 if lit else 2, 6))
+		card.custom_minimum_size = Vector2(66, 78)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 0)
+		v.add_child(UiKit.label("DAY %d" % (i + 1), 11, UiKit.INK if lit else UiKit.CREAM, 0 if lit else 2))
+		for k: String in days[i]:
+			var r := HBoxContainer.new()
+			r.add_theme_constant_override("separation", 0)
+			r.add_child(UiKit.icon_pic(reward_icon(k), 16))
+			r.add_child(UiKit.label(str(days[i][k]), 11, UiKit.INK if lit else UiKit.CREAM, 0 if lit else 2))
+			v.add_child(r)
+		if i < today:
+			v.modulate = Color(1, 1, 1, 0.45)
+		card.add_child(v)
+		grid.add_child(card)
+	box.add_child(grid)
+	var claim := UiKit.primary("CLAIM", 48)
+	claim.name = "Claim"
+	claim.disabled = not GameData.login_claimable()
+	claim.pressed.connect(func() -> void:
+		var got := GameData.claim_login()
+		pop()
+		_refresh_top_bar()
+		var parts: Array[String] = []
+		for k: String in got:
+			parts.append("+%d %s" % [got[k], reward_name(k)])
+		UiKit.toast(self, "  ".join(parts)))
+	box.add_child(claim)
+
+
+## Icon for a reward key (a currency id or "shards:<creature id>").
+static func reward_icon(key: String) -> String:
+	if key.begins_with("shards:"):
+		return "shard"
+	return {"coins": "coin", "gems_free": "gem", "tickets": "ticket", "sunseeds": "sunseed", "treats": "treat"}.get(key, "star")
+
+
+func reward_name(key: String) -> String:
+	if key.begins_with("shards:"):
+		var c: CreatureData = GameData.creatures.get(StringName(key.trim_prefix("shards:")))
+		return "%s shards" % (c.display_name if c else "beast")
+	return {"coins": "Coins", "gems_free": "Gems", "tickets": "Pull Tickets", "sunseeds": "Sunseeds", "treats": "Treats"}.get(key, key)
 
 
 ## A centred popup over a dim layer; returns the box to fill. Tapping the dim area closes it.

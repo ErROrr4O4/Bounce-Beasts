@@ -9,3 +9,5 @@ id = &"w1_s4"
 display_name = "Old Bridge"
 blurb = "Shadebeetles are slow but tough and hit hard. Burn them down before they reach you."
 config = ExtResource("2_cfg")
+rec_level = 4
+team_size = 2

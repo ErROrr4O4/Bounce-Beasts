@@ -127,14 +127,21 @@ func _ready() -> void:
 		ids = GameData.squad
 	if not practice.is_empty():
 		ids = _practice_squad(ids)
+	var stage := GameData.current_stage
+	if stage and practice.is_empty():
+		ids = stage_team(stage, ids if not ids.is_empty() else cfg.squad)
 	state = RunState.new(cfg, GameData.creatures, run_seed, ids)
 	if not bot and practice.is_empty():
-		# A real run: each beast in its saved form, level and stars.
+		# A real run: each beast in its saved form, level and stars; a story guest at the
+		# level of the player's best beast.
 		for i in state.squad.size():
-			var b: Dictionary = GameData.beast(state.squad[i].id)
+			var id := state.squad[i].id
+			var b: Dictionary = GameData.beast(id)
 			if not b.is_empty():
 				state.forms[i] = clampi(int(b.form), 1, 3)
-				state.power[i] = GameData.beast_power(state.squad[i].id)
+				state.power[i] = GameData.beast_power(id)
+			elif stage and id == stage.guest:
+				state.power[i] = GameData.progression.power(GameData.guest_level(), 1)
 	if not practice.is_empty():
 		state.forms.fill(1)
 		state.forms[0] = int(practice.form)
@@ -185,14 +192,26 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- practice battle
 
+## A stage's team: the picked beasts up to its team size, the story guest in the last slot.
+static func stage_team(stage: StageData, picked: Array[StringName]) -> Array[StringName]:
+	var keep := stage.team_size - (1 if stage.guest != &"" else 0)
+	var out: Array[StringName] = []
+	for id in picked:
+		if out.size() < keep and id != stage.guest and not out.has(id):
+			out.append(id)
+	if stage.guest != &"":
+		out.append(stage.guest)
+	return out
+
+
 ## The practice beast first, then the companions picked with TEAM, else the player's squad
-## (or the starters), to fill three slots.
+## (or the practice config's squad), to fill three slots.
 func _practice_squad(picked: Array[StringName]) -> Array[StringName]:
 	var ids: Array[StringName] = [StringName(practice.creature)]
 	var mates: Array[StringName] = []
 	for id in practice.get("mates", []):
 		mates.append(StringName(id))
-	for id in mates + picked + GameData.new_player.starters:
+	for id in mates + picked + _practice.config.squad:
 		if ids.size() >= 3:
 			break
 		if not ids.has(id) and GameData.creatures.has(id):
@@ -460,6 +479,12 @@ func _on_monster_died(m: Enemy) -> void:
 
 func _on_monster_reached(m: Enemy) -> void:
 	if m.dead:
+		return
+	if cfg.no_defeat_pushback > 0.0:
+		# The tutorial cannot be lost: the line throws the monster back up.
+		m.position.y -= cfg.no_defeat_pushback
+		Fx.ring(_fx, Vector2(m.position.x, defend_y), m.radius * 2.0, UiKit.GOLD, 0.3)
+		_float_text(Vector2(m.position.x, defend_y - 10), "BLOCKED!", UiKit.GOLD, 16)
 		return
 	m.leak()
 	resolved += 1
@@ -1193,11 +1218,16 @@ func _game_over(won: bool) -> void:
 	var cleared_waves := cfg.waves.size() if won else state.wave_index
 	var pay := GameData.reward_run(won, cleared_waves, GameData.current_stage)
 	s.coins = pay.coins
-	s.sunseeds = pay.sunseeds
+	s.treats = pay.treats
+	s.gems = pay.gems
+	var first_clear := won and GameData.current_stage and not GameData.cleared.has(GameData.current_stage.id)
 	if won and GameData.current_stage:
 		GameData.mark_cleared(GameData.current_stage.id)
 	if won:
 		s.event_tokens = GameData.reward_event_win()
+	if first_clear:
+		s.joined = GameData.current_stage.joins
+		s.unlocked = GameData.unlocked_by(GameData.current_stage.id)
 	_show_results(won, s)
 
 
@@ -1260,10 +1290,14 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	pay.add_theme_constant_override("separation", 8)
 	if int(s.get("coins", 0)) > 0:
 		pay.add_child(UiKit.chip("coin", "+%d" % s.coins, 96))
-	if int(s.get("sunseeds", 0)) > 0:
-		var seeds := UiKit.chip("sunseed", "+%d" % s.sunseeds, 96)
-		seeds.name = "Sunseeds"
-		pay.add_child(seeds)
+	if int(s.get("treats", 0)) > 0:
+		var treats := UiKit.chip("treat", "+%d" % s.treats, 96)
+		treats.name = "Treats"
+		pay.add_child(treats)
+	if int(s.get("gems", 0)) > 0:
+		var gems := UiKit.chip("gem", "+%d" % s.gems, 96)
+		gems.name = "Gems"
+		pay.add_child(gems)
 	if pay.get_child_count() > 0:
 		col.add_child(pay)
 	var ev := GameData.active_event()
@@ -1272,14 +1306,43 @@ func _show_results(won: bool, s: Dictionary) -> void:
 		got.name = "EventTokens"
 		got.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(got)
+	# A story beast joining, and features this first clear opened.
+	var joined: StringName = s.get("joined", &"")
+	if joined != &"" and GameData.creatures.has(joined):
+		var c: CreatureData = GameData.creatures[joined]
+		var card := PanelContainer.new()
+		card.name = "Joined"
+		card.add_theme_stylebox_override("panel", UiKit.card())
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var face := UiKit.pic(c.art(1).icon(), 1)
+		face.custom_minimum_size = Vector2(40, 40)
+		row.add_child(face)
+		row.add_child(UiKit.label("%s joined your team!" % c.display_name, 16, UiKit.INK, 0))
+		card.add_child(row)
+		col.add_child(card)
+	for f: StringName in s.get("unlocked", []):
+		var un := UiKit.label("UNLOCKED: %s" % String(GameData.unlocks.names.get(f, f)).to_upper(), 16, UiKit.GOLD, 3)
+		un.name = "Unlocked_" + String(f)
+		un.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(un)
 	if not won:
 		var w := state.current_wave()
 		var m: MonsterData = w.boss_monster if w.boss and w.boss_monster else w.monster
-		if m and m.tip != "":
+		var hint := ("TIP: " + m.tip) if m and m.tip != "" else ""
+		var st := GameData.current_stage
+		if st and not bot:
+			var ids: Array[StringName] = []
+			for c in state.squad:
+				ids.append(c.id)
+			var lv := GameData.team_level(ids)
+			if lv < st.rec_level:
+				hint = "Your team is Lv %d, this stage expects Lv %d. Level up on the Beasts tab." % [lv, st.rec_level]
+		if hint != "":
 			var card := PanelContainer.new()
 			card.name = "Tip"
 			card.add_theme_stylebox_override("panel", UiKit.card())
-			var tip := UiKit.label("TIP: " + m.tip, 16, UiKit.INK, 0)
+			var tip := UiKit.label(hint, 16, UiKit.INK, 0)
 			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tip.custom_minimum_size = Vector2(view.x - 64, 0)

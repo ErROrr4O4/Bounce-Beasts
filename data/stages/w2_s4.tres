@@ -9,3 +9,4 @@ id = &"w2_s4"
 display_name = "Glowing Stream"
 blurb = "Splitters, shields and bats by the stream. Change your angle for each one."
 config = ExtResource("2_cfg")
+rec_level = 14

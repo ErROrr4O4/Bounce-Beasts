@@ -9,3 +9,4 @@ id = &"w2_s1"
 display_name = "Spore Hollow"
 blurb = "Puffcaps burst into Spore Puffs when they pop. Keep bouncing to catch the pieces."
 config = ExtResource("2_cfg")
+rec_level = 11

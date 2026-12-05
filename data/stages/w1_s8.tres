@@ -9,3 +9,4 @@ id = &"w1_s8"
 display_name = "Beetle Rise"
 blurb = "A march of Shadebeetles. Burn and focus fire: every beetle that gets through hurts."
 config = ExtResource("2_cfg")
+rec_level = 8

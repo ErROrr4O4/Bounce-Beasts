@@ -29,7 +29,6 @@ STAR_COST = tres("data/economy/progression.tres", "star_costs")
 STAR_DMG = tres("data/economy/progression.tres", "star_damage")
 CPW = tres("data/economy/progression.tres", "coins_per_wave")
 WIN_BONUS = tres("data/economy/progression.tres", "coins_win_bonus")
-SEEDS = tres("data/economy/progression.tres", "first_clear_sunseeds")
 EVO_LV = tres("data/economy/evolution.tres", "form_levels")
 EVO_SEED = tres("data/economy/evolution.tres", "sunseed_cost")
 EVO_STAR = tres("data/economy/evolution.tres", "star_gate")
@@ -41,7 +40,12 @@ REC = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10,  11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 RANK = [0, 0, 0, 0, 1, 0, 0, 0, 0, 2] * 2           # 1 = mini boss, 2 = world boss
 COIN_GROWTH = 0.03      # DESIGN: run coins x (1 + growth * stage index)
 FIRST_CLEAR_COINS = 50 # DESIGN: extra coins on a first clear, x the same growth
-STARTER_SHARDS = {9: 10}  # DESIGN: first clear of stage index -> shards for each starter
+# Owner 2026-12-05: stages give no Sunseeds or shards. Early ones come from the beginner login
+# gift (data/economy/login.tres): login day -> (Sunseeds, {starter slot: shards}).
+LOGIN = {1: (10, {0: 10}), 2: (10, {1: 10}), 3: (10, {2: 10}), 6: (10, {})}
+TREAT_BASE, TREAT_GROWTH = 1.0, 1.0   # DESIGN: Treats for one level = round(base * L^growth)
+TREATS_PER_WAVE = 1      # DESIGN: Treats per wave cleared, x (1 + growth * stage index)
+FIRST_CLEAR_TREATS = 5   # DESIGN
 FREE_FIRST_W1 = True      # DESIGN: first clears in World 1 cost no energy
 LEVEL_UP_AFTER = 2        # DESIGN: level up unlocks once this many stages are cleared (1-2)
 
@@ -57,6 +61,7 @@ PLAYERS = {            # sessions per day (hour of day), runs a session lasts
 }
 
 def level_cost(lv): return round(COST_BASE * lv ** COST_GROW)
+def treat_cost(lv): return round(TREAT_BASE * lv ** TREAT_GROWTH)
 def power(lv, stars): return (1 + DPL * (lv - 1)) * (1 + STAR_DMG[stars - 1])
 
 def win_chance(team, stage, skill):
@@ -76,11 +81,15 @@ def play(kind, seed, trace=False):
     hours, per_session = PLAYERS[kind]
     skill = rng.gauss(0.6, 0.4)          # 0 = plays like the bot; humans aim better
     team = [{"lv": 1, "stars": 1, "form": 1, "shards": 0} for _ in range(3)]
-    coins = seeds = 0
+    coins = seeds = treats = 0
     cleared = 0                          # stages cleared, in order
     energy, last_h = E_MAX, hours[0]
     done = {}
     for day in range(1, 15):
+        got = LOGIN.get(day, (0, {}))
+        seeds += got[0]
+        for slot, n in got[1].items():
+            team[slot]["shards"] += n
         for h in hours:
             t = (day - 1) * 24 + h
             energy = min(E_MAX, energy + (t - last_h) * 60 / E_MIN)
@@ -94,15 +103,14 @@ def play(kind, seed, trace=False):
                 won = rng.random() < p
                 waves = 5 if won else rng.randint(1, 4)
                 coins += coins_for(stage, won, waves)
+                treats += round(waves * TREATS_PER_WAVE * (1 + COIN_GROWTH * stage))
                 if won:
                     if not (FREE_FIRST_W1 and stage == cleared and stage < 10):
                         energy -= 1
                     if stage == cleared:
                         cleared += 1
                         coins += round(FIRST_CLEAR_COINS * (1 + COIN_GROWTH * stage))
-                        seeds += int(SEEDS[RANK[stage]])
-                        for b in team:
-                            b["shards"] += STARTER_SHARDS.get(stage, 0)
+                        treats += FIRST_CLEAR_TREATS
                         if cleared in (10, 20):
                             done[cleared] = day
                 # Spend: stars, evolve, then level the lowest beast.
@@ -115,9 +123,9 @@ def play(kind, seed, trace=False):
                 while cleared >= LEVEL_UP_AFTER:
                     owned = team[:1 if cleared < 1 else 2 if cleared < 5 else 3]
                     b = min(owned, key=lambda x: x["lv"])
-                    if b["lv"] >= CAPS[b["form"] - 1] or coins < level_cost(b["lv"]):
+                    if b["lv"] >= CAPS[b["form"] - 1] or coins < level_cost(b["lv"]) or treats < treat_cost(b["lv"]):
                         break
-                    coins -= level_cost(b["lv"]); b["lv"] += 1
+                    coins -= level_cost(b["lv"]); treats -= treat_cost(b["lv"]); b["lv"] += 1
                 if trace:
                     print(f"day {day} {h:2d}h  stage {stage + 1:2d} p={p:.2f} {'WIN ' if won else 'loss'}"
                           f"  cleared {cleared:2d}  lv {[b['lv'] for b in team]} forms {[b['form'] for b in team]}"
