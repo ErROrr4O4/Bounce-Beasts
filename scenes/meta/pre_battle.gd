@@ -8,7 +8,8 @@ extends Control
 var stage: StageData
 var world: WorldData
 var creatures: Dictionary   # id -> CreatureData (GameData.creatures)
-var form := 1
+## Each beast's saved form (id -> 1-3; missing = 1), so the team shows how far each has grown.
+var forms: Dictionary = {}
 ## The team that will launch, in order. Starts as the last team used (or the config's).
 var squad_ids: Array[StringName] = []
 ## Beasts the player can pick from (GameData.owned).
@@ -20,7 +21,7 @@ var _start: Button
 var on_back: Callable
 
 
-static func make(s: StageData, w: WorldData, all: Dictionary, f: int, start: Callable, back: Callable,
+static func make(s: StageData, w: WorldData, all: Dictionary, f: Dictionary, start: Callable, back: Callable,
 		squad: Array[StringName] = [], have: Array[StringName] = []) -> PreBattle:
 	var p := PreBattle.new()
 	p.owned = have if not have.is_empty() else Array(all.keys(), TYPE_STRING_NAME, "", null)
@@ -32,7 +33,7 @@ static func make(s: StageData, w: WorldData, all: Dictionary, f: int, start: Cal
 	p.stage = s
 	p.world = w
 	p.creatures = all
-	p.form = f
+	p.forms = f
 	p.on_start = start
 	p.on_back = back
 	return p
@@ -206,11 +207,11 @@ func _slot(c: CreatureData, i: int) -> Control:
 	num.position = Vector2(6, 0)
 	b.add_child(num)
 	if c:
-		var pic := UiKit.pic(c.art(form).icon(), 1)
+		var pic := UiKit.pic(c.art(forms.get(c.id, 1)).icon(), 1)
 		pic.size = Vector2(92, 56)
 		pic.position = Vector2(0, 4)
 		b.add_child(pic)
-		var n := UiKit.label(c.form_name(form), 11)
+		var n := UiKit.label(c.form_name(forms.get(c.id, 1)), 11)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		n.size = Vector2(92, 16)
 		n.position = Vector2(0, 62)
@@ -234,11 +235,11 @@ func _pick_tile(c: CreatureData) -> Control:
 	var at := squad_ids.find(c.id)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(st, UiKit.box(UiKit.CREAM, UiKit.GOLD if at >= 0 else UiKit.CREAM_DARK, 3, 4))
-	var pic := UiKit.pic(c.art(form).icon(), 1)
+	var pic := UiKit.pic(c.art(forms.get(c.id, 1)).icon(), 1)
 	pic.size = Vector2(63, 50)
 	pic.position = Vector2(0, 2)
 	b.add_child(pic)
-	var n := UiKit.label(c.form_name(form), 11, UiKit.INK, 0)
+	var n := UiKit.label(c.form_name(forms.get(c.id, 1)), 11, UiKit.INK, 0)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.size = Vector2(63, 16)
 	n.position = Vector2(0, 52)

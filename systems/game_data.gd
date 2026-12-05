@@ -7,9 +7,6 @@ const BANNER_DIR := "res://data/banners"
 const EVENT_DIR := "res://data/events"
 
 var creatures: Dictionary = {}  # StringName -> CreatureData
-## Playtest only: when 1-3, every squad slot uses this evolution form (title screen button).
-## 0 = use the run config. Replaced by saved forms in Phase 3.
-var preview_form := 0
 var banners: Dictionary = {}  # StringName -> BannerData
 var events: Dictionary = {}  # StringName -> EventData
 ## Worlds in order (the stage map has a tab for each).
@@ -91,6 +88,8 @@ var save_path := "user://save.json"
 ## Old playtest prefs (stage clears, home beast), imported once into the first save (owner, Q2).
 var prefs_path := "user://prefs.cfg"
 var new_player: NewPlayer = preload("res://data/economy/new_player.tres")
+var progression: ProgressionRules = preload("res://data/economy/progression.tres")
+var evolution: EvolutionRules = preload("res://data/economy/evolution.tres")
 ## False after loading a save from a newer game: nothing may overwrite it.
 var saving_enabled := true
 ## Why the last load or save failed ("" = fine); the hub shows it.
@@ -231,6 +230,98 @@ func grant_beast(id: StringName) -> void:
 	if creatures.has(id) and not beasts.has(id):
 		beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": 0, "skill": 1}
 		_refresh_owned()
+
+
+# ---------------------------------------------------------------- growing beasts (progression.md)
+
+## A wallet amount (a currency id: coins, sunseeds, tickets, ...).
+func currency(id: String) -> int:
+	return int(wallet.get(id, 0))
+
+
+## An owned beast's saved progress ({} when not owned).
+func beast(id: StringName) -> Dictionary:
+	return beasts.get(id, {})
+
+
+## Coins for its next level; 0 when at its form's cap or not owned.
+func level_cost(id: StringName) -> int:
+	var b := beast(id)
+	if b.is_empty() or int(b.level) >= progression.level_cap(int(b.form)):
+		return 0
+	return progression.level_cost(int(b.level))
+
+
+## One level for Coins. False (nothing spent) when capped, not owned or short of Coins.
+func level_up(id: StringName) -> bool:
+	var cost := level_cost(id)
+	if cost <= 0 or currency("coins") < cost:
+		return false
+	wallet["coins"] = currency("coins") - cost
+	beasts[id]["level"] = int(beasts[id]["level"]) + 1
+	save_now()
+	return true
+
+
+## Shards for its next star; 0 at the top star or not owned.
+func star_cost(id: StringName) -> int:
+	var b := beast(id)
+	return 0 if b.is_empty() else progression.star_cost(int(b.stars))
+
+
+## One star for the beast's own shards.
+func star_up(id: StringName) -> bool:
+	var cost := star_cost(id)
+	if cost <= 0 or int(beasts[id]["shards"]) < cost:
+		return false
+	beasts[id]["shards"] = int(beasts[id]["shards"]) - cost
+	beasts[id]["stars"] = int(beasts[id]["stars"]) + 1
+	save_now()
+	return true
+
+
+## What it still needs to evolve (empty: ready), from EvolutionRules.
+func evolve_missing(id: StringName) -> Array[String]:
+	var b := beast(id)
+	if b.is_empty():
+		var none: Array[String] = ["Not owned"]
+		return none
+	return evolution.missing(int(b.form), int(b.level), currency("sunseeds"), int(b.stars))
+
+
+## Evolves to the next form, spending its Sunseeds. The level stays; the cap rises.
+func evolve(id: StringName) -> bool:
+	if not evolve_missing(id).is_empty():
+		return false
+	var next := int(beasts[id]["form"]) + 1
+	wallet["sunseeds"] = currency("sunseeds") - evolution.sunseed_cost[next - 1]
+	beasts[id]["form"] = next
+	save_now()
+	return true
+
+
+## Its saved form (1 when not owned).
+func beast_form(id: StringName) -> int:
+	return clampi(int(beast(id).get("form", 1)), 1, 3)
+
+
+## Damage multiplier from its level and stars (1.0 when not owned).
+func beast_power(id: StringName) -> float:
+	var b := beast(id)
+	return 1.0 if b.is_empty() else progression.power(int(b.level), int(b.stars))
+
+
+## A finished run's pay: Coins for the waves cleared (and a win), Sunseeds for a stage's first
+## clear. Call before mark_cleared. Saves once. Returns {coins, sunseeds}.
+func reward_run(won: bool, waves_cleared: int, stage: StageData) -> Dictionary:
+	var coins := waves_cleared * progression.coins_per_wave + (progression.coins_win_bonus if won else 0)
+	var seeds := 0
+	if won and stage and not cleared.has(stage.id):
+		seeds = progression.first_clear_sunseeds[clampi(stage.boss_rank, 0, progression.first_clear_sunseeds.size() - 1)]
+	wallet["coins"] = currency("coins") + coins
+	wallet["sunseeds"] = currency("sunseeds") + seeds
+	save_now()
+	return {"coins": coins, "sunseeds": seeds}
 
 
 ## Pity state of a banner's group (saved).

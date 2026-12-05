@@ -7,6 +7,8 @@ var rng := RandomNumberGenerator.new()
 var squad: Array[CreatureData] = []
 ## Evolution form (1-3) per squad slot.
 var forms: Array[int] = []
+## Damage multiplier per squad slot from the saved level and stars (1.0 = fresh; ProgressionRules).
+var power: Array[float] = []
 var hp: int
 var max_hp: int
 var wave_index := 0
@@ -29,6 +31,7 @@ func _init(cfg: RunConfig, creatures: Dictionary, seed_value: int = 0,
 		if creatures.has(id):
 			squad.append(creatures[id])
 			forms.append(clampi(cfg.squad_forms[i] if i < cfg.squad_forms.size() else 1, 1, 3))
+			power.append(1.0)
 	max_hp = cfg.player_max_hp
 	hp = max_hp
 
@@ -63,7 +66,9 @@ func art(slot: int) -> CreatureArt:
 
 
 func compute_damage(creature: CreatureData, combo: int, scale := 1.0) -> int:
-	var base := (creature.base_damage + creature.form_damage_bonus(form_of(creature)) + mod(&"damage_bonus")) * scale
+	var i := squad.find(creature)
+	var grown := power[i] if i >= 0 else 1.0
+	var base := (creature.base_damage + creature.form_damage_bonus(form_of(creature)) + mod(&"damage_bonus")) * scale * grown
 	var mult := (1.0 + combo * (config.combo_step + mod(&"combo_step_bonus"))) * config.combo_tier_bonus(combo)
 	return maxi(1, roundi(base * mult))
 

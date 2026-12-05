@@ -47,6 +47,7 @@ const TESTS := [
 	"test_ticket_kinds",
 	"test_practice_battle",
 	"test_form_trails",
+	"test_progression",
 	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
@@ -1046,10 +1047,11 @@ func test_evolution_forms() -> bool:
 	var rules: EvolutionRules = load("res://data/economy/evolution.tres")
 	check(rules.forms() == 3 and rules.sunseed_cost.size() == 3, "three forms in the rules")
 	check(rules.form_levels[1] < rules.form_levels[2] and rules.sunseed_cost[1] < rules.sunseed_cost[2], "later forms cost more")
-	check(not rules.can_evolve(0, rules.form_levels[1] - 1, 999), "form 2 needs its level")
-	check(not rules.can_evolve(0, 99, rules.sunseed_cost[1] - 1), "form 2 needs its Sunseeds")
-	check(rules.can_evolve(0, rules.form_levels[1], rules.sunseed_cost[1]), "form 2 reachable")
-	check(not rules.can_evolve(2, 99, 999), "form 3 is the last")
+	check(not rules.can_evolve(1, rules.form_levels[1] - 1, 999), "form 2 needs its level")
+	check(not rules.can_evolve(1, 99, rules.sunseed_cost[1] - 1), "form 2 needs its Sunseeds")
+	check(not rules.can_evolve(1, 99, 999, rules.star_gate[1] - 1), "form 2 needs its stars")
+	check(rules.can_evolve(1, rules.form_levels[1], rules.sunseed_cost[1], rules.star_gate[1]), "form 2 reachable")
+	check(not rules.can_evolve(3, 99, 999), "form 3 is the last")
 	return true
 
 
@@ -1453,7 +1455,7 @@ func test_chosen_squad() -> bool:
 	var have: Array[StringName] = [&"ember_fox", &"zipwing", &"budhop", &"pebblepup"]
 	var started := []
 	var stage: StageData = gd.world.stages[0]
-	var pre := PreBattle.make(stage, gd.world, gd.creatures, 1, func(team: Array[StringName]) -> void: started.append(team), func() -> void: pass,
+	var pre := PreBattle.make(stage, gd.world, gd.creatures, {}, func(team: Array[StringName]) -> void: started.append(team), func() -> void: pass,
 			[&"jelly_slime", &"zipwing"] as Array[StringName], have)
 	check(pre.squad_ids == ([&"zipwing"] as Array[StringName]), "a remembered team keeps only owned beasts (%s)" % [pre.squad_ids])
 	root.add_child(pre)
@@ -1750,7 +1752,8 @@ func test_home_pet() -> bool:
 	await create_timer(minf(1.2, cfg.bubble_time * 0.6)).timeout
 	check(pet.emote() in [&"love", &"purr"], "the bubble stays up well after a second pat (an old fade can't hide it)")
 	pet.free()
-	# The picker: only forms with art; the choice is saved.
+	# The picker: only forms with art that the beast has reached; the choice is saved.
+	gd.beasts[&"ember_fox"]["form"] = 2
 	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
 	root.add_child(hub)
 	await process_frame
@@ -1767,11 +1770,13 @@ func test_home_pet() -> bool:
 	(pick.find_child("ember_fox", true, false) as Button).pressed.emit()
 	var f2: Button = pick.find_child("Form2", true, false)
 	check(not f2.disabled and f2.text == fox.form_name(2), "Emberkit's Form 2 can be picked")
+	check((pick.find_child("Form3", true, false) as Button).disabled, "a form it hasn't reached can't be picked")
 	f2.pressed.emit()
 	(pick.find_child("Set", true, false) as Button).pressed.emit()
 	check(gd.favorite == &"ember_fox" and gd.favorite_form == 2 and hub.stack.is_empty(), "SET picks the home beast")
 	var home_pet: PetBeast = hub.pages[&"play"].find_child("Pet", true, false)
 	check(home_pet != null and home_pet.art == fox.art(2), "the home screen shows it in that form")
+	gd.beasts[&"ember_fox"]["form"] = 1
 	gd.load_game()
 	check(gd.favorite == &"ember_fox" and gd.favorite_form == 2, "the choice is kept in the save")
 	gd.set_favorite(&"", 1)
@@ -2141,6 +2146,87 @@ func test_form_trails() -> bool:
 	for i in 30:
 		await physics_frame
 	run.free()
+	return true
+
+
+## Growing beasts (progression.md section 3): levels for Coins up to the form's cap, stars for
+## shards, evolving needs level + stars + Sunseeds; runs pay Coins and first-clear Sunseeds, and a
+## real run uses the saved form, level and stars. The beast page does all of it.
+func test_progression() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var keep := (gd.capture() as Dictionary).duplicate(true)
+	var rules: ProgressionRules = gd.progression
+	var id := &"ember_fox"
+	gd.beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": 0, "skill": 1}
+	gd.wallet["coins"] = 0
+	gd.wallet["sunseeds"] = 0
+	check(gd.level_cost(id) == rules.level_cost(1) and rules.level_cost(5) > rules.level_cost(1), "levels cost Coins, more each level")
+	check(not gd.level_up(id) and gd.beast(id).level == 1, "no Coins, no level")
+	gd.wallet["coins"] = 100000
+	for i in 40:
+		gd.level_up(id)
+	check(gd.beast(id).level == rules.level_cap(1), "levels stop at Form 1's cap (%d)" % gd.beast(id).level)
+	check(gd.level_cost(id) == 0, "nothing to pay at the cap")
+	check(gd.evolve_missing(id).size() == 2, "at the cap it still needs stars and Sunseeds: %s" % [gd.evolve_missing(id)])
+	check(not gd.star_up(id), "no shards, no star")
+	gd.beasts[id]["shards"] = rules.star_cost(1) + 3
+	check(gd.star_up(id) and gd.beast(id).stars == 2 and gd.beast(id).shards == 3, "a star costs its shards")
+	gd.wallet["sunseeds"] = gd.evolution.sunseed_cost[1] - 1
+	check(not gd.evolve(id), "one Sunseed short: no evolution")
+	gd.wallet["sunseeds"] = gd.evolution.sunseed_cost[1]
+	var power_before: float = gd.beast_power(id)
+	check(gd.evolve(id) and gd.beast(id).form == 2 and gd.currency("sunseeds") == 0, "evolves to Form 2, spending its Sunseeds")
+	check(gd.level_cost(id) > 0, "Form 2 raises the level cap")
+	check(power_before > 1.0, "levels and stars add damage (x%.2f)" % power_before)
+	var saved: Dictionary = SaveGame.read(gd.save_path).data
+	check(int(saved.beasts["ember_fox"].form) == 2 and int(saved.beasts["ember_fox"].level) == rules.level_cap(1), "it is saved at once")
+	# Runs pay: Coins per wave (a loss too) and Sunseeds for a first clear only.
+	var stage: StageData = gd.world.stages[4]
+	gd.cleared.erase(stage.id)
+	gd.wallet["coins"] = 0
+	var lost: Dictionary = gd.reward_run(false, 2, stage)
+	check(lost.coins == 2 * rules.coins_per_wave and lost.sunseeds == 0, "a loss pays for the waves it cleared")
+	var won: Dictionary = gd.reward_run(true, 5, stage)
+	check(won.coins == 5 * rules.coins_per_wave + rules.coins_win_bonus and won.sunseeds == rules.first_clear_sunseeds[stage.boss_rank], "a first clear pays Sunseeds (%d)" % won.sunseeds)
+	gd.mark_cleared(stage.id)
+	check(gd.reward_run(true, 5, stage).sunseeds == 0, "a repeat clear pays Coins only")
+	# A real run uses the saved form and power.
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.squad_ids = [id, &"jelly_slime", &"bolt_beetle"] as Array[StringName]
+	run.run_seed = 5
+	root.add_child(run)
+	await process_frame
+	var fox: CreatureData = gd.creatures[id]
+	check(run.state.forms[0] == 2 and is_equal_approx(run.state.power[0], gd.beast_power(id)), "the run uses its saved form and power")
+	var fresh := RunState.new(run.cfg, gd.creatures, 5, run.squad_ids)
+	fresh.forms[0] = 2
+	check(run.state.compute_damage(fox, 0) >= fresh.compute_damage(fox, 0), "a grown beast hits at least as hard")
+	run.free()
+	# The beast page: buttons do the actions; EVOLVE plays the moment.
+	var hub: Node = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	gd.wallet["coins"] = 100000
+	hub.open_beast(fox)
+	var lv_before: int = gd.beast(id).level
+	(hub.stack[-1].find_child("LevelUp", true, false) as Button).pressed.emit()
+	check(gd.beast(id).level == lv_before + 1, "LEVEL UP on the page levels it")
+	check((hub.find_child("Chip_coin", false, false).get_node("Value") as Label).text == str(gd.currency("coins")), "the Coins counter follows")
+	gd.beasts[id]["level"] = rules.level_cap(2)
+	gd.beasts[id]["stars"] = gd.evolution.star_gate[2]
+	gd.wallet["sunseeds"] = gd.evolution.sunseed_cost[2]
+	hub.pop()
+	hub.open_beast(fox)
+	(hub.stack[-1].find_child("Evolve", true, false) as Button).pressed.emit()
+	check(gd.beast(id).form == 3 and hub.stack[-1] is EvolveMoment, "EVOLVE on the page evolves it and plays the moment")
+	var moment: EvolveMoment = hub.stack[-1]
+	moment._process(10.0)
+	check(moment._revealed and moment._pic.texture == fox.art(3).icon(), "the moment ends on the new form")
+	(moment.find_child("Ok", true, false) as Button).pressed.emit()
+	check(not (hub.stack[-1] is EvolveMoment), "OK closes it")
+	hub.free()
+	gd.apply(keep)
+	gd.save_now()
 	return true
 
 

@@ -6,3 +6,4 @@
 script = ExtResource("1_ev")
 form_levels = Array[int]([1, 10, 20])
 sunseed_cost = Array[int]([0, 10, 30])
+star_gate = Array[int]([1, 2, 4])

@@ -128,8 +128,13 @@ func _ready() -> void:
 	if not practice.is_empty():
 		ids = _practice_squad(ids)
 	state = RunState.new(cfg, GameData.creatures, run_seed, ids)
-	if GameData.preview_form > 0 and not bot:
-		state.forms.fill(GameData.preview_form)
+	if not bot and practice.is_empty():
+		# A real run: each beast in its saved form, level and stars.
+		for i in state.squad.size():
+			var b: Dictionary = GameData.beast(state.squad[i].id)
+			if not b.is_empty():
+				state.forms[i] = clampi(int(b.form), 1, 3)
+				state.power[i] = GameData.beast_power(state.squad[i].id)
 	if not practice.is_empty():
 		state.forms.fill(1)
 		state.forms[0] = int(practice.form)
@@ -1185,6 +1190,10 @@ func _game_over(won: bool) -> void:
 	run_ended.emit(won, s)
 	if bot:
 		return
+	var cleared_waves := cfg.waves.size() if won else state.wave_index
+	var pay := GameData.reward_run(won, cleared_waves, GameData.current_stage)
+	s.coins = pay.coins
+	s.sunseeds = pay.sunseeds
 	if won and GameData.current_stage:
 		GameData.mark_cleared(GameData.current_stage.id)
 	if won:
@@ -1244,6 +1253,19 @@ func _show_results(won: bool, s: Dictionary) -> void:
 			["COMBO", "x%d" % s.best_combo, "momentum"], ["DAMAGE", str(s.damage), "claws"], ["KILLS", str(s.kills), "star"]]:
 		cards.add_child(_stat_card(spec[0], spec[1], spec[2]))
 	col.add_child(cards)
+	# What the run paid (granted and saved before this screen).
+	var pay := HBoxContainer.new()
+	pay.name = "Rewards"
+	pay.alignment = BoxContainer.ALIGNMENT_CENTER
+	pay.add_theme_constant_override("separation", 8)
+	if int(s.get("coins", 0)) > 0:
+		pay.add_child(UiKit.chip("coin", "+%d" % s.coins, 96))
+	if int(s.get("sunseeds", 0)) > 0:
+		var seeds := UiKit.chip("sunseed", "+%d" % s.sunseeds, 96)
+		seeds.name = "Sunseeds"
+		pay.add_child(seeds)
+	if pay.get_child_count() > 0:
+		col.add_child(pay)
 	var ev := GameData.active_event()
 	if int(s.get("event_tokens", 0)) > 0 and ev:
 		var got := UiKit.label("+%d %s  (%d)" % [s.event_tokens, ev.currency_name, GameData.event_tokens(ev)], 16, UiKit.GOLD, 3)

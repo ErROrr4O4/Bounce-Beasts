@@ -199,6 +199,13 @@ func _build_top_bar() -> void:
 		add_child(chip)
 
 
+## Coins and the other counters after something was spent or earned.
+func _refresh_top_bar() -> void:
+	var coin := find_child("Chip_coin", false, false)
+	if coin:
+		(coin.get_node("Value") as Label).text = str(GameData.currency("coins"))
+
+
 # ---------------------------------------------------------------- pages
 
 func _page_title(page: Control, text: String, y := 10.0) -> Label:
@@ -330,11 +337,13 @@ func _play_page() -> Control:
 	return page
 
 
-## The form the home beast shows: the saved favourite's, else the run's form.
+## The form the home beast shows: the favourite's chosen form, never past the form it has
+## reached; else the leader's own form.
 func home_form() -> int:
 	if GameData.owned.has(GameData.favorite):
-		return GameData.favorite_form
-	return _form(GameData.world.stages[0].config)
+		return mini(GameData.favorite_form, GameData.beast_form(GameData.favorite))
+	var leader := GameData.favorite_creature()
+	return GameData.beast_form(leader.id) if leader else 1
 
 
 ## Rebuilds the Play page in place (after the world or the home beast changes).
@@ -380,7 +389,7 @@ func open_favorite_picker() -> void:
 		for i in forms.get_child_count():
 			var fb: Button = forms.get_child(i)
 			var c: CreatureData = sel.c
-			fb.disabled = c == null or not c.has_form_art(i + 1)
+			fb.disabled = c == null or not c.has_form_art(i + 1) or i + 1 > GameData.beast_form(c.id)   # reached forms with art
 			fb.text = c.form_name(i + 1) if c and not fb.disabled else "Form %d" % (i + 1)
 			var on: Color = UiKit.GREEN if sel.form == i + 1 and not fb.disabled else UiKit.WOOD
 			for st in [&"normal", &"hover", &"pressed", &"disabled"]:
@@ -399,7 +408,7 @@ func open_favorite_picker() -> void:
 		b.add_child(pic)
 		b.pressed.connect(func() -> void:
 			sel.c = c
-			if not c.has_form_art(sel.form):
+			if not c.has_form_art(sel.form) or sel.form > GameData.beast_form(c.id):
 				sel.form = 1
 			refresh.call())
 		grid.add_child(b)
@@ -482,7 +491,7 @@ func open_world_map() -> void:
 	var cur := current_stage()
 	var leader := GameData.favorite_creature()
 	if leader and cur < pts.size():
-		var art := leader.art(GameData.favorite_form if GameData.owned.has(GameData.favorite) else _form(world.stages[0].config))
+		var art := leader.art(home_form())
 		var on := UiKit.pic(art.icon(), 1)
 		on.name = "Leader"
 		on.size = Vector2(48, 48)
@@ -1056,7 +1065,7 @@ func _beasts_page() -> Control:
 	page.add_child(count)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(12, 62)
-	scroll.size = Vector2(W - 24, ph - 62 - 52)
+	scroll.size = Vector2(W - 24, ph - 62 - 8)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	page.add_child(scroll)
 	var grid := GridContainer.new()
@@ -1065,24 +1074,14 @@ func _beasts_page() -> Control:
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	scroll.add_child(grid)
-	var cfg: RunConfig = GameData.world.stages[0].config
-	var form_btn := UiKit.button("", 36, UiKit.WOOD, 16)
-	form_btn.position = Vector2(60, ph - 44)
-	form_btn.size = Vector2(W - 120, 36)
-	form_btn.pressed.connect(func() -> void:
-		GameData.preview_form = _form(cfg) % 3 + 1
-		_beasts_refresh.call())
-	page.add_child(form_btn)
 	_beasts_refresh = func() -> void:
 		for n in grid.get_children():
 			n.queue_free()
 		_anim = _anim.filter(func(e: Array) -> bool:
 			return is_instance_valid(e[0]) and not (e[0] as Node).is_queued_for_deletion())
-		var f := _form(cfg)
 		for c in owned_beasts():
-			grid.add_child(_beast_tile(c, f))
+			grid.add_child(_beast_tile(c, GameData.beast_form(c.id)))
 		count.text = "%d of %d beasts found. Tap one to see it." % [GameData.owned.size(), GameData.creatures.size()]
-		form_btn.text = "Preview form: %d of 3 (playtest)" % f
 	_beasts_refresh.call()
 	return page
 
@@ -1096,10 +1095,6 @@ static func owned_beasts() -> Array[CreatureData]:
 	out.sort_custom(func(x: CreatureData, y: CreatureData) -> bool:
 		return x.rarity > y.rarity if x.rarity != y.rarity else x.display_name < y.display_name)
 	return out
-
-
-func _form(cfg: RunConfig) -> int:
-	return GameData.preview_form if GameData.preview_form > 0 else cfg.squad_forms[0]
 
 
 ## A beast in the collection grid: a cream card framed in its rarity colour, the rarity name on
@@ -1130,7 +1125,7 @@ func _beast_tile(c: CreatureData, form: int) -> Control:
 	n.position = Vector2(0, 72)
 	n.size = Vector2(78, 16)
 	b.add_child(n)
-	var lv := UiKit.label("Lv 1", 11, Color(UiKit.INK, 0.7), 0)
+	var lv := UiKit.label("Lv %d" % int(GameData.beast(c.id).get("level", 1)), 11, Color(UiKit.INK, 0.7), 0)
 	lv.name = "Level"
 	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lv.position = Vector2(0, 86)
@@ -1139,56 +1134,133 @@ func _beast_tile(c: CreatureData, form: int) -> Control:
 	return b
 
 
-## A beast's page: tags, the idling creature, its ability, and the power-up actions (level up,
-## evolve), which arrive with save in Phase 3.
+## A beast's page (progression.md section 3): the beast in its saved form, its level, stars and
+## shards, and the three ways to grow it. Each button shows its price, or what it still needs
+## when it can't be used yet; an action spends, saves, then redraws the page.
 func open_beast(c: CreatureData) -> void:
-	var cfg: RunConfig = GameData.world.stages[0].config
-	var form := _form(cfg)
+	var b: Dictionary = GameData.beast(c.id)
+	var form := GameData.beast_form(c.id)
+	var level := int(b.get("level", 1))
+	var stars := int(b.get("stars", 1))
+	var shards := int(b.get("shards", 0))
+	var rules := GameData.progression
 	var box := popup(c.form_name(form).to_upper())
+	box.get_parent().name = "BeastPage"
+	box.add_theme_constant_override("separation", 6)
 	var rc: Color = UiKit.RARITY_COLORS[c.rarity]
 	var badge_row := CenterContainer.new()
 	badge_row.add_child(RarityBadge.make(c.rarity, 110, 16))
 	box.add_child(badge_row)
-	var tags := UiKit.label("%s  ·  %s" % [String(c.element).capitalize(), String(c.role).capitalize()], 16, rc)
+	var tags := UiKit.label("%s  ·  %s  ·  Form %d of 3" % [String(c.element).capitalize(), String(c.role).capitalize(), form], 16, rc)
 	tags.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tags)
 	var art := c.art(form)
 	var pic := UiKit.pic(art.icon(), 3)
-	pic.custom_minimum_size = Vector2(0, 150)
+	pic.custom_minimum_size = Vector2(0, 120)
 	box.add_child(pic)
 	_anim.append([pic, art, 0.0])
-	var stats := UiKit.label("Level 1   ·   Form %d of 3   ·   Damage %d" % [form, c.base_damage], 16, UiKit.GOLD)
-	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(stats)
-	var desc := UiKit.label(c.description, 16, UiKit.TEXT)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(W - 84, 0)
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(desc)
+	# Level and stars on one line: "Lv 7 / 10" and five star icons, lit up to its stars.
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 2)
+	var lv := UiKit.label("Lv %d / %d   " % [level, rules.level_cap(form)], 22, UiKit.GOLD)
+	lv.name = "LevelText"
+	line.add_child(lv)
+	for i in rules.max_stars():
+		var st := UiKit.icon_pic("star", 16)
+		st.modulate = Color.WHITE if i < stars else Color(0.2, 0.1, 0.05, 0.6)
+		line.add_child(st)
+	box.add_child(line)
+	var power := UiKit.label("Damage x%.2f from level and stars" % GameData.beast_power(c.id), 11, UiKit.TEXT)
+	power.name = "Power"
+	power.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(power)
+	# Shards toward the next star.
+	var next_star := GameData.star_cost(c.id)
+	var meter := Meter.make(maxi(1, next_star), UiKit.RARITY_COLORS[c.rarity] if c.rarity > 0 else UiKit.GREEN,
+			"SHARDS" if next_star > 0 else "MAX STARS", W - 84, 22)
+	meter.name = "ShardMeter"
+	box.add_child(meter)
+	meter.set_instant.call_deferred(mini(shards, maxi(1, next_star)) if next_star > 0 else 1)
+	# The three ways to grow: a price when it can be used, else the reason.
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	for spec in [["LevelUp", "LEVEL UP", UiKit.GREEN, "Levelling up"], ["Evolve", "EVOLVE", UiKit.GOLD_DARK, "Evolving"]]:
-		var btn := UiKit.button(spec[1], 48, spec[2], 16)
-		btn.name = spec[0]
+	row.add_theme_constant_override("separation", 6)
+	var lcost := GameData.level_cost(c.id)
+	var missing := GameData.evolve_missing(c.id)
+	var specs := [
+		["LevelUp", "LEVEL UP", UiKit.GREEN, "coin", lcost, lcost > 0 and GameData.currency("coins") >= lcost,
+			"Max level for this form" if lcost == 0 else "Need %d Coins" % lcost, GameData.level_up],
+		["StarUp", "STAR UP", UiKit.GOLD_DARK, "star", next_star, next_star > 0 and shards >= next_star,
+			"Max stars" if next_star == 0 else "Need %d shards (duplicate summons)" % next_star, GameData.star_up],
+		["Evolve", "EVOLVE", UiKit.RED, "sunseed", 0, missing.is_empty(),
+			"Needs " + ", ".join(missing), GameData.evolve],
+	]
+	for sp in specs:
+		var btn := UiKit.button(sp[1], 44, sp[2] if sp[5] else UiKit.WOOD, 16)
+		btn.name = sp[0]
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.pressed.connect(_coming(spec[3] + " and power-ups"))
+		if int(sp[4]) > 0:
+			btn.text = "%s\n%d" % [sp[1], sp[4]]
+			btn.add_theme_font_size_override("font_size", 11)
+		if sp[5]:
+			btn.pressed.connect(_grow.bind(c, sp[0], sp[7]))
+		else:
+			var why: String = sp[6]
+			btn.pressed.connect(func() -> void: UiKit.toast(self, why))
 		row.add_child(btn)
 	box.add_child(row)
-	var info := UiKit.button("INFO: FORMS AND ABILITIES", 40, UiKit.WOOD, 16)
+	var hint := UiKit.label("Ready to evolve!" if missing.is_empty() else "Evolve: " + ", ".join(missing), 11,
+			UiKit.GOLD if missing.is_empty() else UiKit.TEXT)
+	hint.name = "EvolveHint"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(W - 84, 0)
+	box.add_child(hint)
+	var wallet := UiKit.label("Coins %d   ·   Sunseeds %d   ·   Shards %d" % [GameData.currency("coins"), GameData.currency("sunseeds"), shards], 11, UiKit.TEXT)
+	wallet.name = "Wallet"
+	wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(wallet)
+	var info := UiKit.button("INFO: FORMS AND ABILITIES", 36, UiKit.WOOD, 16)
 	info.name = "Info"
 	info.pressed.connect(open_beast_info.bind(c, form))
 	box.add_child(info)
-	var fav := UiKit.button("SET AS HOME BEAST", 40, UiKit.WOOD, 16)
+	var two := HBoxContainer.new()
+	two.add_theme_constant_override("separation", 6)
+	var fav := UiKit.button("HOME BEAST", 36, UiKit.WOOD, 16)
 	fav.name = "SetFavorite"
+	fav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fav.pressed.connect(func() -> void:
-		GameData.set_favorite(c.id, form if c.has_form_art(form) else 1)
+		GameData.set_favorite(c.id, form)
 		rebuild_play_page()
-		UiKit.toast(self, "%s now lives on the home screen!" % c.form_name(form if c.has_form_art(form) else 1)))
-	box.add_child(fav)
-	var close := UiKit.button("Close", 40, UiKit.WOOD, 16)
+		UiKit.toast(self, "%s now lives on the home screen!" % c.form_name(form)))
+	two.add_child(fav)
+	var close := UiKit.button("Close", 36, UiKit.WOOD, 16)
+	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	close.pressed.connect(pop)
-	box.add_child(close)
-	(box.get_parent() as Control).position.y = maxf(30.0, (H - 640.0) / 2.0)
+	two.add_child(close)
+	box.add_child(two)
+	(box.get_parent() as Control).position.y = maxf(20.0, (H - 640.0) / 2.0 + 10.0)
+
+
+## Spends and saves first (one action, one write), then redraws the page and the counters;
+## an evolution plays its moment on top.
+func _grow(c: CreatureData, what: String, action: Callable) -> void:
+	var before := GameData.beast_form(c.id)
+	if not action.call(c.id):
+		return
+	pop()
+	open_beast(c)
+	_refresh_top_bar()
+	if _beasts_refresh.is_valid():
+		_beasts_refresh.call()
+	match what:
+		"LevelUp":
+			UiKit.toast(self, "%s is now level %d!" % [c.form_name(before), int(GameData.beast(c.id).level)])
+		"StarUp":
+			UiKit.toast(self, "%s gained a star!" % c.form_name(before))
+		"Evolve":
+			push(EvolveMoment.make(c, before, GameData.beast_form(c.id),
+					GameData.progression.level_cap(GameData.beast_form(c.id)), GameData.reduce_flashing, pop))
 
 
 ## The full info screen of a beast: every form, its ability and numbers, where to get it.
@@ -1280,7 +1352,10 @@ func pop() -> void:
 
 
 func open_prebattle(stage: StageData) -> void:
-	push(PreBattle.make(stage, GameData.world, GameData.creatures, _form(stage.config),
+	var forms := {}
+	for id in GameData.owned:
+		forms[id] = GameData.beast_form(id)
+	push(PreBattle.make(stage, GameData.world, GameData.creatures, forms,
 			func(team: Array[StringName]) -> void:
 				GameData.squad = team
 				start_stage(stage), pop, GameData.squad_for(stage.config), GameData.owned))

@@ -7,6 +7,8 @@
 ##   ... --script res://tests/bot_runs.gd -- 100 stage=w2_s1
 ## Try a boss HP multiplier without editing the stage (sets RunConfig.boss_hp_scale for the batch):
 ##   ... --script res://tests/bot_runs.gd -- 100 stage=w1_s5 boss_hp=0.5
+## Play with grown beasts (every squad slot; data/economy/progression.tres), to find a stage's
+## recommended level: ... -- 100 stage=w2_s3 level=12 stars=2 form=2
 extends SceneTree
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -23,6 +25,9 @@ var results: Array[Dictionary] = []
 var failed_checks: Array[String] = []
 var squad: Array[StringName] = []
 var stage: StageData
+var level := 1
+var stars := 1
+var form := 0   # 0: the config's forms
 
 
 func _initialize() -> void:
@@ -34,6 +39,12 @@ func _initialize() -> void:
 	for a in args.slice(1):
 		if a.begins_with("boss_hp="):
 			boss_hp = float(a.trim_prefix("boss_hp="))
+		elif a.begins_with("level="):
+			level = int(a.trim_prefix("level="))
+		elif a.begins_with("stars="):
+			stars = int(a.trim_prefix("stars="))
+		elif a.begins_with("form="):
+			form = int(a.trim_prefix("form="))
 		elif a.begins_with("stage="):
 			stage = load("res://data/stages/%s.tres" % a.trim_prefix("stage="))
 			print("Stage: %s" % stage.display_name)
@@ -48,6 +59,9 @@ func _initialize() -> void:
 		var bcfg: RunConfig = stage.config if stage else load("res://data/run/run_config.tres")
 		bcfg.boss_hp_scale = boss_hp
 		print("boss_hp_scale = %.2f" % boss_hp)
+	if level > 1 or stars > 1 or form > 0:
+		print("Grown squad: level %d, %d stars, form %s (damage x%.2f)" % [level, stars, form if form > 0 else "config",
+				(load("res://data/economy/progression.tres") as ProgressionRules).power(level, stars)])
 	var failed := 0
 	for i in runs:
 		var r: Variant = await _play(1000 + i)
@@ -74,6 +88,10 @@ func _play(seed_value: int) -> Variant:
 		out.done = true
 		out.stats = s)
 	root.add_child(run)
+	var power := (load("res://data/economy/progression.tres") as ProgressionRules).power(level, stars)
+	run.state.power.fill(power)
+	if form > 0:
+		run.state.forms.fill(form)
 	var frames := 0
 	while not out.done and frames < MAX_FRAMES_PER_RUN:
 		await physics_frame

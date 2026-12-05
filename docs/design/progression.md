@@ -126,10 +126,18 @@ creatures and harder challenges*, not bigger numbers:
 Sunseeds, Element Crystals and Shards are **never sold for money**; Gems buy Pull Tickets and
 cosmetics only. Paying speeds up *collecting*; playing is what makes a creature strong.
 
-## 5. In the code today (Phase 2)
-- Built: three forms per line with names, art and poses; form damage and size bonuses
-  (`CreatureForm`), evolution rules data (`data/economy/evolution.tres`, level + Sunseeds
-  10/30).
-- Not built yet: form ability upgrades and relay links, levels, skills, stars, shards, the
-  evolve screen, saves. They come with the Phase 3 save system. When built, `EvolutionRules`
-  gains the star gates above, and the ability tier per form becomes the skill cap.
+## 5. In the code today (Phase 3, 2026-12-05)
+- Rules in data: `data/economy/progression.tres` (`ProgressionRules`: level caps 10/20/30 per
+  form, level cost `round(15 * L^1.25)` coins, +4 % damage per level, star costs 10/30/60/100
+  shards, star damage, coins per wave and win bonus, first-clear Sunseeds by stage rank) and
+  `data/economy/evolution.tres` (`EvolutionRules`: level 10/20, Sunseeds 10/30, star gates
+  2/4; `missing()` lists what is still needed).
+- Saved per beast: level, stars, form (`GameData.level_up`, `star_up`, `evolve`). Real runs use
+  them (`RunState.power` per slot); practice and the bot use their own settings
+  (`tests/bot_runs.gd -- level=N stars=N form=N`).
+- Beast page (Beasts tab → tap a beast): level and cap, stars, shard meter, LEVEL UP / STAR UP /
+  EVOLVE with the price or what is missing, and the evolution moment (`EvolveMoment`, look in
+  `data/economy/evolve_look.tres`; gold glow instead of a white flash with Reduce flashing).
+- Results pay coins (per wave cleared plus a win bonus) and Sunseeds on a first clear.
+- Not built yet: skills, star traits, Form 2-3 ability upgrades for non-starter beasts,
+  recommended levels per stage and the onboarding story (next design doc).
