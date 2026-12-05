@@ -94,10 +94,16 @@ func _carriers() -> Array:
 func _build_overlay() -> void:
 	_caption_box = PanelContainer.new()
 	_caption_box.name = "CaptionBox"
-	_caption_box.add_theme_stylebox_override("panel", UiKit.box(Color(UiKit.RED, 0.9), UiKit.OUTLINE, 2, 6))
-	_caption_box.position = Vector2(6, size.y - 34)
+	# A slim tag in the bottom-left corner, clear of the beast (owner, 2026-12-05).
+	var sb := UiKit.box(Color(UiKit.RED, 0.85), UiKit.OUTLINE, 2, 4)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	_caption_box.add_theme_stylebox_override("panel", sb)
+	_caption_box.position = Vector2(6, size.y - 22)
 	_caption_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption = UiKit.label("", 16)
+	_caption = UiKit.label("", 11)
 	_caption.name = "Caption"
 	_caption_box.add_child(_caption)
 	add_child(_caption_box)

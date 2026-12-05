@@ -193,7 +193,7 @@ func _fmt(key: String, v: float) -> String:
 		return "%d%%" % roundi(v * 100.0)
 	if key == "weak_mult":
 		return "+%d%%" % roundi((v - 1.0) * 100.0)
-	return str(int(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v
+	return str(int(v)) if is_equal_approx(v, roundf(v)) else str(snappedf(v, 0.01))
 
 
 func _card(parent: Control, rc: Color) -> VBoxContainer:

@@ -72,10 +72,18 @@ func _ready() -> void:
 		head.add_child(RarityBadge.make(r, 110, 16))
 		var rate := banner.base_rates[r] * 100.0
 		var each := rate / float(list.size())
-		var rl := UiKit.label("%.1f%%  ·  each %.2f%%" % [rate, each], 16, UiKit.INK, 0)
+		var rl := UiKit.label(("%.1f%%  ·  each %.2f%%" % [rate, each]) if feat_free(list) else "%.1f%%" % rate, 16, UiKit.INK, 0)
 		rl.name = "Rate"
 		head.add_child(rl)
 		box.add_child(head)
+		var feat := list.filter(func(c: CreatureData) -> bool: return banner.featured.has(c.id))
+		if not feat.is_empty() and banner.featured_chance < 1.0:
+			var fl := UiKit.label("%s is %d%% of the Legendaries here; miss once and the next one is %s." % [
+					feat[0].display_name, roundi(banner.featured_chance * 100.0), feat[0].display_name], 11, UiKit.INK, 0)
+			fl.name = "FeaturedNote"
+			fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			fl.custom_minimum_size = Vector2(w - 64, 0)
+			box.add_child(fl)
 		var grid := GridContainer.new()
 		grid.name = "Beasts"
 		grid.columns = 4
@@ -86,12 +94,20 @@ func _ready() -> void:
 			grid.add_child(_tile(c, (w - 72) / 4.0))
 
 
+## True when every beast in the list has the same chance (no featured beast among them), so a
+## per-beast share is honest.
+func feat_free(list: Array) -> bool:
+	return not list.any(func(c: CreatureData) -> bool: return banner.featured.has(c.id))
+
+
 func _tile(c: CreatureData, tw: float) -> Button:
 	var b := Button.new()
 	b.name = "Beast_%s" % c.id
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(tw, tw + 14)
-	var sb := UiKit.box(Color(1, 1, 1, 0.35), UiKit.RARITY_COLORS[c.rarity].darkened(0.2), 2, 6)
+	var featured := banner.featured.has(c.id)
+	var sb := UiKit.box(Color(UiKit.GOLD, 0.45) if featured else Color(1, 1, 1, 0.35),
+			UiKit.GOLD if featured else UiKit.RARITY_COLORS[c.rarity].darkened(0.2), 3 if featured else 2, 6)
 	for st in [&"normal", &"hover", &"pressed"]:
 		b.add_theme_stylebox_override(st, sb)
 	var pic := UiKit.pic(c.art(1).icon(), 1)

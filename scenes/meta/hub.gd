@@ -874,16 +874,20 @@ func _banner_block(list: VBoxContainer, banner: BannerData, limited: bool) -> Ca
 		clock.autostart = true
 		clock.timeout.connect(tick)
 		frame.add_child(clock)
-	# INFO: a limited banner's featured beast; the standard banner's whole pool.
+	# INFO: everything this banner can give. FEATURED (banners with a featured beast): its info.
 	var info := UiKit.button("INFO", 28, UiKit.WOOD, 16)
 	info.name = "Info"
 	info.size = Vector2(70, 28)
 	info.position = Vector2(w - 12 - 70, 48 if ev else 12)
-	if fc:
-		info.pressed.connect(open_beast_info.bind(fc, 1))
-	else:
-		info.pressed.connect(open_banner_pool.bind(banner))
+	info.pressed.connect(open_banner_pool.bind(banner))
 	frame.add_child(info)
+	if fc:
+		var feat := UiKit.button("FEATURED", 28, UiKit.GOLD_DARK, 16)
+		feat.name = "Featured"
+		feat.size = Vector2(104, 28)
+		feat.position = info.position - Vector2(104 + 6, 0)
+		feat.pressed.connect(open_beast_info.bind(fc, 1))
+		frame.add_child(feat)
 	UiKit.trim(frame)
 	for i in 2:
 		var n := 1 if i == 0 else banner.multi_count

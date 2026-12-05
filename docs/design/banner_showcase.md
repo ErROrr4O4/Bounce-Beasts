@@ -46,6 +46,10 @@ holly trim of the event skin.
 under 3 per second (WCAG 2.3.1). The loop runs only while the Summon tab is on screen, and pauses
 with the app.
 
+Captions (owner, 2026-12-05): a slim tag in the bottom-left corner; `ShowcaseData.home` keeps the
+beast right of it (a test checks the longest caption stays clear). Banner buttons: FEATURED opens the
+featured beast's info screen, INFO opens the banner's pool (`BannerPool`), like the Standard Den's.
+
 ## Data (a new limited beast needs only data and art)
 - `ShowcaseData` (`data/showcase/<banner>.tres`) on `BannerData.showcase`: the backdrop, the
   monsters in the demo, and a list of beats (`kind`: intro / ability / evolve / pose, `form`,

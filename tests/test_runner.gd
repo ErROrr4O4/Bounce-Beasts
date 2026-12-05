@@ -2143,12 +2143,28 @@ func test_banner_showcase() -> bool:
 	var expect: String = ev.timer_text(int(Time.get_unix_time_from_system()), gd.event_is_preview(ev))[0]
 	check(timer != null and timer.text == expect, "with its timer (%s)" % expect)
 	check(block != null and block.find_child("LimitedBadge", true, false) != null and block.find_child("BannerName", true, false) != null, "its painted name and LIMITED badge")
-	var binfo: Button = block.find_child("Info", true, false)
-	check(binfo != null, "the limited banner has an INFO button")
-	if binfo:
-		binfo.pressed.emit()
+	var bfeat: Button = block.find_child("Featured", true, false)
+	check(bfeat != null, "the limited banner has a FEATURED button")
+	if bfeat:
+		bfeat.pressed.emit()
 		check(not hub.stack.is_empty() and hub.stack[-1] is BeastInfo and (hub.stack[-1] as BeastInfo).creature == deer, "it opens the featured beast's info")
 		hub.pop()
+	var binfo: Button = block.find_child("Info", true, false)
+	check(binfo != null and bfeat != null and bfeat.position.x + bfeat.size.x <= binfo.position.x, "INFO sits next to it")
+	if binfo:
+		binfo.pressed.emit()
+		var bp: BannerPool = hub.stack[-1] if not hub.stack.is_empty() else null
+		check(bp != null and bp.banner == banner, "INFO lists what the limited banner can give")
+		check(bp != null and bp.find_child("Beast_%s" % deer.id, true, false) != null and bp.find_child("FeaturedNote", true, false) != null,
+				"with the featured beast marked and its share")
+		hub.pop()
+	var sc_on: BannerShowcase = block.find_child("Showcase", true, false)
+	sc_on._caption.text = "STRING OF LIGHTS"
+	sc_on._caption_box.size = Vector2.ZERO
+	await process_frame
+	var beast_left: float = sc_on.data.home.x * sc_on.size.x - 30.0
+	check(sc_on._caption_box.position.x + sc_on._caption_box.size.x < beast_left, "the caption tag stays clear of the beast (%.0f < %.0f)" % [
+			sc_on._caption_box.position.x + sc_on._caption_box.size.x, beast_left])
 	hub.open_settings()
 	var flash: Button = hub.stack[0].find_child("Flashing", true, false)
 	var was_flash: bool = gd.reduce_flashing
