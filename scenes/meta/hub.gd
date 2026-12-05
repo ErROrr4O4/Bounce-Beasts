@@ -29,12 +29,14 @@ var t := 0.0
 var _anim: Array = []    # [TextureRect, CreatureArt, phase] idling creatures on pages
 var _pulse: Control      # the current stage node, pulsing gently
 var event: EventData     # the running event, or null
+var guide: Guide         # the guide playing, or null
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	H = maxf(get_viewport_rect().size.y, 640.0)
-	event = GameData.active_event()
+	# The event (Event tab and its limited banner) opens after World 2 (onboarding.md 2.6).
+	event = GameData.active_event() if GameData.is_unlocked(&"event") else null
 	UiKit.skin = GameData.ui_skin()
 	_build_backdrop()
 	var page_area := Control.new()
@@ -60,7 +62,8 @@ func _ready() -> void:
 		return
 	if GameData.open_stage_map:
 		GameData.open_stage_map = false
-		open_world_map()
+		if pending_guide() == null:   # a new guide waits on the hub, not behind the map
+			open_world_map()
 	if not GameData.reopen_info.is_empty():
 		var back: Dictionary = GameData.reopen_info
 		GameData.reopen_info = {}
@@ -68,6 +71,28 @@ func _ready() -> void:
 			open_beast_info(GameData.creatures[back.creature], int(back.form))
 	elif GameData.tutorial_done() and GameData.login_claimable() and stack.is_empty():
 		open_login_gift()
+	maybe_guide.call_deferred()
+
+
+## The first guide whose feature is open and that the player has not finished, or null.
+func pending_guide() -> GuideData:
+	for g in GameData.unlocks.guides:
+		if GameData.is_unlocked(g.feature) and not GameData.seen("guides", g.id):
+			return g
+	return null
+
+
+## Starts the pending guide when the hub is clear (no screen or popup on top).
+func maybe_guide() -> void:
+	if guide or not stack.is_empty() or not GameData.tutorial_done() or not is_inside_tree():
+		return
+	var g := pending_guide()
+	if g == null:
+		return
+	guide = Guide.play(self, g)
+	guide.finished.connect(func() -> void:
+		GameData.mark_seen("guides", g.id)
+		guide = null)
 
 
 func _process(delta: float) -> void:
@@ -1402,6 +1427,8 @@ func pop() -> void:
 		return
 	var top: Control = stack.pop_back()
 	top.queue_free()
+	if stack.is_empty():
+		maybe_guide.call_deferred()
 
 
 func open_prebattle(stage: StageData) -> void:

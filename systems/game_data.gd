@@ -183,6 +183,9 @@ func apply(d: Dictionary) -> void:
 		var b: Dictionary = saved_beasts[id]
 		beasts[StringName(id)] = {"level": maxi(1, int(b.get("level", 1))), "form": clampi(int(b.get("form", 1)), 1, 3),
 				"stars": maxi(1, int(b.get("stars", 1))), "shards": maxi(0, int(b.get("shards", 0))), "skill": maxi(1, int(b.get("skill", 1)))}
+	for id in new_player.starters:   # starters are real beasts: they level, star up, take shards
+		if creatures.has(id) and not beasts.has(id):
+			beasts[id] = new_beast()
 	wallet.clear()
 	var w: Dictionary = d.get("wallet", {})
 	for k: String in w:
@@ -226,6 +229,11 @@ func _new_player_state(player_id: String) -> Dictionary:
 		"energy": {"value": e.max_energy, "last_refill": SaveGame.now(), "run_open": ""}}
 
 
+## A fresh beast's save record.
+static func new_beast(shards := 0) -> Dictionary:
+	return {"level": 1, "form": 1, "stars": 1, "shards": shards, "skill": 1}
+
+
 ## Owned = beasts in the save, plus the starters (Emberkit) a new player begins with.
 func _refresh_owned() -> void:
 	var o: Array[StringName] = []
@@ -243,7 +251,7 @@ func grant_beast(id: StringName) -> void:
 	if creatures.has(id) and not beasts.has(id):
 		var waiting := currency("shards:" + String(id))
 		wallet.erase("shards:" + String(id))
-		beasts[id] = {"level": 1, "form": 1, "stars": 1, "shards": waiting, "skill": 1}
+		beasts[id] = new_beast(waiting)
 		_refresh_owned()
 
 

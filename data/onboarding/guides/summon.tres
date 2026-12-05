@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GuideData" format=3]
+
+[ext_resource type="Script" path="res://systems/guide_data.gd" id="1_gd"]
+
+[resource]
+script = ExtResource("1_gd")
+id = &"summon"
+feature = &"summon"
+steps = Array[Dictionary]([{
+"target": "Tab_summon",
+"text": "Summon is open! Tap SUMMON."
+}, {
+"target": "Banner_standard/Summon10",
+"text": "You have 10 Pull Tickets. Summon 10 beasts at once!"
+}])

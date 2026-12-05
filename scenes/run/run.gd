@@ -182,6 +182,10 @@ func _ready() -> void:
 	add_child(sfx)
 	_build_walls()
 	_build_hud()
+	if stage and stage.tutorial and practice.is_empty() and not bot:
+		var coach := TutorialCoach.new()
+		coach.run = self
+		_hud.add_child(coach)
 	state.wave_index = clampi(start_wave, 0, cfg.waves.size() - 1)
 	if not practice.is_empty():
 		state.wave_index = cfg.waves.size() - 1   # the boss wave: its boss stands behind
@@ -1133,6 +1137,7 @@ func _show_upgrades() -> void:
 	var box := _open_overlay("%s cleared!\nPick one:" % state.current_wave().display_name)
 	for u in choices:
 		var b := _upgrade_card(u)
+		b.name = "Upgrade%d" % choices.find(u)
 		b.pressed.connect(_pick_upgrade.bind(u))
 		box.add_child(b)
 

@@ -7,3 +7,5 @@ extends Resource
 @export var after_stage: Dictionary = {}
 ## feature id -> its name in "Clear 1-5 to unlock Summon".
 @export var names: Dictionary = {}
+## Guides that start on the hub once their feature is unlocked, in this order.
+@export var guides: Array[GuideData] = []

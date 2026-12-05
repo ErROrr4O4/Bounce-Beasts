@@ -49,6 +49,8 @@ const TESTS := [
 	"test_form_trails",
 	"test_progression",
 	"test_onboarding_rules",
+	"test_guides",
+	"test_tutorial_coach",
 	"test_beast_info",
 	"test_wave_mix",
 	"test_monster_behaviours",
@@ -90,6 +92,7 @@ func _initialize() -> void:
 	gd.load_game()
 	gd.unlock_all()
 	gd.login["last"] = gd.today()   # today's gift taken: no gift popup over the screens under test
+	gd.onboarding["guides"] = ["level_up", "summon"]   # guides done: none dims the screens under test
 	for t: String in TESTS:
 		var ok: Variant = await call(t)
 		if ok != true:
@@ -577,7 +580,8 @@ func test_prebattle_and_world() -> bool:
 	check(brood.summon != null and brood.summon.monster.id == &"gloomlet" and brood.summon_every > 0.0, "the Broodmother hatches Gloomlets")
 	var rot: MonsterData = PreBattle.monsters_of(w2.stages[9].config).boss
 	check(rot.summon != null and rot.summon_every > 0.0 and rot.shield_mult < 1.0, "Old Rotcap summons and has a cap shield")
-	check(world.stages[9].config.resource_path == "res://data/run/run_config.tres", "World 1's last stage is the default balanced run")
+	var base: RunConfig = load("res://data/run/run_config.tres")
+	check(world.stages[9].config != base and world.stages[9].config.waves == base.waves, "World 1's last stage plays the default run's waves with its own tuning")
 	for id in ["ember_fox", "jelly_slime", "bolt_beetle"]:
 		var c: CreatureData = load("res://data/creatures/%s.tres" % id)
 		check(c.role in [&"striker", &"splitter", &"controller", &"support"], "%s has a role" % id)
@@ -1912,6 +1916,7 @@ func test_save_system() -> bool:
 	check(gd.saving_enabled and FileAccess.file_exists(path), "a new player is saved at once")
 	var np: NewPlayer = gd.new_player
 	check(np.starters == ([&"ember_fox"] as Array[StringName]) and gd.owned.has(&"ember_fox") and not gd.owned.has(&"bolt_beetle"), "a new player starts with Emberkit only")
+	check(gd.beasts.has(&"ember_fox") and int(gd.beast(&"ember_fox").level) == 1, "and Emberkit is a real beast that can level up")
 	check(gd.favorite == &"jelly_slime" and gd.cleared.has(&"w1_s1"), "old playtest prefs are imported")
 	check(gd.beasts.has(&"jelly_slime") and not gd.beasts.has(&"bolt_beetle"), "Dewdrop joins for good when 1-1 is cleared (StageData.joins)")
 	var pid := String(gd.account.player_id)
@@ -2519,6 +2524,97 @@ func test_onboarding_rules() -> bool:
 	var up := SaveGame.migrate(old)
 	check(int(up.version) == SaveGame.VERSION and (up.beasts as Dictionary).has("bolt_beetle") and (up.stages.cleared as Array).has("w1_t"), "a v1 save keeps the three starters and skips the tutorial")
 	check(int(up.beasts.ember_fox.level) == 4 and (up.onboarding.stories as Array).has("intro"), "keeps its levels and has seen the stories")
+	gd.apply(keep)
+	gd.save_now()
+	return true
+
+
+## The tutorial run (w1_t): a coach shows the drag until two launches, then points at the first
+## upgrade card once; other stages have no coach.
+func test_tutorial_coach() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var keep_stage: StageData = gd.current_stage
+	gd.current_stage = gd.new_player.tutorial
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 3
+	root.add_child(run)
+	await process_frame
+	await process_frame
+	var coach: TutorialCoach = run._hud.find_child("*", true, false) as TutorialCoach
+	for c in run._hud.get_children():
+		if c is TutorialCoach:
+			coach = c
+	check(coach != null and coach._hint.visible and coach.learning(), "the tutorial shows how to drag")
+	check(run.state.squad.size() == 1 and run.state.squad[0].id == &"ember_fox", "Emberkit fights the tutorial alone")
+	run.state.stats.shots = 2
+	await process_frame
+	check(not coach._hint.visible, "the drag hint goes after two launches")
+	run._show_upgrades()
+	await process_frame
+	await process_frame
+	check(coach._hint.visible and Guide.find_target(run._hud, "Upgrade0") != null, "the first upgrade pick is pointed at")
+	(Guide.find_target(run._hud, "Upgrade0") as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	check(not coach._hint.visible, "and only the first time")
+	run.free()
+	gd.current_stage = gd.world.stages[0]
+	var plain: Node = load("res://scenes/run/run.tscn").instantiate()
+	root.add_child(plain)
+	await process_frame
+	check(not plain._hud.get_children().any(func(c: Node) -> bool: return c is TutorialCoach), "other stages have no coach")
+	plain.free()
+	gd.current_stage = keep_stage
+	return true
+
+
+## Guides (onboarding.md 3.3): the level-up guide walks Beasts tab -> Emberkit -> LEVEL UP, is
+## saved when done, back ends one, and the event stays shut until World 2 is cleared.
+func test_guides() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var keep := (gd.capture() as Dictionary).duplicate(true)
+	gd.onboarding["guides"] = []
+	gd.cleared.erase(&"w2_s10")
+	gd.wallet["coins"] = 999
+	gd.wallet["treats"] = 99
+	var lv0 := int(gd.beast(&"ember_fox").get("level", 1))
+	var hub: Control = load("res://scenes/meta/hub.tscn").instantiate()
+	root.add_child(hub)
+	await process_frame
+	await process_frame
+	check(hub.event == null and hub.find_child("Banner_christmas*", true, false) == null, "no event or limited banner before 2-10 is cleared")
+	check(hub.guide != null and hub.guide.data.id == &"level_up", "the level-up guide starts on the hub once Beasts is open")
+	var g: Guide = hub.guide
+	for i in 3:
+		await process_frame
+	check(g._shades[0].size.y > 0.0 and g._arrow.visible, "it dims the screen and points at the target")
+	(Guide.find_target(hub, "Tab_beasts") as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	check(g.step == 1, "tapping BEASTS moves to the next step")
+	(Guide.find_target(hub, "Beasts/ember_fox") as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	check(g.step == 2 and hub.stack.size() == 1, "tapping Emberkit opens its page")
+	(Guide.find_target(hub, "LevelUp") as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	check(g.step == 3 and int(gd.beast(&"ember_fox").level) == lv0 + 1, "LEVEL UP works inside the guide")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = false
+	g._on_shade_input(click)
+	await process_frame
+	await process_frame
+	check(gd.seen("guides", &"level_up") and hub.guide == null, "the last tap finishes it and it is saved")
+	hub.pop()
+	await process_frame
+	await process_frame
+	check(hub.guide != null and hub.guide.data.id == &"summon", "the next open guide (summon) follows on a clear hub")
+	hub.guide.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	check(gd.seen("guides", &"summon") and hub.guide == null, "back ends a guide, and it is not shown again")
+	hub.free()
 	gd.apply(keep)
 	gd.save_now()
 	return true

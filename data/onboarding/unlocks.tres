@@ -1,6 +1,8 @@
-[gd_resource type="Resource" script_class="UnlockRules" format=3]
+[gd_resource type="Resource" script_class="UnlockRules" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://systems/unlock_rules.gd" id="1_ul"]
+[ext_resource type="Resource" path="res://data/onboarding/guides/level_up.tres" id="2_lv"]
+[ext_resource type="Resource" path="res://data/onboarding/guides/summon.tres" id="3_su"]
 
 [resource]
 script = ExtResource("1_ul")
@@ -16,3 +18,4 @@ names = {
 &"home_beast": "Home Beast",
 &"summon": "Summon"
 }
+guides = Array[Resource]([ExtResource("2_lv"), ExtResource("3_su")])

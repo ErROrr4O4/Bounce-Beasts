@@ -1,7 +1,8 @@
 # Onboarding, recommended levels and unlock order
 
-Status: **step A built** (2026-12-05): energy, stage locks, recommended levels, stage pay,
-login gift, unlocks, tutorial stage, guests and joins, save v2. Steps B-D (section 4) are next.
+Status: **steps A and C built** (2026-12-05): energy, stage locks, recommended levels, stage
+pay, login gift, unlocks, tutorial stage and coach, guests and joins, guides, save v2. Step B
+(retune script) is running; step D (comic) is next.
 
 Owner's brief (2026-12-05):
 - Every stage shows a recommended level.
@@ -207,7 +208,10 @@ they are built.
   `bot_runs.gd -- 100 stage=… level=<rec>` (World 2 with `stars=2 form=2`; 1-1 to 1-4 with
   their 2-beast team) toward about 50 % at the recommended level. Repeatable for every new
   world; provisional until the 7-10 worlds exist.
-- **C:** guided tutorial (hand pointer for the drag and the upgrade pick), the level-up and
-  summon guides, unlock cards.
+- **C (built 2026-12-05):** the tutorial coach (`scenes/run/tutorial_coach.gd`: a ghost finger
+  shows the drag until two launches, an arrow points at the first upgrade card), the level-up
+  and summon guides (`scenes/ui/guide.gd`, `data/onboarding/guides/`, listed in
+  `unlocks.tres`), the event and its limited banner shut until 2-10. Tests: `test_guides`,
+  `test_tutorial_coach`. Later: a drawn hand in place of the code-drawn arrow and finger.
 - **D:** comic scenes: the StoryView scene, the three scripts, PixelLab panels, Settings →
   Story.
