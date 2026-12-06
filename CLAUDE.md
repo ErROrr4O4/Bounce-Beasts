@@ -4,13 +4,13 @@ We make incremental (idle) games for Steam/PC. A mobile version may follow later
 
 **Current game: Bounce Beasts**, a pixel-art creature collector being turned from a mobile
 bounce roguelite into a Steam incremental. Its art, beasts, forms, stages and bounce combat
-carry over. The pivot plan is in `docs/design/incremental_pivot.md` (brief, waiting for the owner's review).
+carry over. The pivot plan is in `docs/design/incremental_pivot.md` (decided 2026-12-06).
 What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's concept art:
 `docs/concept/`.
 
 ## Stack
 - Godot **4.7.2**, GDScript only, GL Compatibility renderer.
-- The current build is portrait 360×640 (from mobile). The PC layout is decided in the pivot brief.
+- The current build is portrait 360×640 (from mobile). PC target: widescreen, 1280×720 base, low-end PCs (pivot brief §8).
 - Art: PixelLab MCP (`.mcp.json`). Sound is code-made (`tools/make_sfx.py`).
 - In cloud sessions Godot is at `/usr/local/bin/godot`.
 

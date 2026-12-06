@@ -1,7 +1,7 @@
 # Bounce Beasts as a Steam incremental (pivot brief)
 
-Status: **brief for the owner's review** (2026-12-06). Nothing here is built. §8 holds the
-owner's answers so far and what is still open; then a build plan, an `egm-lite` review, then code.
+Status: **decided** (owner, 2026-12-06; §8-9). Nothing here is built. Next: the prototype build
+plan (§7 step 1), an `egm-lite` review, then code.
 
 ## 1. Pitch
 
@@ -75,17 +75,38 @@ controller for Steam Deck. Art scale doubles (integer scaling from the 360×640 
 3. **World 2 as the second layer**, the ending, achievements, Steam Cloud and Steamworks.
 4. **Demo and store page** (`steam-store-launch-ops`), Next Fest, launch (`steam-publish`).
 
-## 8. Owner's answers (2026-12-06) and what is still open
+## 8. Owner's decisions (2026-12-06)
 
 1. **Name:** Bounce Beasts.
-2. **Core idea stays:** launching beasts. Active vs idle: open (options in the chat of
-   2026-12-06; recommendation: active first, idle as backup).
-3. **Each beast has its own world it protects.** Reaching and clearing a world unlocks its beast;
-   so the number of worlds sets the number of beasts. Open: how many beasts and worlds at launch
-   (12 beasts today; recommendation in the chat: 7 at launch, one per element).
-4. **Price and length:** open (explained in the chat).
-5. **Screen:** widescreen, must run on low-end PCs (GL Compatibility renderer, 1280×720 base
-   resolution scaled up to 1080p and Steam Deck's 1280×800).
-6. **Mobile code:** open. Recommendation: keep it on a `mobile` branch and reuse everything the
-   incremental needs (combat, beasts, art, save, UI); only the gacha, energy and event screens
-   leave the Steam build.
+2. **Play: mixed.** Beasts launch on their own, so progress never stops. A launch the player
+   aims gets a bonus (e.g. double damage or faster skill charge). Upgrades automate more over
+   time. Progress continues at a lower rate while the game is closed.
+3. **A world per beast, 7 at launch, one per element.** Clearing a world unlocks its beast,
+   who protects it from then on. Beasts left out return as free updates (and Twinkledeer as a
+   free Christmas world).
+   Picks (Claude's, owner took the recommendations; easy to swap): Fire **Emberkit**,
+   Water **Dewdrop**, Earth **Pebblepup**, Air **Zipwing**, Lightning **Sparkbug**,
+   Light **Hootlet**, Shadow **Shadepip**. Later: Budhop, Cometail, Glimbun, Thornhog, Twinkledeer.
+4. **Price and length:** $6.99, about 20 hours to the ending.
+5. **Screen:** widescreen, runs on low-end PCs: GL Compatibility renderer, 1280×720 base
+   resolution scaled to 1080p and the Steam Deck's 1280×800.
+6. **Mobile code:** the full mobile game is kept on the `mobile` branch (2026-12-06). The Steam
+   build reuses combat, beasts, art, save, UI and story; the gacha, energy, login gift and
+   event banners leave it.
+
+## 9. Story (owner, 2026-12-06)
+
+The Gloom pours out of the **Shadow world**. The **Fire, Water, Earth and Air** worlds fight it,
+helped by the **Light** world, whose beasts guide and heal them. When the Shadow world falls,
+the twist: **it was evil Light all along**, and the true final world opens: the Light that
+used the others to destroy its only rival.
+
+Open questions for the story (to settle before world art):
+- Where does **Lightning** (Sparkbug) fit: a fifth world fighting the Shadow, or part of Air's
+  storm world?
+- Is the Shadow world really evil, or was it holding the evil Light back (the shadow beast
+  Shadepip joins you after its world falls)?
+- Does Hootlet (Light) turn evil, or is it fooled too and helps you in the final world?
+- The final world gets its own beast and boss (an 8th beast), or only a boss?
+- World order. Proposal: Fire (Emberkit, the starter) → Water → Earth → Air → Lightning →
+  Shadow → final Light world, with the Light world as the friendly hub between them.
