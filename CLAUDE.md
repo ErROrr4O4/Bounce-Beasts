@@ -30,6 +30,9 @@ PDF "Gacha Market Research and Game Concept".
 | `tests/test_runner.gd` | Headless tests; CI runs them on every push. |
 
 ## Rules
+0. **Plan first (owner, 2026-12-06).** Before any change (code, data, docs, installs, generations,
+   commits), show the owner a short plan (what, why, files touched, cost) and wait for their yes.
+   Read-only research and answering questions need no plan.
 1. **Balance numbers live in data, never hard-coded.** If you type a tuning number in a `.gd`
    file, move it to a `.tres`.
 2. **Run the tests before every commit:**
