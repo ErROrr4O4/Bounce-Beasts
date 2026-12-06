@@ -73,12 +73,23 @@ Sizes grow by world: Fire 45, Earth ~55, Water ~60, Air ~65, Shadow ~75, Final ~
 - **Elemental Combos:** magma, steam, mud and storm together.
 - Twist: **Corruption**: shadow powers are stronger but corrupt the Heart. Nodes decide how
   far to push it.
+- When the chapter boss falls, Hexhorn is **cleansed back into Gloomhorn**, and Gloomhorn
+  reveals the truth: the Light corrupted the Shadow.
 
 ### 6. Final (the combined beast)
 - **Fusion:** fuse two elements into one power (Fire + Air = Firestorm, Earth + Water =
   Quicksand, ...).
 - Against **Searhorn:** each wave it corrupts one of your nodes, switching it off; the
   **Purify** branch protects nodes and cleanses them.
+- **Gloomhorn's Aid** (about 10 nodes, owner 2026-12-06): the freed shadow beast helps.
+  - **Shadow Partner:** Gloomhorn launches by itself next to the combined beast every few
+    launches.
+  - **Shade Cloak:** shadow shields nodes from Searhorn's corruption (works with Purify).
+  - ★ **Eclipse:** Gloomhorn covers the Light for a few seconds; Searhorn and its monsters are
+    weaker and its corruption pauses.
+  - **Light Eater:** Gloomhorn absorbs corrupted light from monsters it hits and turns it into
+    skill charge.
+  - **Echoes:** its shadow joins your elements on your side (shadow + fire = black flames).
 
 ## 4. The Horn tree (global, never resets)
 

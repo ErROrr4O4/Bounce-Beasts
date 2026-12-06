@@ -56,7 +56,9 @@ Feel targets: an attempt takes 3-5 minutes; a chapter's first win takes 6-12 att
 | 6 | Final | **The four elements combined** (one avatar-like beast) | The Light's army | The true final boss: the evil Light |
 
 **Story (owner):** the Shadow world is corrupt. The **Light** guides the four heroes against
-it, but it used the Shadow's corruption, and the heroes, to steal power from behind. When the
+it, but it used the Shadow's corruption, and the heroes, to steal power from behind. Freed
+from the corruption, the shadow beast **Gloomhorn** tells the heroes the truth and fights
+beside them against the Light. When the
 Shadow world falls: "it was evil Light all along", and the true final world opens.
 
 The Light's beast is **Aurelhorn** (golden, holy, trusted). At the reveal it becomes
@@ -76,7 +78,7 @@ One species, a horned dragon-calf, in six element looks (`docs/concept/concept_1
 | Water | Ripplehorn | Hero of world 3 |
 | Earth | Terrahorn | Hero of world 2 |
 | Air | Galehorn | Hero of world 4 |
-| Shadow | Gloomhorn, corrupted: **Hexhorn** | The corruption's beast |
+| Shadow | Gloomhorn, corrupted: **Hexhorn** | Corrupted by the Light; cleansed when the Shadow world falls, then helps you in the final world |
 | Light | Aurelhorn, revealed: **Searhorn** | The helper who turns out to be the villain; corruption form |
 
 - **Forms come from meta "Evolve" upgrades** bought with Valor (Form 2 mid-chapter, Form 3
