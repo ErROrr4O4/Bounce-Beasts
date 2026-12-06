@@ -5,7 +5,7 @@ We make incremental (idle) games for Steam/PC. A mobile version may follow later
 **Current game: Bounce Beasts**, a mobile bounce roguelite being turned into a Steam incremental
 (plan: `docs/design/incremental_pivot.md`, decided 2026-12-06). Lose, keep Valor, grow an upgrade
 tree, retry the chapter until its boss falls (monsters attack the world's Elemental Heart); **no offline gains, not endless**. Six worlds (Fire,
-Water, Earth, Air, Shadow, Final), each fully redesigned for its element. Heroes: one horned
+Earth, Water, Air, Shadow, Final; trees reset per world, `docs/design/world_trees.md`), each fully redesigned for its element. Heroes: one horned
 species in six elements (Emberhorn, Ripplehorn, Terrahorn, Galehorn, Gloomhorn, Aurelhorn).
 The old roster stays only on the `mobile` branch. Bounce combat carries over.
 What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's concept art:

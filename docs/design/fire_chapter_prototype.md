@@ -130,10 +130,9 @@ Problem, Nodebuster's reviews), never their content:
 | Face the Boss | reach the chapter boss → +20% Valor | 1 | 60 | - |
 | Swift | clear waves 1-10 in under 3 minutes → +10% launch rate | 1 | 80 | Auto-Launch |
 
-Each world gets its own tree for its hero, redesigned for its element (lightning nodes in the
-Air tree). Nodes not bought before the boss falls stay buyable: the Shadow world uses all four
-heroes, so their trees matter again there. A small global **Horn tree**, paid for by chapter
-bosses, carries across worlds (designed with world 2).
+When the boss falls and the player moves on, this tree and Valor reset; the next world has
+its own, bigger tree (`docs/design/world_trees.md`). The global **Horn tree** (designed with
+world 2) is what carries over.
 
 ## 5. Pacing
 

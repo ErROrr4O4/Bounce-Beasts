@@ -33,7 +33,10 @@ packs, screens or wording.
 3. **Upgrade tree** between attempts: each world has its own tree (about 45-60 nodes) in five
    branches (Beast, Launch, Heart, Skill, Valor) plus challenge nodes. Keystones add mechanics
    (Auto-Launch, evolve, Wildfire); challenges unlock nodes by doing something in battle.
-   A small global Horn tree, paid for by chapter bosses, carries across worlds.
+   **Each new world resets the tree and Valor** (Auto-Launch included) and adds new, more
+   interesting nodes. The global **Horn tree** (Horns from chapter bosses) never resets: it
+   makes each world faster than the last and holds special and secret upgrades. Details:
+   `docs/design/world_trees.md`.
 4. **Retry** in one click. Each attempt reaches a little further.
 5. **Chapter boss beaten:** the world is freed and the next chapter opens. Upgrades that belong
    to the world stay with it; a few global ones carry on.
@@ -46,8 +49,8 @@ Feel targets: an attempt takes 3-5 minutes; a chapter's first win takes 6-12 att
 | # | World | Hero | Enemies | Its twist (ideas) |
 |---|---|---|---|---|
 | 1 | Fire | **Emberhorn** | Shadow-corrupted fire beasts | Burn, lava walls |
-| 2 | Water | **Ripplehorn** | Corrupted water beasts | Splits, currents that bend shots |
-| 3 | Earth | **Terrahorn** | Corrupted earth beasts | Shields, quakes, rock walls |
+| 2 | Earth | **Terrahorn** | Corrupted earth beasts | Rock armour, rockslides, crystals; echoes Fire (magma) |
+| 3 | Water | **Ripplehorn** | Corrupted water beasts | Splits, currents that bend shots; steam, mud |
 | 4 | Air | **Galehorn** | Corrupted air beasts | Wind, gusts, **lightning as an upgrade** (no Lightning world) |
 | 5 | Shadow | All 4 heroes, each with **shadow abilities** | Shadow's own army | A special boss that looks like the final boss but is not |
 | 6 | Final | **The four elements combined** (one avatar-like beast) | The Light's army | The true final boss: the evil Light |
@@ -70,8 +73,8 @@ One species, a horned dragon-calf, in six element looks (`docs/concept/concept_1
 | Element | Name | Role in the story |
 |---|---|---|
 | Fire | Emberhorn | Hero of world 1 (the starter) |
-| Water | Ripplehorn | Hero of world 2 |
-| Earth | Terrahorn | Hero of world 3 |
+| Water | Ripplehorn | Hero of world 3 |
+| Earth | Terrahorn | Hero of world 2 |
 | Air | Galehorn | Hero of world 4 |
 | Shadow | Gloomhorn, corrupted: **Hexhorn** | The corruption's beast |
 | Light | Aurelhorn, revealed: **Searhorn** | The helper who turns out to be the villain; corruption form |
@@ -115,7 +118,7 @@ which fits $5-7 well. Decide after the Fire prototype shows how long a chapter r
 1. **Fire chapter prototype** (greybox): the loop, Valor, the Fire tree, the Ember Heart,
    the boss, widescreen. Gate: is it fun to lose, upgrade and retry for 30 minutes?
 2. **Emberhorn art** (PixelLab, needs its own yes) and the Fire world redesign.
-3. **Water, Earth, Air chapters**, then Shadow and the final world, the story scenes.
+3. **Earth, Water, Air chapters**, then Shadow and the final world, the story scenes.
 4. **Demo and store page** (`steam-store-launch-ops`), Next Fest, launch (`steam-publish`).
 
 ## 9. Owner's decisions (2026-12-06)
@@ -125,7 +128,7 @@ which fits $5-7 well. Decide after the Fire prototype shows how long a chapter r
    gains, not endless.**
 3. Loop: lose, keep **Valor**, grow the upgrade tree, retry; the chapter boss opens the next
    chapter. Monsters attack the world's **Elemental Heart** (replaces the fence).
-4. Worlds: Fire, Water, Earth, Air, Shadow, Final (the four combined). No Lightning world;
+4. Worlds, in order: Fire, Earth, Water, Air, Shadow, Final (the four combined). No Lightning world;
    lightning may become an Air upgrade.
 5. Beasts: one species in six elements (names in §4). Forms via Evolve nodes. Evil names:
    Hexhorn (Gloomhorn), Searhorn (Aurelhorn, with a corruption form).
