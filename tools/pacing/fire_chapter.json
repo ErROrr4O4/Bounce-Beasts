@@ -1,0 +1,94 @@
+{
+  "_note": "Pacing model for the Fire chapter prototype (docs/design/fire_chapter_prototype.md). The game will read its own copies of these numbers from data/*.tres; keep both in step.",
+  "waves": 15,
+  "wave_time": 20.0,
+  "min_clear_time": 8.0,
+  "wave_hp": 40.0,
+  "wave_hp_growth": 1.26,
+  "boss_hp_mult": 1.5,
+  "boss_time": 45.0,
+  "base_hp": 100.0,
+  "leak_damage": 55.0,
+  "base_dps": 4.0,
+  "aim_share": 0.3,
+  "aim_bonus": 1.5,
+  "valor_per_wave": 3.0,
+  "valor_growth": 1.18,
+  "upgrades": {
+    "claws": {
+      "name": "Sharp Claws",
+      "cost": 8,
+      "growth": 1.35,
+      "max": 30,
+      "effect": 0.25,
+      "kind": "dps_add"
+    },
+    "launch": {
+      "name": "Quick Launch",
+      "cost": 12,
+      "growth": 1.55,
+      "max": 10,
+      "effect": 0.12,
+      "kind": "dps_add"
+    },
+    "fence": {
+      "name": "Extra Fence Bounce",
+      "cost": 60,
+      "growth": 3.0,
+      "max": 3,
+      "effect": 0.3,
+      "kind": "dps_add"
+    },
+    "skill": {
+      "name": "Faster Skill",
+      "cost": 35,
+      "growth": 2.0,
+      "max": 4,
+      "effect": 0.08,
+      "kind": "dps_add"
+    },
+    "wall": {
+      "name": "Stone Fence",
+      "cost": 10,
+      "growth": 1.45,
+      "max": 20,
+      "effect": 0.2,
+      "kind": "hp_add"
+    },
+    "valor": {
+      "name": "Valor Gain",
+      "cost": 20,
+      "growth": 1.6,
+      "max": 10,
+      "effect": 0.15,
+      "kind": "valor_add"
+    },
+    "aim": {
+      "name": "Steady Aim",
+      "cost": 30,
+      "growth": 2.2,
+      "max": 3,
+      "effect": 0.15,
+      "kind": "aim_share"
+    },
+    "evolve": {
+      "name": "Evolve: Form 2",
+      "cost": 400,
+      "growth": 1.0,
+      "max": 1,
+      "effect": 0.6,
+      "kind": "dps_mult"
+    }
+  },
+  "target": {
+    "first_win_attempts": [
+      6,
+      10
+    ],
+    "first_win_minutes": [
+      30,
+      60
+    ]
+  },
+  "boss_valor_mult": 4.0
+}

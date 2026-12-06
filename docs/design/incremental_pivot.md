@@ -1,112 +1,127 @@
 # Bounce Beasts as a Steam incremental (pivot brief)
 
-Status: **decided** (owner, 2026-12-06; §8-9). Nothing here is built. Next: the prototype build
-plan (§7 step 1), an `egm-lite` review, then code.
+Status: **decided** (owner, 2026-12-06). Nothing here is built yet. Next: the Fire chapter
+prototype (`docs/design/fire_chapter_prototype.md`), an `egm-lite` review, then code.
+**Everything is redesigned to fit each world** (owner): the arena, monsters, boss, upgrades and
+music of a world all come from its element.
 
 ## 1. Pitch
 
-Your beasts launch themselves and bounce through endless waves of Gloom monsters. Every kill
-pays Coins. Spend them on levels, new beasts and upgrades so the bouncing gets faster, wider,
-crazier, until the screen is a storm of ricochets. Prestige to dawn a new world with permanent
-power, new forms and new beasts. A PC incremental with something to *watch*: physical, playful
-bouncing, not a spreadsheet (the trend that wins on Steam now, research 2026-12-06).
+Shadow has corrupted the beasts of four elemental worlds. Your horned beast launches itself
+into the corrupted monsters again and again. Each time you lose, you keep a little **Valor**.
+Spend it on permanent upgrades, then try the chapter again and get further. Beat the chapter
+boss to free that world and move on. In the end you learn the Light that helped you was the
+real enemy.
 
-Target: Steam, Windows first (Steam Deck friendly), **$5-8**, a real ending in about 15-25 hours,
-a free demo for Next Fest.
+- **Not endless, no offline gains** (owner: "this is not a cookie clicker game"). Progress
+  only comes from playing.
+- The core of the old game stays: launching beasts that bounce off walls, the fence and
+  monsters.
 
-## 2. What the research says wins (2026-12-06)
+## 2. The loop
 
-- Cheap ($5-8), a short playful loop on screen, idle progress, automation that removes the
-  clicking, prestige that changes how you play (not only bigger numbers), a real ending, a demo.
-  Gnorp Apologue (physical, watchable incremental, $7) sold 120k+ copies in about a month.
-- Maths references: Pecorella's GDC talk "Quest for Progress" (slides and spreadsheets public),
-  the "Math of Idle Games" series, skill `godot-genre-idle-clicker`.
+Structure reference: Booster Pack Heroes (lose, keep a meta currency, upgrade, retry, beat the
+chapter boss to open the next chapter). We copy that pattern only, never its art, names,
+packs, screens or wording.
 
-## 3. What stays, what changes, what goes
+1. **Attempt:** the chapter is one battle of waves (about 15) and then the chapter boss. The
+   beast launches on its own. Aiming a launch yourself pays a bonus (×1.5 damage), so active
+   play is faster but idling still works.
+2. **Defeat:** the fence breaks. You keep the Valor earned from every wave reached and from
+   damage dealt to the boss.
+3. **Upgrade screen** between attempts: permanent upgrades bought with Valor (damage, launch
+   speed, fence bounces, skill charge, fence HP, Valor gain, aim help, evolve).
+4. **Retry** in one click. Each attempt reaches a little further.
+5. **Chapter boss beaten:** the world is freed and the next chapter opens. Upgrades that belong
+   to the world stay with it; a few global ones carry on.
 
-| Today (mobile) | Incremental |
+Feel targets: an attempt takes 3-5 minutes; a chapter's first win takes 6-10 attempts and
+30-60 minutes (`tools/pacing/chapter_sim.py`).
+
+## 3. Worlds and story
+
+| # | World | Hero | Enemies | Its twist (ideas) |
+|---|---|---|---|---|
+| 1 | Fire | **Emberhorn** | Shadow-corrupted fire beasts | Burn, lava walls |
+| 2 | Water | **Ripplehorn** | Corrupted water beasts | Splits, currents that bend shots |
+| 3 | Earth | **Terrahorn** | Corrupted earth beasts | Shields, quakes, rock walls |
+| 4 | Air | **Galehorn** | Corrupted air beasts | Wind, gusts, **lightning as an upgrade** (no Lightning world) |
+| 5 | Shadow | All 4 heroes, each with **shadow abilities** | Shadow's own army | A special boss that looks like the final boss but is not |
+| 6 | Final | **The four elements combined** (one avatar-like beast) | The Light's army | The true final boss: the evil Light |
+
+**Story (owner):** the Shadow world is corrupt. The **Light** guides the four heroes against
+it, but it used the Shadow's corruption, and the heroes, to steal power from behind. When the
+Shadow world falls: "it was evil Light all along", and the true final world opens.
+
+The Light's beast is **Aurelhorn** (golden, holy, trusted), revealed later under an evil name.
+
+Ideas the owner asked for later (not decided): each hero's shadow abilities in world 5; the
+combined final beast; evil names.
+
+## 4. The beasts
+
+One species, a horned dragon-calf, in six element looks (`docs/concept/concept_15_element_beasts.jpg`):
+
+| Element | Name | Role in the story |
+|---|---|---|
+| Fire | Emberhorn | Hero of world 1 (the starter) |
+| Water | Ripplehorn | Hero of world 2 |
+| Earth | Terrahorn | Hero of world 3 |
+| Air | Galehorn | Hero of world 4 |
+| Shadow | Gloomhorn | The corruption's beast; needs an evil name too |
+| Light | Aurelhorn | The helper who turns out to be the villain |
+
+- **Forms come from meta "Evolve" upgrades** bought with Valor (Form 2 mid-chapter, Form 3
+  later), each adding a behaviour, not only numbers.
+- The old roster (Emberkit, Dewdrop and the rest) leaves the Steam game; it stays on the
+  `mobile` branch.
+
+Evil name proposals (owner to pick or replace):
+- Gloomhorn's evil name: **Dreadhorn**, **Hexhorn**, **Nighthorn**.
+- Aurelhorn's reveal: **Glarehorn**, **Searhorn**, **Lumenmaw**.
+
+## 5. What carries over from the mobile game
+
+| Mobile | Steam incremental |
 |---|---|
-| Drag to aim each launch | Beasts launch **on their own** (automation). The player can still click to aim a launch: active play pays a bonus (e.g. ×2 damage for that shot), idling still progresses. |
-| 3-5 min runs, 5 waves + boss, then results | **Endless waves** in one arena; a boss every 10 waves is a gate (beat it to go deeper; fail and you farm the waves before it). |
-| Upgrade pick 1 of 3 between waves | Permanent **upgrade shop** bought with Coins (damage, speed, launch rate, fence bounces, bounces per launch...). The pick-1-of-3 could survive as a "boon" after each boss. |
-| Beast abilities + charged skills | Stay: they are the build variety. Skill charge becomes a big moment to watch. |
-| Levels, stars, forms (evolution) | Levels bought with Coins (cost ×1.15ish per level). **Forms unlock through prestige** (Form 2 after the first prestige, Form 3 later). Stars come from duplicates in today's game: replaced (see Gacha). |
-| Gacha, pity, tickets, banners | **Gone.** Steam players pay once. New beasts unlock at wave milestones or are bought with a prestige currency. Nothing random for money. |
-| Energy, login gift, event banners | Gone (mobile retention tools). Seasonal events could return as free content updates. |
-| Worlds 1-2, 10 stages each | Worlds become **prestige layers**: Meadow → Mushroom Forest → ... Each world adds monsters, a boss and a new mechanic. |
-| Onboarding tutorial, comic story | Stay (short): the comic intro and the first-run coach still teach the game. |
-| Practice battle | Can go, or stay as a "beast lab" to try forms. |
+| Drag to aim each launch | Auto-launch; aiming pays a bonus; an upgrade aims more shots for you |
+| 3-5 min runs, 5 waves + boss | One chapter battle (about 15 waves + boss), replayed until beaten |
+| Pick 1 of 3 between waves | Permanent upgrade screen between attempts |
+| Abilities and charged skills, fence bounce | Stay; upgrades improve them |
+| Levels, stars, gacha, pity, energy, login gift, events | Gone from the Steam build (kept on `mobile`) |
+| Worlds 1-2, 10 stages each | 6 chapters, one world each, all redesigned |
+| Comic story, tutorial coach | Stay, rewritten for the new story |
 
-## 4. The loops
+## 6. PC screen and tech
 
-- **Seconds:** bounces, kills, coins popping, combo counts, skills firing.
-- **Minutes:** buy upgrades and levels, beat the next boss gate, unlock the next beast.
-- **Hours (prestige "Dawn"):** progress stalls; reset Coins, levels and waves for **Sunseeds**
-  (a permanent multiplier and a currency for lasting upgrades, forms and beasts). Each Dawn
-  should add a mechanic, not only a multiplier.
-- **Days:** new worlds (prestige layers), the full beast collection, the ending.
-- **Offline:** progress while the game is closed: kill rate from the last minutes × time,
-  capped (e.g. 8 h, raised by upgrades), with a "while you were away" summary.
+- Widescreen 16:9 at a 1280×720 base, scaled to 1080p and the Steam Deck's 1280×800. GL
+  Compatibility renderer for low-end PCs. Mouse first; keyboard and controller later.
+- Numbers stay small (a chapter-based game, not an endless one): plain floats are enough, no
+  BigNumber.
+- Balance in data (`data/*.tres`); `tools/pacing/chapter_sim.py` checks pacing, and the bot
+  (`tests/bot_runs.gd`) checks the real physics.
+- Save: `user://save.json` with its versioning carries over. Steam Cloud later.
 
-## 5. PC screen
+## 7. Price and length (to revisit)
 
-Landscape 16:9 (1920×1080 and Steam Deck 1280×800). The portrait arena stays as the centre
-column; the side panels hold the upgrade shop, beasts and stats. Mouse first, keyboard and
-controller for Steam Deck. Art scale doubles (integer scaling from the 360×640 arena).
+Earlier choice: $6.99 and about 20 hours. Six chapters at 1-2 hours each suggest **8-12 hours**,
+which fits $5-7 well. Decide after the Fire prototype shows how long a chapter really takes.
 
-## 6. Tech notes
+## 8. Build order (each step ends with a go/no-go)
 
-- Numbers: Godot floats reach about 1e308. Either design the ending under that (simpler, and
-  enough for a 15-25 h game) or use a mantissa/exponent BigNumber (needed past 1e308).
-  Recommendation: floats, with the ending under 1e300.
-- Simulation: kills while visible come from the real physics; offline gains from a formula
-  (rate × time), checked against the bot (`tests/bot_runs.gd`) so they agree.
-- Economy maths in data (`data/economy/`) and a Python pacing simulator like
-  `tools/pacing/` so we can tune hours-to-prestige before playing.
-- Save: today's `user://save.json` and its versioning carry over (save v3). Steam Cloud later.
-
-## 7. Build order (each step ends with a go/no-go)
-
-1. **Prototype (greybox, about 1 week):** auto-launch, endless waves, Coins, 6-8 shop upgrades,
-   boss gate every 10 waves, offline gains, landscape layout. Gate: is it fun to watch and buy
-   for 30 minutes?
-2. **First prestige (Dawn), forms and beast unlocks**, pacing simulator. Gate: does a second run
-   feel different from the first?
-3. **World 2 as the second layer**, the ending, achievements, Steam Cloud and Steamworks.
+1. **Fire chapter prototype** (greybox): the loop, Valor, the upgrade screen, the boss,
+   widescreen. Gate: is it fun to lose, upgrade and retry for 30 minutes?
+2. **Emberhorn art** (PixelLab, needs its own yes) and the Fire world redesign.
+3. **Water, Earth, Air chapters**, then Shadow and the final world, the story scenes.
 4. **Demo and store page** (`steam-store-launch-ops`), Next Fest, launch (`steam-publish`).
 
-## 8. Owner's decisions (2026-12-06)
+## 9. Owner's decisions (2026-12-06)
 
-1. **Name:** Bounce Beasts.
-2. **Play: mixed.** Beasts launch on their own, so progress never stops. A launch the player
-   aims gets a bonus (e.g. double damage or faster skill charge). Upgrades automate more over
-   time. Progress continues at a lower rate while the game is closed.
-3. **A world per beast, 7 at launch, one per element.** Clearing a world unlocks its beast,
-   who protects it from then on. Beasts left out return as free updates (and Twinkledeer as a
-   free Christmas world).
-   Picks (Claude's, owner took the recommendations; easy to swap): Fire **Emberkit**,
-   Water **Dewdrop**, Earth **Pebblepup**, Air **Zipwing**, Lightning **Sparkbug**,
-   Light **Hootlet**, Shadow **Shadepip**. Later: Budhop, Cometail, Glimbun, Thornhog, Twinkledeer.
-4. **Price and length:** $6.99, about 20 hours to the ending.
-5. **Screen:** widescreen, runs on low-end PCs: GL Compatibility renderer, 1280×720 base
-   resolution scaled to 1080p and the Steam Deck's 1280×800.
-6. **Mobile code:** the full mobile game is kept on the `mobile` branch (2026-12-06). The Steam
-   build reuses combat, beasts, art, save, UI and story; the gacha, energy, login gift and
-   event banners leave it.
-
-## 9. Story (owner, 2026-12-06)
-
-The Gloom pours out of the **Shadow world**. The **Fire, Water, Earth and Air** worlds fight it,
-helped by the **Light** world, whose beasts guide and heal them. When the Shadow world falls,
-the twist: **it was evil Light all along**, and the true final world opens: the Light that
-used the others to destroy its only rival.
-
-Open questions for the story (to settle before world art):
-- Where does **Lightning** (Sparkbug) fit: a fifth world fighting the Shadow, or part of Air's
-  storm world?
-- Is the Shadow world really evil, or was it holding the evil Light back (the shadow beast
-  Shadepip joins you after its world falls)?
-- Does Hootlet (Light) turn evil, or is it fooled too and helps you in the final world?
-- The final world gets its own beast and boss (an 8th beast), or only a boss?
-- World order. Proposal: Fire (Emberkit, the starter) → Water → Earth → Air → Lightning →
-  Shadow → final Light world, with the Light world as the friendly hub between them.
+1. Name: **Bounce Beasts**.
+2. Play: mixed (auto-launch, aimed launches pay a bonus). **No offline gains, not endless.**
+3. Loop: lose, keep Valor, upgrade, retry; the chapter boss opens the next chapter.
+4. Worlds: Fire, Water, Earth, Air, Shadow, Final (the four combined). No Lightning world;
+   lightning may become an Air upgrade.
+5. Beasts: one species in six elements (names in §4). Forms via meta Evolve upgrades.
+6. Screen: widescreen, low-end PCs. Mobile code kept on the `mobile` branch.
+7. Everything is redesigned to fit each world.

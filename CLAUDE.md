@@ -2,9 +2,12 @@
 
 We make incremental (idle) games for Steam/PC. A mobile version may follow later.
 
-**Current game: Bounce Beasts**, a pixel-art creature collector being turned from a mobile
-bounce roguelite into a Steam incremental. Its art, beasts, forms, stages and bounce combat
-carry over. The pivot plan is in `docs/design/incremental_pivot.md` (decided 2026-12-06).
+**Current game: Bounce Beasts**, a mobile bounce roguelite being turned into a Steam incremental
+(plan: `docs/design/incremental_pivot.md`, decided 2026-12-06). Lose, keep Valor, buy upgrades,
+retry the chapter until its boss falls; **no offline gains, not endless**. Six worlds (Fire,
+Water, Earth, Air, Shadow, Final), each fully redesigned for its element. Heroes: one horned
+species in six elements (Emberhorn, Ripplehorn, Terrahorn, Galehorn, Gloomhorn, Aurelhorn).
+The old roster stays only on the `mobile` branch. Bounce combat carries over.
 What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's concept art:
 `docs/concept/`.
 
@@ -54,8 +57,7 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
 
 ## Reminders for Claude
 - Whenever a task lacks a good skill, tell the owner and suggest one to add.
-- The fence bounce and charged skills (`docs/design/skills.md`) are built but untuned; a
-  half-finished retune sits in `git stash` ("half-finished retune after skills"). Ask the owner
-  before using or dropping it.
+- The fence bounce and charged skills (`docs/design/skills.md`) are built but untuned.
+- Next build: `docs/design/fire_chapter_prototype.md`; pacing check `python3 tools/pacing/chapter_sim.py`.
 - Open items: music licence (UI font Lilita One is OFL); Steam name check for "Bounce Beasts";
   Steamworks account and app fee before any Steam upload.
