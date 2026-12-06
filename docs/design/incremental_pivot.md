@@ -56,10 +56,10 @@ Feel targets: an attempt takes 3-5 minutes; a chapter's first win takes 6-12 att
 | 6 | Final | **The four elements combined** (one avatar-like beast) | The Light's army | The true final boss: the evil Light |
 
 **Story (owner):** the Shadow world is corrupt. The **Light** guides the four heroes against
-it, but it used the Shadow's corruption, and the heroes, to steal power from behind. Freed
-from the corruption, the shadow beast **Gloomhorn** tells the heroes the truth and fights
-beside them against the Light. When the
-Shadow world falls: "it was evil Light all along", and the true final world opens.
+it, but it used the Shadow's corruption, and the heroes, to steal power from behind. When the
+Shadow world falls, its beast **Gloomhorn** is freed from the corruption and tells the heroes
+the truth: "it was evil Light all along". The true final world opens, and Gloomhorn fights
+beside the heroes against the Light.
 
 The Light's beast is **Aurelhorn** (golden, holy, trusted). At the reveal it becomes
 **Searhorn**: the Light is what corrupted the Shadow, so Searhorn has **corruption powers and a
