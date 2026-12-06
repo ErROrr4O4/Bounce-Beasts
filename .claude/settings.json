@@ -1,33 +1,12 @@
 {
   "enabledPlugins": {
-    "egm@egm": true,
-    "unslop@heydamir": true,
-    "claude-code-setup@claude-plugins-official": true,
-    "ecc@ecc": true
+    "egm@egm": true
   },
   "extraKnownMarketplaces": {
-    "heydamir": {
-      "source": {
-        "source": "github",
-        "repo": "heydamir/unslop"
-      }
-    },
     "egm": {
       "source": {
         "source": "github",
         "repo": "google/elephant-goldfish-model"
-      }
-    },
-    "claude-plugins-official": {
-      "source": {
-        "source": "github",
-        "repo": "anthropics/claude-plugins-official"
-      }
-    },
-    "ecc": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/affaan-m/ECC.git"
       }
     }
   }

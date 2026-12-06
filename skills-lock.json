@@ -112,6 +112,13 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
+    "godot-genre-idle-clicker": {
+      "commit": "db004d74c40686ca2f7a35fe067b119a9cda593e",
+      "computedHash": "49bdd73a9f3a9cbede021b72e3675beb45d9edc4cca1c8d3b623def30a9b714e",
+      "skillPath": "skills/godot-genre-idle-clicker/SKILL.md",
+      "source": "thedivergentai/Game-Dev-Agentic-Skills",
+      "sourceType": "github"
+    },
     "godot-nodes-scenes": {
       "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
       "computedHash": "6fdd0d3e10f3bd86289694b801342f8a0d4ee98d452e56763747364f71c7ccb8",
@@ -238,6 +245,20 @@
       "computedHash": "5248469a72bb24bc02e137d59b92ae1286be94ccc76a0ef5560140545517f875",
       "skillPath": "skills/disciplines/save-systems/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "steam-publish": {
+      "commit": "523eb36dee00ab9c4c1d7a5eff1406e49ea5bc10",
+      "computedHash": "09eba3f3b5f9f50f811519fae604afee917b639f76588ce4950213bb9957046d",
+      "skillPath": "skills/workflows/steam-publish/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "steam-store-launch-ops": {
+      "commit": "66c016e46841c9b991bd9d66488c5654b161b0cb",
+      "computedHash": "40ed51ecfebc83d22e2247e7682fda98f5370b53a649dec2bba7e3adae688d45",
+      "skillPath": ".agent-skills/steam-store-launch-ops/SKILL.md",
+      "source": "akillness/jeo-skills",
       "sourceType": "github"
     }
   },
