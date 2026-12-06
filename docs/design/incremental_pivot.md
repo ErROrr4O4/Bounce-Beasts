@@ -15,7 +15,7 @@ real enemy.
 
 - **Not endless, no offline gains** (owner: "this is not a cookie clicker game"). Progress
   only comes from playing.
-- The core of the old game stays: launching beasts that bounce off walls, the fence and
+- The core of the old game stays: launching beasts that bounce off walls, the Heart's ward and
   monsters.
 
 ## 2. The loop
@@ -24,19 +24,22 @@ Structure reference: Booster Pack Heroes (lose, keep a meta currency, upgrade, r
 chapter boss to open the next chapter). We copy that pattern only, never its art, names,
 packs, screens or wording.
 
-1. **Attempt:** the chapter is one battle of waves (about 15) and then the chapter boss. The
-   beast launches on its own. Aiming a launch yourself pays a bonus (×1.5 damage), so active
-   play is faster but idling still works.
-2. **Defeat:** the fence breaks. You keep the Valor earned from every wave reached and from
+1. **Attempt:** the chapter is one battle of 15 waves and then the chapter boss. Monsters
+   march on the world's **Elemental Heart** (Ember Heart, Tide Pearl...), guarded by a glowing
+   **ward** the beast bounces off. At first the player aims every launch; **Auto-Launch** and
+   the aimed-launch bonus (**Hunter's Eye**) are upgrades bought in the tree.
+2. **Defeat:** the Heart breaks. You keep the Valor earned from every wave reached and from
    damage dealt to the boss.
-3. **Upgrade screen** between attempts: permanent upgrades bought with Valor (damage, launch
-   speed, fence bounces, skill charge, fence HP, Valor gain, aim help, evolve).
+3. **Upgrade tree** between attempts: each world has its own tree (about 45-60 nodes) in five
+   branches (Beast, Launch, Heart, Skill, Valor) plus challenge nodes. Keystones add mechanics
+   (Auto-Launch, evolve, Wildfire); challenges unlock nodes by doing something in battle.
+   A small global Horn tree, paid for by chapter bosses, carries across worlds.
 4. **Retry** in one click. Each attempt reaches a little further.
 5. **Chapter boss beaten:** the world is freed and the next chapter opens. Upgrades that belong
    to the world stay with it; a few global ones carry on.
 
-Feel targets: an attempt takes 3-5 minutes; a chapter's first win takes 6-10 attempts and
-30-60 minutes (`tools/pacing/chapter_sim.py`).
+Feel targets: an attempt takes 3-5 minutes; a chapter's first win takes 6-12 attempts and
+35-70 minutes (`tools/pacing/chapter_sim.py`).
 
 ## 3. Worlds and story
 
@@ -53,10 +56,12 @@ Feel targets: an attempt takes 3-5 minutes; a chapter's first win takes 6-10 att
 it, but it used the Shadow's corruption, and the heroes, to steal power from behind. When the
 Shadow world falls: "it was evil Light all along", and the true final world opens.
 
-The Light's beast is **Aurelhorn** (golden, holy, trusted), revealed later under an evil name.
+The Light's beast is **Aurelhorn** (golden, holy, trusted). At the reveal it becomes
+**Searhorn**: the Light is what corrupted the Shadow, so Searhorn has **corruption powers and a
+corruption form** (owner, 2026-12-06).
 
 Ideas the owner asked for later (not decided): each hero's shadow abilities in world 5; the
-combined final beast; evil names.
+combined final beast; Searhorn's corruption powers.
 
 ## 4. The beasts
 
@@ -68,26 +73,24 @@ One species, a horned dragon-calf, in six element looks (`docs/concept/concept_1
 | Water | Ripplehorn | Hero of world 2 |
 | Earth | Terrahorn | Hero of world 3 |
 | Air | Galehorn | Hero of world 4 |
-| Shadow | Gloomhorn | The corruption's beast; needs an evil name too |
-| Light | Aurelhorn | The helper who turns out to be the villain |
+| Shadow | Gloomhorn, corrupted: **Hexhorn** | The corruption's beast |
+| Light | Aurelhorn, revealed: **Searhorn** | The helper who turns out to be the villain; corruption form |
 
 - **Forms come from meta "Evolve" upgrades** bought with Valor (Form 2 mid-chapter, Form 3
   later), each adding a behaviour, not only numbers.
 - The old roster (Emberkit, Dewdrop and the rest) leaves the Steam game; it stays on the
   `mobile` branch.
 
-Evil name proposals (owner to pick or replace):
-- Gloomhorn's evil name: **Dreadhorn**, **Hexhorn**, **Nighthorn**.
-- Aurelhorn's reveal: **Glarehorn**, **Searhorn**, **Lumenmaw**.
 
 ## 5. What carries over from the mobile game
 
 | Mobile | Steam incremental |
 |---|---|
-| Drag to aim each launch | Auto-launch; aiming pays a bonus; an upgrade aims more shots for you |
+| Drag to aim each launch | Still the start; Auto-Launch and the aim bonus are tree upgrades |
 | 3-5 min runs, 5 waves + boss | One chapter battle (about 15 waves + boss), replayed until beaten |
 | Pick 1 of 3 between waves | Permanent upgrade screen between attempts |
-| Abilities and charged skills, fence bounce | Stay; upgrades improve them |
+| Abilities and charged skills | Stay; tree nodes improve them |
+| The fence on the defence line | The Elemental Heart and its ward (same bounce rules) |
 | Levels, stars, gacha, pity, energy, login gift, events | Gone from the Steam build (kept on `mobile`) |
 | Worlds 1-2, 10 stages each | 6 chapters, one world each, all redesigned |
 | Comic story, tutorial coach | Stay, rewritten for the new story |
@@ -109,8 +112,8 @@ which fits $5-7 well. Decide after the Fire prototype shows how long a chapter r
 
 ## 8. Build order (each step ends with a go/no-go)
 
-1. **Fire chapter prototype** (greybox): the loop, Valor, the upgrade screen, the boss,
-   widescreen. Gate: is it fun to lose, upgrade and retry for 30 minutes?
+1. **Fire chapter prototype** (greybox): the loop, Valor, the Fire tree, the Ember Heart,
+   the boss, widescreen. Gate: is it fun to lose, upgrade and retry for 30 minutes?
 2. **Emberhorn art** (PixelLab, needs its own yes) and the Fire world redesign.
 3. **Water, Earth, Air chapters**, then Shadow and the final world, the story scenes.
 4. **Demo and store page** (`steam-store-launch-ops`), Next Fest, launch (`steam-publish`).
@@ -118,10 +121,13 @@ which fits $5-7 well. Decide after the Fire prototype shows how long a chapter r
 ## 9. Owner's decisions (2026-12-06)
 
 1. Name: **Bounce Beasts**.
-2. Play: mixed (auto-launch, aimed launches pay a bonus). **No offline gains, not endless.**
-3. Loop: lose, keep Valor, upgrade, retry; the chapter boss opens the next chapter.
+2. Play: aim by hand at first; Auto-Launch and the aim bonus are upgrades. **No offline
+   gains, not endless.**
+3. Loop: lose, keep **Valor**, grow the upgrade tree, retry; the chapter boss opens the next
+   chapter. Monsters attack the world's **Elemental Heart** (replaces the fence).
 4. Worlds: Fire, Water, Earth, Air, Shadow, Final (the four combined). No Lightning world;
    lightning may become an Air upgrade.
-5. Beasts: one species in six elements (names in §4). Forms via meta Evolve upgrades.
+5. Beasts: one species in six elements (names in §4). Forms via Evolve nodes. Evil names:
+   Hexhorn (Gloomhorn), Searhorn (Aurelhorn, with a corruption form).
 6. Screen: widescreen, low-end PCs. Mobile code kept on the `mobile` branch.
 7. Everything is redesigned to fit each world.

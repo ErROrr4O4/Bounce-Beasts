@@ -2,10 +2,14 @@
 """Chapter pacing simulator: attempts until the chapter boss falls.
 
 Model (rough on purpose; the bot in tests/ checks the real physics later):
-- Each wave gives `wave_time` seconds before monsters reach the fence. Damage dealt is
-  dps * time; the wave HP left over leaks and hurts the fence (base HP).
-- The attempt ends when the fence breaks, or at the boss if the boss outlives `boss_time`.
-- Every wave reached pays Valor; after each attempt a greedy player buys upgrades.
+- Each wave gives `wave_time` seconds before monsters reach the Elemental Heart. Damage dealt
+  is dps * time; the wave HP left over leaks and hurts the Heart.
+- The attempt ends when the Heart breaks, or at the boss if it outlives `boss_time`.
+- Every wave reached and boss damage pay Valor. After each attempt a greedy player buys the
+  upgrade-tree node with the best gain per Valor, among nodes whose requirements are owned and
+  whose gate wave (challenges, evolve) was reached.
+- Before Auto-Launch the player aims every launch but launches slower (`manual_rate`); after
+  it, launches are steady and the player aims `active_aim_share` of them (+ Steady Aim).
 
 Usage: python3 tools/pacing/chapter_sim.py [config.json]   (default fire_chapter.json)
 Exit 1 if the first win falls outside the config's target bands.
@@ -14,25 +18,26 @@ import json, math, sys
 from pathlib import Path
 
 
-def load(path):
-    return json.loads(Path(path).read_text())
+def total(cfg, lv, kind):
+    return sum(n["effect"] * lv[k] for k, n in cfg["nodes"].items() if n["kind"] == kind)
 
 
 def stats(cfg, lv):
-    up = cfg["upgrades"]
-    dps_add = sum(up[k]["effect"] * lv[k] for k in up if up[k]["kind"] == "dps_add")
-    dps_mult = math.prod(1 + up[k]["effect"] * lv[k] for k in up if up[k]["kind"] == "dps_mult")
-    aim = min(1.0, cfg["aim_share"] + sum(up[k]["effect"] * lv[k] for k in up if up[k]["kind"] == "aim_share"))
-    aim_mult = 1 + aim * (cfg["aim_bonus"] - 1)
-    dps = cfg["base_dps"] * (1 + dps_add) * dps_mult * aim_mult
-    hp = cfg["base_hp"] * (1 + sum(up[k]["effect"] * lv[k] for k in up if up[k]["kind"] == "hp_add"))
-    valor = 1 + sum(up[k]["effect"] * lv[k] for k in up if up[k]["kind"] == "valor_add")
-    return dps, hp, valor
+    """Returns (wave dps, boss dps, heart hp, valor multiplier)."""
+    mult = math.prod(1 + n["effect"] * lv[k] for k, n in cfg["nodes"].items() if n["kind"] == "dps_mult")
+    auto = total(cfg, lv, "auto") > 0
+    rate = (1.0 if auto else cfg["manual_rate"]) * (1 + total(cfg, lv, "rate_add"))
+    aimed = min(1.0, cfg["active_aim_share"] + total(cfg, lv, "aim_share")) if auto else 1.0
+    aim_mult = 1 + aimed * total(cfg, lv, "aim_bonus")
+    dps = cfg["base_dps"] * (1 + total(cfg, lv, "dps_add")) * mult * rate * aim_mult
+    hp_mult = math.prod(1 + n["effect"] * lv[k] for k, n in cfg["nodes"].items() if n["kind"] == "hp_mult")
+    hp = cfg["heart_hp"] * (1 + total(cfg, lv, "hp_add")) * hp_mult
+    return dps, dps * (1 + total(cfg, lv, "boss_add")), hp, 1 + total(cfg, lv, "valor_add")
 
 
 def attempt(cfg, lv):
     """Returns (waves reached, seconds, valor, won)."""
-    dps, hp, vmult = stats(cfg, lv)
+    dps, boss_dps, hp, vmult = stats(cfg, lv)
     t, valor = 0.0, 0.0
     for w in range(1, cfg["waves"] + 1):
         whp = cfg["wave_hp"] * cfg["wave_hp_growth"] ** (w - 1)
@@ -44,64 +49,79 @@ def attempt(cfg, lv):
             if hp <= 0:
                 return w, t, valor, False
     boss = cfg["wave_hp"] * cfg["wave_hp_growth"] ** cfg["waves"] * cfg["boss_hp_mult"]
-    t += min(cfg["boss_time"], boss / dps)
-    share = min(1.0, dps * cfg["boss_time"] / boss)  # boss damage pays Valor too
+    t += min(cfg["boss_time"], boss / boss_dps)
+    share = min(1.0, boss_dps * cfg["boss_time"] / boss)  # boss damage pays Valor too
     valor += cfg["valor_per_wave"] * cfg["valor_growth"] ** cfg["waves"] * cfg["boss_valor_mult"] * share * vmult
     return cfg["waves"] + 1, t, valor, share >= 1.0
 
 
-def cost(u, n):
-    return u["cost"] * u["growth"] ** n
+def cost(cfg, lv, k):
+    n = cfg["nodes"][k]
+    return n["cost"] * n["growth"] ** lv[k] * (1 + total(cfg, lv, "cost_mult"))
 
 
 def score(cfg, lv):
-    dps, hp, valor = stats(cfg, lv)
-    return math.log(dps) + 0.5 * math.log(hp) + 0.3 * math.log(valor)
+    dps, boss_dps, hp, valor = stats(cfg, lv)
+    return 0.7 * math.log(dps) + 0.3 * math.log(boss_dps) + 0.5 * math.log(hp) + 0.3 * math.log(valor)
 
 
-def shop(cfg, lv, wallet):
+def open_nodes(cfg, lv, best_wave):
+    for k, n in cfg["nodes"].items():
+        if lv[k] < n["max"] and best_wave >= n["gate_wave"] and all(lv[r] > 0 for r in n["requires"]):
+            yield k
+
+
+def shop(cfg, lv, wallet, best_wave):
     """Greedy: buy the best score gain per Valor until nothing is affordable."""
     bought = []
     while True:
         best, best_val = None, 0.0
         base = score(cfg, lv)
-        for k, u in cfg["upgrades"].items():
-            if lv[k] >= u["max"] or cost(u, lv[k]) > wallet:
+        for k in open_nodes(cfg, lv, best_wave):
+            c = cost(cfg, lv, k)
+            if c > wallet:
                 continue
             lv[k] += 1
-            gain = (score(cfg, lv) - base) / cost(u, lv[k] - 1)
+            gain = (score(cfg, lv) - base) / c
             lv[k] -= 1
+            if cfg["nodes"][k]["kind"] == "cost_mult":
+                gain = 0.02 / c  # a discount has no score of its own
+            if cfg["nodes"][k]["kind"] == "auto":
+                gain = math.inf  # comfort: real players buy it the moment they can
             if gain > best_val:
                 best, best_val = k, gain
         if best is None:
             return wallet, bought
-        wallet -= cost(cfg["upgrades"][best], lv[best])
+        wallet -= cost(cfg, lv, best)
         lv[best] += 1
         bought.append(best)
 
 
-def run(cfg, max_attempts=60):
-    lv = {k: 0 for k in cfg["upgrades"]}
-    wallet, total = 0.0, 0.0
-    print(f"{'try':>3} {'wave':>9} {'min':>5} {'total':>6} {'valor':>6}  bought")
+def run(cfg, max_attempts=60, quiet=False):
+    lv = {k: 0 for k in cfg["nodes"]}
+    wallet, minutes, best_wave = 0.0, 0.0, 0
+    if not quiet:
+        print(f"{'try':>3} {'wave':>9} {'min':>5} {'total':>6} {'valor':>6}  bought")
     for a in range(1, max_attempts + 1):
         w, t, v, won = attempt(cfg, lv)
-        total += t + 20  # 20 s in the upgrade screen
+        best_wave = max(best_wave, w)
+        minutes += (t + 20) / 60  # 20 s in the upgrade screen
         wallet += v
         label = "BOSS DOWN" if won else ("boss" if w > cfg["waves"] else str(w))
-        wallet, bought = shop(cfg, lv, wallet)
-        names = ", ".join(f"{b}" for b in bought) or "-"
-        print(f"{a:>3} {label:>9} {t/60:>5.1f} {total/60:>6.1f} {v:>6.0f}  {names}")
+        wallet, bought = shop(cfg, lv, wallet, best_wave)
+        if not quiet:
+            print(f"{a:>3} {label:>9} {t/60:>5.1f} {minutes:>6.1f} {v:>6.0f}  {', '.join(bought) or '-'}")
         if won:
-            return a, total / 60, lv
-    return None, total / 60, lv
+            return a, minutes, lv
+    return None, minutes, lv
 
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).with_name("fire_chapter.json")
-    cfg = load(path)
+    cfg = json.loads(Path(path).read_text())
     a, minutes, lv = run(cfg)
-    print("levels at the win:", {k: v for k, v in lv.items() if v})
+    owned = sum(1 for v in lv.values() if v)
+    print(f"nodes owned at the end: {owned} of {len(lv)}; levels:", {k: v for k, v in lv.items() if v})
     if a is None:
         print("FAIL: boss never beaten")
         sys.exit(1)

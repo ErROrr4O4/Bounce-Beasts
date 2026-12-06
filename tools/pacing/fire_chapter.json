@@ -1,94 +1,648 @@
 {
-  "_note": "Pacing model for the Fire chapter prototype (docs/design/fire_chapter_prototype.md). The game will read its own copies of these numbers from data/*.tres; keep both in step.",
-  "waves": 15,
-  "wave_time": 20.0,
-  "min_clear_time": 8.0,
-  "wave_hp": 40.0,
-  "wave_hp_growth": 1.26,
-  "boss_hp_mult": 1.5,
-  "boss_time": 45.0,
-  "base_hp": 100.0,
-  "leak_damage": 55.0,
-  "base_dps": 4.0,
-  "aim_share": 0.3,
-  "aim_bonus": 1.5,
-  "valor_per_wave": 3.0,
-  "valor_growth": 1.18,
-  "upgrades": {
-    "claws": {
-      "name": "Sharp Claws",
-      "cost": 8,
-      "growth": 1.35,
-      "max": 30,
-      "effect": 0.25,
-      "kind": "dps_add"
-    },
-    "launch": {
-      "name": "Quick Launch",
-      "cost": 12,
-      "growth": 1.55,
-      "max": 10,
-      "effect": 0.12,
-      "kind": "dps_add"
-    },
-    "fence": {
-      "name": "Extra Fence Bounce",
-      "cost": 60,
-      "growth": 3.0,
-      "max": 3,
-      "effect": 0.3,
-      "kind": "dps_add"
-    },
-    "skill": {
-      "name": "Faster Skill",
-      "cost": 35,
-      "growth": 2.0,
-      "max": 4,
-      "effect": 0.08,
-      "kind": "dps_add"
-    },
-    "wall": {
-      "name": "Stone Fence",
-      "cost": 10,
-      "growth": 1.45,
-      "max": 20,
-      "effect": 0.2,
-      "kind": "hp_add"
-    },
-    "valor": {
-      "name": "Valor Gain",
-      "cost": 20,
-      "growth": 1.6,
-      "max": 10,
-      "effect": 0.15,
-      "kind": "valor_add"
-    },
-    "aim": {
-      "name": "Steady Aim",
-      "cost": 30,
-      "growth": 2.2,
-      "max": 3,
-      "effect": 0.15,
-      "kind": "aim_share"
-    },
-    "evolve": {
-      "name": "Evolve: Form 2",
-      "cost": 400,
-      "growth": 1.0,
-      "max": 1,
-      "effect": 0.6,
-      "kind": "dps_mult"
-    }
+ "_note": "Pacing model for the Fire chapter prototype (docs/design/fire_chapter_prototype.md). The game will read its own copies of these numbers from data/*.tres; keep both in step.",
+ "waves": 15,
+ "wave_time": 20.0,
+ "min_clear_time": 8.0,
+ "wave_hp": 40.0,
+ "wave_hp_growth": 1.28,
+ "boss_hp_mult": 1.8,
+ "boss_time": 45.0,
+ "base_dps": 4.0,
+ "valor_per_wave": 3.0,
+ "valor_growth": 1.18,
+ "target": {
+  "first_win_attempts": [
+   6,
+   12
+  ],
+  "first_win_minutes": [
+   35,
+   70
+  ]
+ },
+ "boss_valor_mult": 4.0,
+ "heart_hp": 100.0,
+ "leak_damage": 55.0,
+ "manual_rate": 0.8,
+ "active_aim_share": 0.6,
+ "nodes": {
+  "b_horns": {
+   "name": "Sharp Horns",
+   "branch": "beast",
+   "max": 12,
+   "cost": 8,
+   "growth": 1.38,
+   "kind": "dps_add",
+   "effect": 0.2,
+   "requires": [],
+   "gate_wave": 0,
+   "text": "+20% damage"
   },
-  "target": {
-    "first_win_attempts": [
-      6,
-      10
-    ],
-    "first_win_minutes": [
-      30,
-      60
-    ]
+  "b_burn": {
+   "name": "Hot Hooves",
+   "branch": "beast",
+   "max": 6,
+   "cost": 15,
+   "growth": 1.5,
+   "kind": "dps_add",
+   "effect": 0.1,
+   "requires": [
+    "b_horns"
+   ],
+   "gate_wave": 0,
+   "text": "burn deals +25% more"
   },
-  "boss_valor_mult": 4.0
+  "b_crit": {
+   "name": "Lucky Horn",
+   "branch": "beast",
+   "max": 5,
+   "cost": 20,
+   "growth": 1.55,
+   "kind": "dps_add",
+   "effect": 0.06,
+   "requires": [
+    "b_horns"
+   ],
+   "gate_wave": 0,
+   "text": "+5% chance of a double hit"
+  },
+  "b_charge": {
+   "name": "Blazing Charge",
+   "branch": "beast",
+   "max": 3,
+   "cost": 40,
+   "growth": 1.8,
+   "kind": "dps_add",
+   "effect": 0.06,
+   "requires": [
+    "b_crit"
+   ],
+   "gate_wave": 0,
+   "text": "the first launch of each wave hits x3"
+  },
+  "b_shadow": {
+   "name": "Shadow Burner",
+   "branch": "beast",
+   "max": 5,
+   "cost": 35,
+   "growth": 1.6,
+   "kind": "dps_add",
+   "effect": 0.06,
+   "requires": [
+    "b_burn"
+   ],
+   "gate_wave": 0,
+   "text": "+15% damage to corrupted elites"
+  },
+  "b_wild": {
+   "name": "Wildfire",
+   "branch": "beast",
+   "max": 1,
+   "cost": 90,
+   "growth": 1.0,
+   "kind": "dps_mult",
+   "effect": 0.2,
+   "requires": [
+    "b_burn"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: burning monsters spread fire when they die"
+  },
+  "b_evolve": {
+   "name": "Evolve: Form 2",
+   "branch": "beast",
+   "max": 1,
+   "cost": 300,
+   "growth": 1.0,
+   "kind": "dps_mult",
+   "effect": 0.5,
+   "requires": [
+    "b_wild"
+   ],
+   "gate_wave": 12,
+   "text": "KEYSTONE: Emberhorn evolves (needs wave 12 reached)"
+  },
+  "b_magma": {
+   "name": "Magma Horns",
+   "branch": "beast",
+   "max": 5,
+   "cost": 80,
+   "growth": 1.6,
+   "kind": "dps_add",
+   "effect": 0.12,
+   "requires": [
+    "b_evolve"
+   ],
+   "gate_wave": 0,
+   "text": "Form 2: horns leave magma pools"
+  },
+  "l_legs": {
+   "name": "Strong Legs",
+   "branch": "launch",
+   "max": 8,
+   "cost": 10,
+   "growth": 1.45,
+   "kind": "dps_add",
+   "effect": 0.08,
+   "requires": [],
+   "gate_wave": 0,
+   "text": "+10% launch speed"
+  },
+  "l_auto": {
+   "name": "Auto-Launch",
+   "branch": "launch",
+   "max": 1,
+   "cost": 25,
+   "growth": 1.0,
+   "kind": "auto",
+   "effect": 0,
+   "requires": [
+    "l_legs"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: Emberhorn launches by itself; you can still aim"
+  },
+  "l_rate": {
+   "name": "Quick Return",
+   "branch": "launch",
+   "max": 10,
+   "cost": 18,
+   "growth": 1.5,
+   "kind": "rate_add",
+   "effect": 0.08,
+   "requires": [
+    "l_auto"
+   ],
+   "gate_wave": 0,
+   "text": "+8% launch rate"
+  },
+  "l_bounce": {
+   "name": "Springy Hide",
+   "branch": "launch",
+   "max": 5,
+   "cost": 22,
+   "growth": 1.6,
+   "kind": "dps_add",
+   "effect": 0.08,
+   "requires": [
+    "l_legs"
+   ],
+   "gate_wave": 0,
+   "text": "+1 bounce per launch"
+  },
+  "l_eye": {
+   "name": "Hunter's Eye",
+   "branch": "launch",
+   "max": 1,
+   "cost": 30,
+   "growth": 1.0,
+   "kind": "aim_bonus",
+   "effect": 0.25,
+   "requires": [
+    "l_legs"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: aimed launches deal x1.25"
+  },
+  "l_keen": {
+   "name": "Keen Eye",
+   "branch": "launch",
+   "max": 5,
+   "cost": 25,
+   "growth": 1.6,
+   "kind": "aim_bonus",
+   "effect": 0.08,
+   "requires": [
+    "l_eye"
+   ],
+   "gate_wave": 0,
+   "text": "+8% aim bonus"
+  },
+  "l_steady": {
+   "name": "Steady Aim",
+   "branch": "launch",
+   "max": 4,
+   "cost": 40,
+   "growth": 1.9,
+   "kind": "aim_share",
+   "effect": 0.1,
+   "requires": [
+    "l_eye",
+    "l_auto"
+   ],
+   "gate_wave": 0,
+   "text": "+10% of auto launches count as aimed"
+  },
+  "l_wall": {
+   "name": "Wall Runner",
+   "branch": "launch",
+   "max": 5,
+   "cost": 30,
+   "growth": 1.6,
+   "kind": "dps_add",
+   "effect": 0.05,
+   "requires": [
+    "l_bounce"
+   ],
+   "gate_wave": 0,
+   "text": "+5% damage per wall bounce"
+  },
+  "l_twin": {
+   "name": "Twin Launch",
+   "branch": "launch",
+   "max": 1,
+   "cost": 150,
+   "growth": 1.0,
+   "kind": "dps_mult",
+   "effect": 0.15,
+   "requires": [
+    "l_rate",
+    "l_bounce"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: every 5th launch fires two Emberhorn shots"
+  },
+  "l_trail": {
+   "name": "Ember Trail",
+   "branch": "launch",
+   "max": 3,
+   "cost": 90,
+   "growth": 1.8,
+   "kind": "dps_add",
+   "effect": 0.06,
+   "requires": [
+    "l_twin"
+   ],
+   "gate_wave": 0,
+   "text": "flying Emberhorn leaves a fire trail"
+  },
+  "h_hp": {
+   "name": "Ember Heart",
+   "branch": "heart",
+   "max": 15,
+   "cost": 10,
+   "growth": 1.42,
+   "kind": "hp_add",
+   "effect": 0.2,
+   "requires": [],
+   "gate_wave": 0,
+   "text": "+20% Heart HP"
+  },
+  "h_ward": {
+   "name": "Ward Bounce",
+   "branch": "heart",
+   "max": 3,
+   "cost": 50,
+   "growth": 2.6,
+   "kind": "dps_add",
+   "effect": 0.2,
+   "requires": [
+    "h_hp"
+   ],
+   "gate_wave": 0,
+   "text": "+1 bounce off the ward before going home"
+  },
+  "h_glow": {
+   "name": "Heart Glow",
+   "branch": "heart",
+   "max": 5,
+   "cost": 25,
+   "growth": 1.6,
+   "kind": "hp_add",
+   "effect": 0.06,
+   "requires": [
+    "h_hp"
+   ],
+   "gate_wave": 0,
+   "text": "the Heart heals 2% after each wave"
+  },
+  "h_haze": {
+   "name": "Heat Haze",
+   "branch": "heart",
+   "max": 5,
+   "cost": 30,
+   "growth": 1.6,
+   "kind": "hp_add",
+   "effect": 0.06,
+   "requires": [
+    "h_hp"
+   ],
+   "gate_wave": 0,
+   "text": "monsters near the Heart are 5% slower"
+  },
+  "h_thorns": {
+   "name": "Burning Ward",
+   "branch": "heart",
+   "max": 5,
+   "cost": 40,
+   "growth": 1.6,
+   "kind": "dps_add",
+   "effect": 0.05,
+   "requires": [
+    "h_ward"
+   ],
+   "gate_wave": 0,
+   "text": "monsters that touch the ward catch fire"
+  },
+  "h_flare": {
+   "name": "Ward Flare",
+   "branch": "heart",
+   "max": 1,
+   "cost": 120,
+   "growth": 1.0,
+   "kind": "dps_mult",
+   "effect": 0.1,
+   "requires": [
+    "h_thorns"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: each ward bounce bursts into flame"
+  },
+  "h_last": {
+   "name": "Last Ember",
+   "branch": "heart",
+   "max": 1,
+   "cost": 100,
+   "growth": 1.0,
+   "kind": "hp_mult",
+   "effect": 0.3,
+   "requires": [
+    "h_glow"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: once per attempt the Heart survives a breaking blow"
+  },
+  "h_roots": {
+   "name": "Ember Roots",
+   "branch": "heart",
+   "max": 3,
+   "cost": 60,
+   "growth": 1.8,
+   "kind": "hp_add",
+   "effect": 0.08,
+   "requires": [
+    "h_haze"
+   ],
+   "gate_wave": 0,
+   "text": "the Heart takes 20% less damage from bosses"
+  },
+  "s_flare": {
+   "name": "Flare Burst",
+   "branch": "skill",
+   "max": 1,
+   "cost": 20,
+   "growth": 1.0,
+   "kind": "dps_mult",
+   "effect": 0.12,
+   "requires": [],
+   "gate_wave": 0,
+   "text": "KEYSTONE: unlocks Emberhorn's skill"
+  },
+  "s_charge": {
+   "name": "Quick Spark",
+   "branch": "skill",
+   "max": 4,
+   "cost": 30,
+   "growth": 1.9,
+   "kind": "dps_add",
+   "effect": 0.05,
+   "requires": [
+    "s_flare"
+   ],
+   "gate_wave": 0,
+   "text": "the skill needs 1 hit less to charge"
+  },
+  "s_power": {
+   "name": "Bigger Flare",
+   "branch": "skill",
+   "max": 8,
+   "cost": 20,
+   "growth": 1.5,
+   "kind": "dps_add",
+   "effect": 0.04,
+   "requires": [
+    "s_flare"
+   ],
+   "gate_wave": 0,
+   "text": "+20% skill damage"
+  },
+  "s_wide": {
+   "name": "Wide Flare",
+   "branch": "skill",
+   "max": 3,
+   "cost": 40,
+   "growth": 1.8,
+   "kind": "dps_add",
+   "effect": 0.04,
+   "requires": [
+    "s_power"
+   ],
+   "gate_wave": 0,
+   "text": "+15% skill radius"
+  },
+  "s_after": {
+   "name": "Afterglow",
+   "branch": "skill",
+   "max": 3,
+   "cost": 50,
+   "growth": 1.8,
+   "kind": "dps_add",
+   "effect": 0.04,
+   "requires": [
+    "s_wide"
+   ],
+   "gate_wave": 0,
+   "text": "the skill leaves burning ground"
+  },
+  "s_boss": {
+   "name": "Heart of Flame",
+   "branch": "skill",
+   "max": 1,
+   "cost": 110,
+   "growth": 1.0,
+   "kind": "boss_add",
+   "effect": 0.2,
+   "requires": [
+    "s_power"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: the skill deals x2 to bosses"
+  },
+  "s_over": {
+   "name": "Overcharge",
+   "branch": "skill",
+   "max": 1,
+   "cost": 160,
+   "growth": 1.0,
+   "kind": "dps_mult",
+   "effect": 0.12,
+   "requires": [
+    "s_charge"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: the meter can hold a second charge"
+  },
+  "v_gain": {
+   "name": "Valor",
+   "branch": "valor",
+   "max": 10,
+   "cost": 20,
+   "growth": 1.55,
+   "kind": "valor_add",
+   "effect": 0.15,
+   "requires": [],
+   "gate_wave": 0,
+   "text": "+15% Valor"
+  },
+  "v_waves": {
+   "name": "Brave Waves",
+   "branch": "valor",
+   "max": 5,
+   "cost": 25,
+   "growth": 1.6,
+   "kind": "valor_add",
+   "effect": 0.08,
+   "requires": [
+    "v_gain"
+   ],
+   "gate_wave": 0,
+   "text": "+8% Valor from waves"
+  },
+  "v_lucky": {
+   "name": "Lucky Embers",
+   "branch": "valor",
+   "max": 5,
+   "cost": 30,
+   "growth": 1.7,
+   "kind": "valor_add",
+   "effect": 0.06,
+   "requires": [
+    "v_gain"
+   ],
+   "gate_wave": 0,
+   "text": "5% of kills drop double Valor"
+  },
+  "v_boss": {
+   "name": "Boss Bounty",
+   "branch": "valor",
+   "max": 4,
+   "cost": 40,
+   "growth": 1.8,
+   "kind": "valor_add",
+   "effect": 0.06,
+   "requires": [
+    "v_waves"
+   ],
+   "gate_wave": 0,
+   "text": "+25% Valor from boss damage"
+  },
+  "v_best": {
+   "name": "New Record",
+   "branch": "valor",
+   "max": 1,
+   "cost": 70,
+   "growth": 1.0,
+   "kind": "valor_add",
+   "effect": 0.15,
+   "requires": [
+    "v_waves"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: passing your best wave pays x3 for that wave"
+  },
+  "v_market": {
+   "name": "Ember Market",
+   "branch": "valor",
+   "max": 1,
+   "cost": 200,
+   "growth": 1.0,
+   "kind": "cost_mult",
+   "effect": -0.1,
+   "requires": [
+    "v_lucky"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: every Fire node costs 10% less"
+  },
+  "c_untouched": {
+   "name": "Untouched",
+   "branch": "challenge",
+   "max": 1,
+   "cost": 40,
+   "growth": 1.0,
+   "kind": "dps_add",
+   "effect": 0.1,
+   "requires": [],
+   "gate_wave": 8,
+   "text": "goal: reach wave 8 with no Heart damage"
+  },
+  "c_sharp": {
+   "name": "Sharpshooter",
+   "branch": "challenge",
+   "max": 1,
+   "cost": 40,
+   "growth": 1.0,
+   "kind": "aim_bonus",
+   "effect": 0.15,
+   "requires": [
+    "l_eye"
+   ],
+   "gate_wave": 6,
+   "text": "goal: 20 aimed hits in one attempt"
+  },
+  "c_ricochet": {
+   "name": "Ricochet",
+   "branch": "challenge",
+   "max": 1,
+   "cost": 50,
+   "growth": 1.0,
+   "kind": "dps_add",
+   "effect": 0.1,
+   "requires": [
+    "l_bounce"
+   ],
+   "gate_wave": 10,
+   "text": "goal: one launch with 10 bounces"
+  },
+  "c_flare": {
+   "name": "Flare Master",
+   "branch": "challenge",
+   "max": 1,
+   "cost": 60,
+   "growth": 1.0,
+   "kind": "dps_add",
+   "effect": 0.08,
+   "requires": [
+    "s_flare"
+   ],
+   "gate_wave": 10,
+   "text": "goal: 5 skills in one attempt"
+  },
+  "c_brave": {
+   "name": "Face the Boss",
+   "branch": "challenge",
+   "max": 1,
+   "cost": 60,
+   "growth": 1.0,
+   "kind": "valor_add",
+   "effect": 0.2,
+   "requires": [],
+   "gate_wave": 16,
+   "text": "goal: reach the chapter boss"
+  },
+  "c_swift": {
+   "name": "Swift",
+   "branch": "challenge",
+   "max": 1,
+   "cost": 80,
+   "growth": 1.0,
+   "kind": "rate_add",
+   "effect": 0.1,
+   "requires": [
+    "l_auto"
+   ],
+   "gate_wave": 12,
+   "text": "goal: clear waves 1-10 in under 3 minutes"
+  }
+ }
 }
