@@ -13,7 +13,7 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
 
 ## Stack
 - Godot **4.7.2**, GDScript only, GL Compatibility renderer.
-- The current build is portrait 360×640 (from mobile). PC target: widescreen, 1280×720 base, low-end PCs (pivot brief §8).
+- The current build is portrait 360×640 (from mobile). PC target: landscape, screen-wide arena, 640×360 base integer-scaled (1280×720, 1080p), low-end PCs (pivot brief §6).
 - Art: PixelLab MCP (`.mcp.json`). Sound is code-made (`tools/make_sfx.py`).
 - In cloud sessions Godot is at `/usr/local/bin/godot`.
 

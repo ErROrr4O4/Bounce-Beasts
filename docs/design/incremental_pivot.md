@@ -102,7 +102,8 @@ One species, a horned dragon-calf, in six element looks (`docs/concept/concept_1
 
 ## 6. PC screen and tech
 
-- Widescreen 16:9 at a 1280×720 base, scaled to 1080p and the Steam Deck's 1280×800. GL
+- Landscape and screen-wide: 640×360 base, integer-scaled to 1280×720 and 1080p, with
+  extra height on the Steam Deck. The arena fills the screen, everything reshaped to fit. GL
   Compatibility renderer for low-end PCs. Mouse first; keyboard and controller later.
 - Numbers stay small (a chapter-based game, not an endless one): plain floats are enough, no
   BigNumber.

@@ -1,12 +1,12 @@
 {
- "_note": "Pacing model for the Fire chapter prototype (docs/design/fire_chapter_prototype.md). The game will read its own copies of these numbers from data/*.tres; keep both in step.",
+ "_note": "Pacing model for the Fire chapter prototype (docs/design/fire_chapter_prototype.md). The game will read its own copies of these numbers from data/*.tres; keep both in step. Nodes with built=false show as locked 'coming later' in the prototype and are not buyable.",
  "waves": 15,
- "wave_time": 20.0,
- "min_clear_time": 8.0,
+ "wave_time": 26.0,
+ "min_clear_time": 12.0,
  "wave_hp": 40.0,
  "wave_hp_growth": 1.28,
  "boss_hp_mult": 1.8,
- "boss_time": 45.0,
+ "boss_time": 57.0,
  "base_dps": 4.0,
  "valor_per_wave": 3.0,
  "valor_growth": 1.18,
@@ -36,7 +36,8 @@
    "effect": 0.2,
    "requires": [],
    "gate_wave": 0,
-   "text": "+20% damage"
+   "text": "+20% damage",
+   "built": true
   },
   "b_burn": {
    "name": "Hot Hooves",
@@ -50,7 +51,8 @@
     "b_horns"
    ],
    "gate_wave": 0,
-   "text": "burn deals +25% more"
+   "text": "burn deals +25% more",
+   "built": true
   },
   "b_crit": {
    "name": "Lucky Horn",
@@ -64,7 +66,8 @@
     "b_horns"
    ],
    "gate_wave": 0,
-   "text": "+5% chance of a double hit"
+   "text": "+5% chance of a double hit",
+   "built": true
   },
   "b_charge": {
    "name": "Blazing Charge",
@@ -78,7 +81,8 @@
     "b_crit"
    ],
    "gate_wave": 0,
-   "text": "the first launch of each wave hits x3"
+   "text": "the first launch of each wave hits x3",
+   "built": false
   },
   "b_shadow": {
    "name": "Shadow Burner",
@@ -92,7 +96,8 @@
     "b_burn"
    ],
    "gate_wave": 0,
-   "text": "+15% damage to corrupted elites"
+   "text": "+15% damage to corrupted elites",
+   "built": true
   },
   "b_wild": {
    "name": "Wildfire",
@@ -106,7 +111,8 @@
     "b_burn"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: burning monsters spread fire when they die"
+   "text": "KEYSTONE: burning monsters spread fire when they die (off until bought)",
+   "built": true
   },
   "b_evolve": {
    "name": "Evolve: Form 2",
@@ -120,7 +126,8 @@
     "b_wild"
    ],
    "gate_wave": 12,
-   "text": "KEYSTONE: Emberhorn evolves (needs wave 12 reached)"
+   "text": "KEYSTONE: Emberhorn evolves (needs wave 12 reached)",
+   "built": true
   },
   "b_magma": {
    "name": "Magma Horns",
@@ -134,7 +141,8 @@
     "b_evolve"
    ],
    "gate_wave": 0,
-   "text": "Form 2: horns leave magma pools"
+   "text": "Form 2: horns leave magma pools",
+   "built": false
   },
   "l_legs": {
    "name": "Strong Legs",
@@ -146,7 +154,8 @@
    "effect": 0.08,
    "requires": [],
    "gate_wave": 0,
-   "text": "+10% launch speed"
+   "text": "+10% launch speed",
+   "built": true
   },
   "l_auto": {
    "name": "Auto-Launch",
@@ -160,7 +169,8 @@
     "l_legs"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: Emberhorn launches by itself; you can still aim"
+   "text": "KEYSTONE: Emberhorn waits about 1 s at home, then launches at the closest monster; drag during the wait to aim it yourself",
+   "built": true
   },
   "l_rate": {
    "name": "Quick Return",
@@ -174,7 +184,8 @@
     "l_auto"
    ],
    "gate_wave": 0,
-   "text": "+8% launch rate"
+   "text": "Auto-Launch waits 0.1 s less at home",
+   "built": true
   },
   "l_bounce": {
    "name": "Springy Hide",
@@ -188,7 +199,8 @@
     "l_legs"
    ],
    "gate_wave": 0,
-   "text": "+1 bounce per launch"
+   "text": "+6% speed after each bounce (resets each launch)",
+   "built": true
   },
   "l_eye": {
    "name": "Hunter's Eye",
@@ -202,7 +214,8 @@
     "l_legs"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: aimed launches deal x1.25"
+   "text": "KEYSTONE: aimed launches (dragged by you) deal x1.25",
+   "built": true
   },
   "l_keen": {
    "name": "Keen Eye",
@@ -216,7 +229,8 @@
     "l_eye"
    ],
    "gate_wave": 0,
-   "text": "+8% aim bonus"
+   "text": "+8% aim bonus",
+   "built": true
   },
   "l_steady": {
    "name": "Steady Aim",
@@ -231,7 +245,8 @@
     "l_auto"
    ],
    "gate_wave": 0,
-   "text": "+10% of auto launches count as aimed"
+   "text": "+10% of auto launches count as aimed",
+   "built": false
   },
   "l_wall": {
    "name": "Wall Runner",
@@ -245,7 +260,8 @@
     "l_bounce"
    ],
    "gate_wave": 0,
-   "text": "+5% damage per wall bounce"
+   "text": "+5% damage per wall bounce",
+   "built": false
   },
   "l_twin": {
    "name": "Twin Launch",
@@ -260,7 +276,8 @@
     "l_bounce"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: every 5th launch fires two Emberhorn shots"
+   "text": "KEYSTONE: every 5th launch fires two Emberhorn shots",
+   "built": true
   },
   "l_trail": {
    "name": "Ember Trail",
@@ -274,7 +291,8 @@
     "l_twin"
    ],
    "gate_wave": 0,
-   "text": "flying Emberhorn leaves a fire trail"
+   "text": "flying Emberhorn leaves a fire trail",
+   "built": false
   },
   "h_hp": {
    "name": "Ember Heart",
@@ -286,7 +304,8 @@
    "effect": 0.2,
    "requires": [],
    "gate_wave": 0,
-   "text": "+20% Heart HP"
+   "text": "+20% Heart HP",
+   "built": true
   },
   "h_ward": {
    "name": "Ward Bounce",
@@ -300,7 +319,8 @@
     "h_hp"
    ],
    "gate_wave": 0,
-   "text": "+1 bounce off the ward before going home"
+   "text": "+1 bounce off the ward before going home",
+   "built": true
   },
   "h_glow": {
    "name": "Heart Glow",
@@ -314,7 +334,8 @@
     "h_hp"
    ],
    "gate_wave": 0,
-   "text": "the Heart heals 2% after each wave"
+   "text": "the Heart heals 2% after each wave",
+   "built": true
   },
   "h_haze": {
    "name": "Heat Haze",
@@ -328,7 +349,8 @@
     "h_hp"
    ],
    "gate_wave": 0,
-   "text": "monsters near the Heart are 5% slower"
+   "text": "monsters near the Heart are 5% slower",
+   "built": false
   },
   "h_thorns": {
    "name": "Burning Ward",
@@ -342,7 +364,8 @@
     "h_ward"
    ],
    "gate_wave": 0,
-   "text": "monsters that touch the ward catch fire"
+   "text": "monsters that touch the ward catch fire",
+   "built": false
   },
   "h_flare": {
    "name": "Ward Flare",
@@ -356,7 +379,8 @@
     "h_thorns"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: each ward bounce bursts into flame"
+   "text": "KEYSTONE: each ward bounce bursts into flame",
+   "built": false
   },
   "h_last": {
    "name": "Last Ember",
@@ -370,7 +394,8 @@
     "h_glow"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: once per attempt the Heart survives a breaking blow"
+   "text": "KEYSTONE: once per attempt the Heart survives a breaking blow",
+   "built": true
   },
   "h_roots": {
    "name": "Ember Roots",
@@ -384,7 +409,8 @@
     "h_haze"
    ],
    "gate_wave": 0,
-   "text": "the Heart takes 20% less damage from bosses"
+   "text": "the Heart takes 20% less damage from bosses",
+   "built": false
   },
   "s_flare": {
    "name": "Flare Burst",
@@ -396,7 +422,8 @@
    "effect": 0.12,
    "requires": [],
    "gate_wave": 0,
-   "text": "KEYSTONE: unlocks Emberhorn's skill"
+   "text": "KEYSTONE: unlocks Emberhorn's skill",
+   "built": true
   },
   "s_charge": {
    "name": "Quick Spark",
@@ -410,7 +437,8 @@
     "s_flare"
    ],
    "gate_wave": 0,
-   "text": "the skill needs 1 hit less to charge"
+   "text": "the skill needs 1 hit less to charge",
+   "built": false
   },
   "s_power": {
    "name": "Bigger Flare",
@@ -424,7 +452,8 @@
     "s_flare"
    ],
    "gate_wave": 0,
-   "text": "+20% skill damage"
+   "text": "+20% skill damage",
+   "built": true
   },
   "s_wide": {
    "name": "Wide Flare",
@@ -438,7 +467,8 @@
     "s_power"
    ],
    "gate_wave": 0,
-   "text": "+15% skill radius"
+   "text": "+15% skill radius",
+   "built": false
   },
   "s_after": {
    "name": "Afterglow",
@@ -452,7 +482,8 @@
     "s_wide"
    ],
    "gate_wave": 0,
-   "text": "the skill leaves burning ground"
+   "text": "the skill leaves burning ground",
+   "built": false
   },
   "s_boss": {
    "name": "Heart of Flame",
@@ -466,7 +497,8 @@
     "s_power"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: the skill deals x2 to bosses"
+   "text": "KEYSTONE: the skill deals x2 to bosses",
+   "built": true
   },
   "s_over": {
    "name": "Overcharge",
@@ -480,7 +512,8 @@
     "s_charge"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: the meter can hold a second charge"
+   "text": "KEYSTONE: the meter can hold a second charge",
+   "built": false
   },
   "v_gain": {
    "name": "Valor",
@@ -492,7 +525,8 @@
    "effect": 0.15,
    "requires": [],
    "gate_wave": 0,
-   "text": "+15% Valor"
+   "text": "+15% Valor",
+   "built": true
   },
   "v_waves": {
    "name": "Brave Waves",
@@ -506,7 +540,8 @@
     "v_gain"
    ],
    "gate_wave": 0,
-   "text": "+8% Valor from waves"
+   "text": "+8% Valor from waves",
+   "built": true
   },
   "v_lucky": {
    "name": "Lucky Embers",
@@ -520,7 +555,8 @@
     "v_gain"
    ],
    "gate_wave": 0,
-   "text": "5% of kills drop double Valor"
+   "text": "5% of kills drop double Valor",
+   "built": false
   },
   "v_boss": {
    "name": "Boss Bounty",
@@ -534,7 +570,8 @@
     "v_waves"
    ],
    "gate_wave": 0,
-   "text": "+25% Valor from boss damage"
+   "text": "+25% Valor from boss damage",
+   "built": false
   },
   "v_best": {
    "name": "New Record",
@@ -548,7 +585,8 @@
     "v_waves"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: passing your best wave pays x3 for that wave"
+   "text": "KEYSTONE: passing your best wave pays x3 for that wave",
+   "built": false
   },
   "v_market": {
    "name": "Ember Market",
@@ -562,7 +600,8 @@
     "v_lucky"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: every Fire node costs 10% less"
+   "text": "KEYSTONE: every Fire node costs 10% less",
+   "built": false
   },
   "c_untouched": {
    "name": "Untouched",
@@ -574,7 +613,8 @@
    "effect": 0.1,
    "requires": [],
    "gate_wave": 8,
-   "text": "goal: reach wave 8 with no Heart damage"
+   "text": "goal: reach wave 8 with no Heart damage",
+   "built": true
   },
   "c_sharp": {
    "name": "Sharpshooter",
@@ -588,7 +628,8 @@
     "l_eye"
    ],
    "gate_wave": 6,
-   "text": "goal: 20 aimed hits in one attempt"
+   "text": "goal: 20 aimed hits in one attempt",
+   "built": true
   },
   "c_ricochet": {
    "name": "Ricochet",
@@ -602,7 +643,8 @@
     "l_bounce"
    ],
    "gate_wave": 10,
-   "text": "goal: one launch with 10 bounces"
+   "text": "goal: one launch with 10 bounces",
+   "built": true
   },
   "c_flare": {
    "name": "Flare Master",
@@ -616,7 +658,8 @@
     "s_flare"
    ],
    "gate_wave": 10,
-   "text": "goal: 5 skills in one attempt"
+   "text": "goal: 5 skills in one attempt",
+   "built": false
   },
   "c_brave": {
    "name": "Face the Boss",
@@ -628,7 +671,8 @@
    "effect": 0.2,
    "requires": [],
    "gate_wave": 16,
-   "text": "goal: reach the chapter boss"
+   "text": "goal: reach the chapter boss",
+   "built": true
   },
   "c_swift": {
    "name": "Swift",
@@ -642,7 +686,8 @@
     "l_auto"
    ],
    "gate_wave": 12,
-   "text": "goal: clear waves 1-10 in under 3 minutes"
+   "text": "goal: clear waves 1-10 in under 3 minutes",
+   "built": true
   }
  }
 }

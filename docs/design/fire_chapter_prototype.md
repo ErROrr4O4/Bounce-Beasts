@@ -1,7 +1,9 @@
 # Fire chapter prototype
 
-Status: **draft for the owner's review** (v2, 2026-12-06). No code yet. After the owner's yes
-and an `egm-lite` review, this becomes the build plan. Parent: `docs/design/incremental_pivot.md`.
+Status: **reviewed, approved by the owner** (v3, 2026-12-06). A fresh-context spec review
+(egm "goldfish") found 13 issues; 12 are fixed here with the owner's answers, 1 was stale (the
+fence stash, already dropped). Next: build. Parent: `docs/design/incremental_pivot.md`;
+later worlds: `docs/design/world_trees.md`.
 
 **Question it answers:** is it fun to lose, grow the upgrade tree and retry the same chapter
 until the boss falls?
@@ -9,166 +11,208 @@ until the boss falls?
 ## 1. Scope
 
 In:
-- One chapter: Fire, 15 waves and the chapter boss, on a widescreen 1280×720 screen.
-- One beast: Emberhorn, using today's fox sprite as a stand-in (no new art yet).
-- The **Ember Heart** at the bottom of the arena, guarded by its ward.
-- Manual aiming at the start; Auto-Launch and the aim bonus are upgrades.
-- Valor, a results screen and the **Fire upgrade tree** (45 nodes), saved between sessions.
+- One chapter: Fire, 15 waves and the chapter boss, **landscape and screen-wide**.
+- One beast: Emberhorn, using today's fox sprites (Form 1 and Form 2) as stand-ins.
+- The **Ember Heart** and its ward; **corrupted fire elites**.
+- Manual aiming at the start; Auto-Launch and the aim bonus are tree nodes.
+- Valor, a results screen and the Fire tree: 45 nodes shown, **27 built**, the rest
+  shown locked as "coming later".
 
-Out (later steps): other worlds and beasts, new art, story scenes, the global Horn tree, the
-hub, Steam features, sound beyond the current effects.
+Out (later): other worlds and beasts, new art, story scenes, the Horn tree, node-reveal fog,
+Steam features, new sound.
 
-## 2. One attempt
+## 2. Screen: landscape, screen-wide (owner: no portrait column)
 
-- The arena is today's battle in the middle of the widescreen view. Side panels show the
-  wave number, the Heart's HP, Valor earned this attempt and the skill meter.
-- **The Elemental Heart** (here the Ember Heart) sits below the defence line. A glowing
-  **ward** in front of it is what the beast bounces off on its way home (today's fence bounce,
-  same rules: counts as a wall bounce). Monsters that reach the ward hurt the Heart. Heart
-  HP at 0: defeat.
-- At first the player aims and releases every launch, as in the mobile game. **Auto-Launch**
-  (a cheap node, bought around attempt 3) makes Emberhorn launch by itself; clicking still aims
-  the next launch. **Hunter's Eye** makes aimed launches stronger, so active play stays worth it.
-- Wave 16 is the chapter boss (a Shadow-corrupted fire beast, an existing boss as stand-in).
-  It must be beaten within a time limit, or it breaks the Heart.
-- Every wave reached pays Valor, and so does damage dealt to the boss.
+- Base resolution **640×360**, integer-scaled: ×2 = 1280×720, ×3 = 1920×1080. Steam Deck
+  1280×800 shows a little extra height (stretch `expand`), never black bars from a wrong ratio.
+- The arena **fills the screen**: walls at the left and right edges, monsters enter from the
+  top, the Heart and launcher at the bottom centre. A thin HUD strip on top (wave, Valor,
+  boss rage), the skill meter beside the launcher.
+- Everything is reshaped for the wide arena, not stretched: wall positions, monster spawn
+  lanes (more lanes across the width), march speed and distances, launch power, beast and
+  monster sprite scale, the ward line, and the results and tree screens. Numbers that change
+  go into data (`RunConfig`, chapter data), checked by the bot.
+- The game boots straight into the chapter (title → chapter). The mobile hub, stage map and
+  other mobile screens are no longer reachable in this build (their code stays until the
+  cleanup; the full mobile game lives on the `mobile` branch).
 
-## 3. Between attempts
+## 3. One attempt
 
-- **Results:** waves reached, best wave so far, Valor earned (counts up), any challenge
-  completed. Buttons: Upgrade tree, Retry.
-- **Upgrade tree:** the Ember Heart in the centre, five branches around it and challenge nodes
-  at the edges. Buying a node reveals its neighbours (their names show; their effects show
-  once they can be bought). Nodes with levels grow in cost per level (cost × growth^level).
-  ★ marks a **keystone**: one level, it adds a new mechanic rather than a number.
-- **Challenge nodes** show their goal while locked. Meeting the goal in an attempt makes the
-  node buyable.
+- **The Ember Heart** sits at the bottom centre. A glowing **ward** spans the defence line: the
+  beast bounces off it on the way home (today's fence bounce, renamed, same rules, counts as a
+  wall bounce). A monster that reaches the ward deals its `attack` to the Heart. Heart HP 0:
+  defeat.
+- **Launching:** before Auto-Launch the player drags to aim every shot, as today. With
+  **Auto-Launch**, Emberhorn waits about 1 s at home (data; Quick Return shortens it), then
+  launches at the closest monster. **Dragging during that wait aims the shot yourself: that
+  launch is "aimed"** and gets the Hunter's Eye bonus; every hit of an aimed launch counts as
+  an aimed hit.
+- **Corrupted elites** (a stronger, darker variant of a world's monster with a shadow aura and
+  more HP) appear from wave 6. The Fire chapter has corrupted fire elites; each of the six
+  elements gets its own elites in its world.
+- **Wave 16, the chapter boss**, walks in and **stops near the top**, leaving a gap between it
+  and the top wall so the beast can bounce off the wall and hit it from behind. It does not
+  march. A visible **rage bar** fills over the boss time (data); when it is full the boss
+  smashes the Heart and the attempt ends. Valor for the boss pays per share of its HP taken.
+- **Fire spread is off by default** (a `RunConfig` flag); the Wildfire keystone turns it on.
+- **Damage becomes decimal** inside the game (shown rounded), so small % nodes always count.
 
-## 4. The Fire tree (45 nodes)
+## 4. Rules and definitions
 
-Patterns taken from the research (Booster Pack Heroes, BALL x PIT, Sir, We Have an Orc
-Problem, Nodebuster's reviews), never their content:
-- One tree, cheap number nodes near the centre, a keystone every few nodes in each branch.
-- Fewer nodes than Booster Pack Heroes (500+), each one felt in play: Nodebuster's players
-  asked for fewer, more meaningful upgrades.
-- Hero-changing nodes (evolve) and quests in the tree (our challenges).
-- Branches connect: Steady Aim needs both Hunter's Eye and Auto-Launch; Twin Launch needs
-  Quick Return and Springy Hide.
+- **Wave reached:** the wave you were on when the Heart broke counts, and pays its Valor.
+- **Challenges** are checked during the attempt; "by wave N" means at the moment wave N is
+  cleared. Challenge timers stop while paused and between waves.
+- **Quitting mid-attempt** (pause → quit, or closing the window) keeps the Valor earned so
+  far and any challenge met: a loss only ever costs time.
+- **Results screen:** waves reached, best wave, Valor (counts up), challenges met. Buttons:
+  Upgrade tree, Retry.
+- **Tree screen:** the Ember Heart in the centre, branches around it, all names visible.
+  Nodes with levels cost `cost × growth^level`. ★ marks a **keystone** (one level, a new
+  mechanic). Challenge nodes show their goal and become buyable once it is met. "Later"
+  nodes are drawn locked.
+
+## 5. The Fire tree
+
+Patterns from the research (Booster Pack Heroes, BALL x PIT, Sir, We Have an Orc Problem,
+Nodebuster's reviews), never their content: cheap number nodes near the centre, a keystone
+every few nodes, hero-changing nodes, quests (challenges) in the tree, branches that need each
+other (Steady Aim needs Hunter's Eye and Auto-Launch).
 
 **Beast (Emberhorn)**
 
-| Node | Does | Levels | First cost | Needs |
-|---|---|---|---|---|
-| Sharp Horns | +20% damage | 12 | 8 | - |
-| Hot Hooves | burn deals +25% more | 6 | 15 | Sharp Horns |
-| Lucky Horn | +5% chance of a double hit | 5 | 20 | Sharp Horns |
-| Blazing Charge | the first launch of each wave hits x3 | 3 | 40 | Lucky Horn |
-| Shadow Burner | +15% damage to corrupted elites | 5 | 35 | Hot Hooves |
-| **Wildfire** ★ | burning monsters spread fire when they die | 1 | 90 | Hot Hooves |
-| **Evolve: Form 2** ★ | Emberhorn evolves | 1 | 300 | Wildfire; wave 12 reached |
-| Magma Horns | Form 2: horns leave magma pools | 5 | 80 | Evolve: Form 2 |
+| Node | Does | Levels | First cost | Growth | Needs | Proto |
+|---|---|---|---|---|---|---|
+| Sharp Horns | +20% damage | 12 | 8 | ×1.38 | - | built |
+| Hot Hooves | burn deals +25% more | 6 | 15 | ×1.5 | Sharp Horns | built |
+| Lucky Horn | +5% chance of a double hit | 5 | 20 | ×1.55 | Sharp Horns | built |
+| Blazing Charge | the first launch of each wave hits x3 | 3 | 40 | ×1.8 | Lucky Horn | later |
+| Shadow Burner | +15% damage to corrupted elites | 5 | 35 | ×1.6 | Hot Hooves | built |
+| **Wildfire** ★ | burning monsters spread fire when they die (off until bought) | 1 | 90 | - | Hot Hooves | built |
+| **Evolve: Form 2** ★ | Emberhorn evolves (needs wave 12 reached) | 1 | 300 | - | Wildfire; wave 12 reached | built |
+| Magma Horns | Form 2: horns leave magma pools | 5 | 80 | ×1.6 | Evolve: Form 2 | later |
 
 **Launch**
 
-| Node | Does | Levels | First cost | Needs |
-|---|---|---|---|---|
-| Strong Legs | +10% launch speed | 8 | 10 | - |
-| **Auto-Launch** ★ | Emberhorn launches by itself; you can still aim | 1 | 25 | Strong Legs |
-| Quick Return | +8% launch rate | 10 | 18 | Auto-Launch |
-| Springy Hide | +1 bounce per launch | 5 | 22 | Strong Legs |
-| **Hunter's Eye** ★ | aimed launches deal x1.25 | 1 | 30 | Strong Legs |
-| Keen Eye | +8% aim bonus | 5 | 25 | Hunter's Eye |
-| Steady Aim | +10% of auto launches count as aimed | 4 | 40 | Hunter's Eye, Auto-Launch |
-| Wall Runner | +5% damage per wall bounce | 5 | 30 | Springy Hide |
-| **Twin Launch** ★ | every 5th launch fires two Emberhorn shots | 1 | 150 | Quick Return, Springy Hide |
-| Ember Trail | flying Emberhorn leaves a fire trail | 3 | 90 | Twin Launch |
+| Node | Does | Levels | First cost | Growth | Needs | Proto |
+|---|---|---|---|---|---|---|
+| Strong Legs | +10% launch speed | 8 | 10 | ×1.45 | - | built |
+| **Auto-Launch** ★ | Emberhorn waits about 1 s at home, then launches at the closest monster; drag during the wait to aim it yourself | 1 | 25 | - | Strong Legs | built |
+| Quick Return | Auto-Launch waits 0.1 s less at home | 10 | 18 | ×1.5 | Auto-Launch | built |
+| Springy Hide | +6% speed after each bounce (resets each launch) | 5 | 22 | ×1.6 | Strong Legs | built |
+| **Hunter's Eye** ★ | aimed launches (dragged by you) deal x1.25 | 1 | 30 | - | Strong Legs | built |
+| Keen Eye | +8% aim bonus | 5 | 25 | ×1.6 | Hunter's Eye | built |
+| Steady Aim | +10% of auto launches count as aimed | 4 | 40 | ×1.9 | Hunter's Eye, Auto-Launch | later |
+| Wall Runner | +5% damage per wall bounce | 5 | 30 | ×1.6 | Springy Hide | later |
+| **Twin Launch** ★ | every 5th launch fires two Emberhorn shots | 1 | 150 | - | Quick Return, Springy Hide | built |
+| Ember Trail | flying Emberhorn leaves a fire trail | 3 | 90 | ×1.8 | Twin Launch | later |
 
 **Heart**
 
-| Node | Does | Levels | First cost | Needs |
-|---|---|---|---|---|
-| Ember Heart | +20% Heart HP | 15 | 10 | - |
-| Ward Bounce | +1 bounce off the ward before going home | 3 | 50 | Ember Heart |
-| Heart Glow | the Heart heals 2% after each wave | 5 | 25 | Ember Heart |
-| Heat Haze | monsters near the Heart are 5% slower | 5 | 30 | Ember Heart |
-| Burning Ward | monsters that touch the ward catch fire | 5 | 40 | Ward Bounce |
-| **Ward Flare** ★ | each ward bounce bursts into flame | 1 | 120 | Burning Ward |
-| **Last Ember** ★ | once per attempt the Heart survives a breaking blow | 1 | 100 | Heart Glow |
-| Ember Roots | the Heart takes 20% less damage from bosses | 3 | 60 | Heat Haze |
+| Node | Does | Levels | First cost | Growth | Needs | Proto |
+|---|---|---|---|---|---|---|
+| Ember Heart | +20% Heart HP | 15 | 10 | ×1.42 | - | built |
+| Ward Bounce | +1 bounce off the ward before going home | 3 | 50 | ×2.6 | Ember Heart | built |
+| Heart Glow | the Heart heals 2% after each wave | 5 | 25 | ×1.6 | Ember Heart | built |
+| Heat Haze | monsters near the Heart are 5% slower | 5 | 30 | ×1.6 | Ember Heart | later |
+| Burning Ward | monsters that touch the ward catch fire | 5 | 40 | ×1.6 | Ward Bounce | later |
+| **Ward Flare** ★ | each ward bounce bursts into flame | 1 | 120 | - | Burning Ward | later |
+| **Last Ember** ★ | once per attempt the Heart survives a breaking blow | 1 | 100 | - | Heart Glow | built |
+| Ember Roots | the Heart takes 20% less damage from bosses | 3 | 60 | ×1.8 | Heat Haze | later |
 
 **Skill (Flare Burst)**
 
-| Node | Does | Levels | First cost | Needs |
-|---|---|---|---|---|
-| **Flare Burst** ★ | unlocks Emberhorn's skill | 1 | 20 | - |
-| Quick Spark | the skill needs 1 hit less to charge | 4 | 30 | Flare Burst |
-| Bigger Flare | +20% skill damage | 8 | 20 | Flare Burst |
-| Wide Flare | +15% skill radius | 3 | 40 | Bigger Flare |
-| Afterglow | the skill leaves burning ground | 3 | 50 | Wide Flare |
-| **Heart of Flame** ★ | the skill deals x2 to bosses | 1 | 110 | Bigger Flare |
-| **Overcharge** ★ | the meter can hold a second charge | 1 | 160 | Quick Spark |
+| Node | Does | Levels | First cost | Growth | Needs | Proto |
+|---|---|---|---|---|---|---|
+| **Flare Burst** ★ | unlocks Emberhorn's skill | 1 | 20 | - | - | built |
+| Quick Spark | the skill needs 1 hit less to charge | 4 | 30 | ×1.9 | Flare Burst | later |
+| Bigger Flare | +20% skill damage | 8 | 20 | ×1.5 | Flare Burst | built |
+| Wide Flare | +15% skill radius | 3 | 40 | ×1.8 | Bigger Flare | later |
+| Afterglow | the skill leaves burning ground | 3 | 50 | ×1.8 | Wide Flare | later |
+| **Heart of Flame** ★ | the skill deals x2 to bosses | 1 | 110 | - | Bigger Flare | built |
+| **Overcharge** ★ | the meter can hold a second charge | 1 | 160 | - | Quick Spark | later |
 
 **Valor**
 
-| Node | Does | Levels | First cost | Needs |
-|---|---|---|---|---|
-| Valor | +15% Valor | 10 | 20 | - |
-| Brave Waves | +8% Valor from waves | 5 | 25 | Valor |
-| Lucky Embers | 5% of kills drop double Valor | 5 | 30 | Valor |
-| Boss Bounty | +25% Valor from boss damage | 4 | 40 | Brave Waves |
-| **New Record** ★ | passing your best wave pays x3 for that wave | 1 | 70 | Brave Waves |
-| **Ember Market** ★ | every Fire node costs 10% less | 1 | 200 | Lucky Embers |
+| Node | Does | Levels | First cost | Growth | Needs | Proto |
+|---|---|---|---|---|---|---|
+| Valor | +15% Valor | 10 | 20 | ×1.55 | - | built |
+| Brave Waves | +8% Valor from waves | 5 | 25 | ×1.6 | Valor | built |
+| Lucky Embers | 5% of kills drop double Valor | 5 | 30 | ×1.7 | Valor | later |
+| Boss Bounty | +25% Valor from boss damage | 4 | 40 | ×1.8 | Brave Waves | later |
+| **New Record** ★ | passing your best wave pays x3 for that wave | 1 | 70 | - | Brave Waves | later |
+| **Ember Market** ★ | every Fire node costs 10% less | 1 | 200 | - | Lucky Embers | later |
 
 **Challenges (goal first, then buy)**
 
-| Node | Does | Levels | First cost | Needs |
-|---|---|---|---|---|
-| Untouched | reach wave 8 with no Heart damage → +10% damage | 1 | 40 | - |
-| Sharpshooter | 20 aimed hits in one attempt → +15% aim bonus | 1 | 40 | Hunter's Eye |
-| Ricochet | one launch with 10 bounces → +10% damage | 1 | 50 | Springy Hide |
-| Flare Master | 5 skills in one attempt → +8% damage | 1 | 60 | Flare Burst |
-| Face the Boss | reach the chapter boss → +20% Valor | 1 | 60 | - |
-| Swift | clear waves 1-10 in under 3 minutes → +10% launch rate | 1 | 80 | Auto-Launch |
+| Node | Does | Levels | First cost | Growth | Needs | Proto |
+|---|---|---|---|---|---|---|
+| Untouched | reach wave 8 with no Heart damage → +10% damage | 1 | 40 | - | - | built |
+| Sharpshooter | 20 aimed hits in one attempt → +15% aim bonus | 1 | 40 | - | Hunter's Eye | built |
+| Ricochet | one launch with 10 bounces → +10% damage | 1 | 50 | - | Springy Hide | built |
+| Flare Master | 5 skills in one attempt → +8% damage | 1 | 60 | - | Flare Burst | later |
+| Face the Boss | reach the chapter boss → +20% Valor | 1 | 60 | - | - | built |
+| Swift | clear waves 1-10 in under 3 minutes → +10% launch rate | 1 | 80 | - | Auto-Launch | built |
 
-When the boss falls and the player moves on, this tree and Valor reset; the next world has
-its own, bigger tree (`docs/design/world_trees.md`). The global **Horn tree** (designed with
-world 2) is what carries over.
+The data is `tools/pacing/fire_chapter.json`; the game's `.tres` tree data must match it
+(a test checks).
 
-## 5. Pacing
+## 6. Pacing
 
-`python3 tools/pacing/chapter_sim.py` reads `tools/pacing/fire_chapter.json` (the tree above
-and the wave numbers) and plays a greedy player who buys Auto-Launch as soon as it opens:
+`python3 tools/pacing/chapter_sim.py` plays a greedy player over the built nodes (buying
+Auto-Launch as soon as it opens):
 
 ```
 try      wave   min  total  valor  bought
-  1         7   2.1    2.5     36  b_horns, b_horns, h_hp
-  2         9   2.6    5.4     57  b_horns, s_flare, b_horns
-  3        11   2.9    8.6     86  h_hp, l_legs, l_auto, l_eye, b_burn
-  4        13   3.3   12.3    127  l_rate, b_horns, h_hp, c_sharp, l_legs
-  5        14   3.4   16.1    152  l_rate, l_keen, b_horns, v_gain, h_hp
-  6      boss   4.3   20.7    249  b_wild, b_burn, l_rate, h_ward, l_legs, l_keen
-  7      boss   4.0   25.0    270  h_hp, l_bounce, b_horns, v_gain, l_rate, b_crit, b_burn
-  8      boss   3.8   29.2    321  b_evolve, v_waves
-  9      boss   3.5   33.0    386  l_twin, c_swift, h_hp, l_legs, l_keen
- 10      boss   3.2   36.5    430  b_horns, c_untouched, c_brave, l_bounce, l_rate, v_gain, h_glow, s_power, b_crit
- 11 BOSS DOWN   3.0   39.9    565  h_last, h_hp, c_ricochet, s_boss, b_burn, l_keen, l_legs, b_shadow
-nodes owned at the end: 27 of 45; levels: {'b_horns': 8, 'b_burn': 4, 'b_crit': 2, 'b_shadow': 1, 'b_wild': 1, 'b_evolve': 1, 'l_legs': 5, 'l_auto': 1, 'l_rate': 5, 'l_bounce': 2, 'l_eye': 1, 'l_keen': 4, 'l_twin': 1, 'h_hp': 7, 'h_ward': 1, 'h_glow': 1, 'h_last': 1, 's_flare': 1, 's_power': 1, 's_boss': 1, 'v_gain': 3, 'v_waves': 1, 'c_untouched': 1, 'c_sharp': 1, 'c_ricochet': 1, 'c_brave': 1, 'c_swift': 1}
-first win: attempt 11, 40 min  (target 6-12 attempts, 35-70 min) -> OK
+  1         9   3.4    3.7     57  b_horns, b_horns, h_hp, b_horns, l_legs
+  2        11   3.8    7.9     86  l_auto, l_eye, s_flare, h_hp
+  3        13   4.3   12.5    127  b_horns, l_rate, b_horns, h_hp, b_burn, l_legs
+  4        15   4.9   17.7    183  c_sharp, l_rate, l_keen, b_horns, v_gain, h_hp
+  5      boss   5.5   23.5    259  b_wild, b_burn, l_rate, h_ward, l_legs, l_keen
+  6      boss   5.1   29.0    287  h_hp, l_bounce, b_horns, v_gain, l_rate, b_crit, b_burn, v_waves
+  7      boss   4.9   34.2    365  b_evolve, h_hp
+  8      boss   4.5   39.0    421  l_twin, c_swift, l_legs, l_keen, b_horns, s_power
+  9 BOSS DOWN   4.0   43.3    451  c_untouched, c_brave, l_bounce, l_rate, v_gain, h_glow, h_last, c_ricochet
+nodes owned at the end: 25 of 45; levels: {'b_horns': 8, 'b_burn': 3, 'b_crit': 1, 'b_wild': 1, 'b_evolve': 1, 'l_legs': 4, 'l_auto': 1, 'l_rate': 5, 'l_bounce': 2, 'l_eye': 1, 'l_keen': 3, 'l_twin': 1, 'h_hp': 6, 'h_ward': 1, 'h_glow': 1, 'h_last': 1, 's_flare': 1, 's_power': 1, 'v_gain': 3, 'v_waves': 1, 'c_untouched': 1, 'c_sharp': 1, 'c_ricochet': 1, 'c_brave': 1, 'c_swift': 1}
+first win: attempt 9, 43 min  (target 6-12 attempts, 35-70 min) -> OK
 ```
 
-First win on attempt 11 after about 40 minutes, with 27 of 45 nodes owned (target 6-12
-attempts, 35-70 minutes). The model is rough; the bot will play the real game to check it.
+First win on attempt 9 after about 43 minutes, attempts of 3.4-5.5 minutes (targets: 6-12
+attempts, 35-70 min, 3-5 min each). The model is rough: the bot check below compares it with
+the real game.
 
-## 6. Build plan (after the yes)
+## 7. Build plan
 
 | Step | Files |
 |---|---|
-| Widescreen project settings and a chapter scene around the arena | `project.godot`, `scenes/chapter/` |
-| Ember Heart and ward (the fence renamed and redrawn as a greybox ward) | `scenes/run/run.gd`, `scenes/run/creature_ball.gd` |
-| Chapter data (waves, boss, Valor), tree node data | `data/chapters/fire.tres`, `data/tree/fire/*.tres`, new `ChapterData`, `TreeNodeData` in `systems/` |
-| Manual aim first, Auto-Launch and aim bonus as node effects | `scenes/run/run.gd` |
-| Valor, node levels and challenge progress in the save (save v3) | `systems/game_data.gd` |
-| Results screen and tree screen | `scenes/chapter/` |
-| Tests: costs, requirements, challenges, Valor, save, auto-launch, a bot attempt | `tests/test_runner.gd` |
+| Landscape 640×360 base, integer scale, `expand`; boot → chapter | `project.godot`, `scenes/boot/` |
+| Screen-wide arena: walls, lanes, march, launch power, sprite scale reshaped; values in data | `scenes/run/run.gd`, `systems/run_config.gd`, `data/run/` |
+| Strip the mobile run flow: pick-1-of-3 (`Phase.UPGRADE`, `_show_upgrades`), coins and `GameData.reward_run`, squad power from level/stars, 3-slot squad and `stage_team`, quit to the hub | `scenes/run/run.gd`, `systems/run_state.gd` |
+| Ember Heart and ward (fence renamed), Heart HP | `scenes/run/run.gd`, `scenes/run/creature_ball.gd` |
+| Decimal damage and burn | `systems/run_state.gd`, `scenes/run/` |
+| Fire spread flag (off by default) | `systems/run_config.gd`, `scenes/run/run.gd` |
+| Auto-Launch with the home wait and drag-to-aim; aimed launches | `scenes/run/run.gd` |
+| Boss parks near the top with a gap; rage bar; Valor per HP share | `scenes/run/run.gd`, `data/` |
+| Corrupted fire elites (greybox aura on an existing monster) | `data/monsters/`, `scenes/run/` |
+| Fire chapter data: 15 waves + boss (extend `RunConfig`/`StageData`, no new duplicate type) | `data/stages/`, `data/waves/` |
+| Tree data: one `TreeNodeData` per node; node effects applied to the run | `systems/tree_node_data.gd`, `data/tree/fire/*.tres` |
+| Valor, node levels, challenge progress, best wave; **save v3** with a v2→v3 migration that archives the mobile fields | `systems/game_data.gd`, `systems/save_game.gd` |
+| Results and tree screens | `scenes/chapter/` |
+| Bot plays with node levels (`nodes=` argument) | `tests/bot_runs.gd` |
+| Tests (below) | `tests/test_runner.gd` |
 
-Rough effort: 3-4 sessions. No PixelLab cost.
+**Tests and pass conditions:**
+- Node cost at level n equals `cost × growth^n`; buying spends exactly that Valor.
+- A node cannot be bought until all its requirements are owned; "later" nodes never.
+- A challenge node becomes buyable after its goal is met in one attempt, not before.
+- Quitting mid-attempt keeps the Valor earned; Valor resets only on a new world.
+- A v2 mobile save loads as v3 with the mobile fields archived and Valor at 0.
+- With Auto-Launch, a headless 60 s attempt launches with no input; without it, none.
+- An aimed launch deals ×1.25 with Hunter's Eye; an auto launch does not.
+- Fire does not spread without Wildfire and does with it.
+- The boss stops above its park line and the rage bar ends the attempt at the boss time.
+- Every node in `fire_chapter.json` has a `.tres` with the same numbers.
+- `python3 tools/pacing/chapter_sim.py` exits 0.
+- **Bot vs sim:** at the sim's node levels after attempts 1, 5 and 9, the bot reaches within
+  ±2 waves of the sim (else retune the sim or the data).
+
+Effort: about 4-5 sessions. No PixelLab cost.

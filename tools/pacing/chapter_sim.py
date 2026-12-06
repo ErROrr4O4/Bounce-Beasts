@@ -67,7 +67,7 @@ def score(cfg, lv):
 
 def open_nodes(cfg, lv, best_wave):
     for k, n in cfg["nodes"].items():
-        if lv[k] < n["max"] and best_wave >= n["gate_wave"] and all(lv[r] > 0 for r in n["requires"]):
+        if n.get("built", True) and lv[k] < n["max"] and best_wave >= n["gate_wave"] and all(lv[r] > 0 for r in n["requires"]):
             yield k
 
 
