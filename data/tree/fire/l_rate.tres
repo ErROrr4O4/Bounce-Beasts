@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"auto_wait_cut": 0.1}
+pos = Vector2(222, -296)

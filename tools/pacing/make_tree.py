@@ -5,6 +5,7 @@ The JSON holds names, costs, levels and requirements; EFFECTS below is what each
 does in the game (modifier key -> amount per level). Usage: python3 tools/pacing/make_tree.py
 """
 import json
+import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,9 +29,50 @@ GOALS = {
     "c_brave": ("reach_boss", 0, 0, 0.0), "c_swift": ("swift", 0, 10, 180.0),
 }
 NEEDS_WAVE = {"b_evolve": 12}
+# Tree screen layout (fire_chapter_prototype.md "Tree screen"): branch angles (degrees, 0 = right,
+# 90 = down), each branch's sector, the first ring's radius and the step per ring, in pixels.
+ANGLES = {"challenge": -90, "launch": -30, "valor": 30, "heart": 90, "skill": 150, "beast": -150}
+SECTOR, RING0, RING_STEP = 58.0, 150.0, 110.0
+# Hand nudges (pixels) where two nodes' labels would touch (test_tree_layout checks).
+NUDGE = {"l_bounce": (8, -8), "h_haze": (-4, 0)}
 
 
-def tres(k, n):
+def layout(nodes):
+    """Each node's offset from the Heart: children share their parent's angle span by leaves."""
+    def parent(k):
+        same = [r for r in nodes[k]["requires"] if nodes[r]["branch"] == nodes[k]["branch"]]
+        return same[0] if same else None
+    kids = {}
+    for k in nodes:
+        if parent(k):
+            kids.setdefault(parent(k), []).append(k)
+
+    def leaves(k):
+        return sum(leaves(c) for c in kids[k]) if k in kids else 1
+    pos = {}
+
+    def place(k, a0, a1, ring):
+        a = math.radians((a0 + a1) / 2)
+        r = RING0 + ring * RING_STEP
+        dx, dy = NUDGE.get(k, (0, 0))
+        pos[k] = (round(math.cos(a) * r) + dx, round(math.sin(a) * r) + dy)
+        s = a0
+        for c in kids.get(k, []):
+            w = (a1 - a0) * leaves(c) / sum(leaves(x) for x in kids[k])
+            place(c, s, s + w, ring + 1)
+            s += w
+    for b, a in ANGLES.items():
+        roots = [k for k in nodes if nodes[k]["branch"] == b and parent(k) is None]
+        s = a - SECTOR / 2
+        for i, k in enumerate(roots):
+            w = SECTOR * leaves(k) / sum(leaves(x) for x in roots)
+            # Many first nodes (the challenges) alternate between two rings to fit.
+            place(k, s, s + w, i % 2 if len(roots) > 3 else 0)
+            s += w
+    return pos
+
+
+def tres(k, n, pos):
     text = n["text"].replace("KEYSTONE: ", "").replace("goal: ", "")
     reqs = ", ".join(f'&"{r}"' for r in n["requires"])
     fx = ", ".join(f'&"{a}": {float(b)}' for a, b in EFFECTS.get(k, {}).items())
@@ -43,6 +85,7 @@ def tres(k, n):
         f'growth = {float(n["growth"])}', f"requires = Array[StringName]([{reqs}])",
         f"needs_wave = {NEEDS_WAVE.get(k, 0)}", f'keystone = {"true" if n["text"].startswith("KEYSTONE") else "false"}',
         f'built = {"true" if n.get("built", True) else "false"}', "effects = {" + fx + "}",
+        f"pos = Vector2({pos[0]}, {pos[1]})",
     ]
     if k in GOALS:
         g = GOALS[k]
@@ -54,10 +97,11 @@ def main():
     cfg = json.loads((ROOT / "tools/pacing/fire_chapter.json").read_text())
     out = ROOT / "data/tree/fire"
     out.mkdir(parents=True, exist_ok=True)
+    pos = layout(cfg["nodes"])
     for k, n in cfg["nodes"].items():
         if n.get("built", True) and k not in EFFECTS:
             raise SystemExit(f"{k} is built but has no game effect in EFFECTS")
-        (out / f"{k}.tres").write_text(tres(k, n))
+        (out / f"{k}.tres").write_text(tres(k, n, pos[k]))
     print("wrote", len(cfg["nodes"]), "nodes to", out.relative_to(ROOT))
 
 

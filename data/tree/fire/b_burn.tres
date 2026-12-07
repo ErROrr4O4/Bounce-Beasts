@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"burn_pct": 0.25}
+pos = Vector2(-244, -90)

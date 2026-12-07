@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"bounces": 1.0}
+pos = Vector2(225, -130)

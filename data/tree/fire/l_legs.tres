@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"launch_speed_bonus": 0.1}
+pos = Vector2(130, -75)

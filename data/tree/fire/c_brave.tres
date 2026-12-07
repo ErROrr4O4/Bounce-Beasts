@@ -16,6 +16,7 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"valor": 0.2}
+pos = Vector2(38, -145)
 goal = &"reach_boss"
 goal_count = 0
 goal_wave = 0

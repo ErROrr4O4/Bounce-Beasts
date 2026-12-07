@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"ward_hp_pct": 0.2}
+pos = Vector2(151, 338)

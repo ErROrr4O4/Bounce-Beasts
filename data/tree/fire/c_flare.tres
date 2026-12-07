@@ -16,6 +16,7 @@ needs_wave = 0
 keystone = false
 built = false
 effects = {}
+pos = Vector2(22, -259)
 goal = &"skills"
 goal_count = 5
 goal_wave = 0

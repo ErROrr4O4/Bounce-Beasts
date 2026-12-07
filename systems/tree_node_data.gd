@@ -22,6 +22,8 @@ extends Resource
 @export var built: bool = true
 ## What one level adds to the attempt: modifier key (StringName) -> amount.
 @export var effects: Dictionary = {}
+## Where the tree screen draws it: offset from the Heart in pixels at zoom 1 (make_tree.py).
+@export var pos: Vector2 = Vector2.ZERO
 
 @export_group("Challenge")
 ## A goal to meet in one attempt before it can be bought ("" = none): unhurt, aimed_hits,

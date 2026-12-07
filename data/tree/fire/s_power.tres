@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"skill_damage_pct": 0.2}
+pos = Vector2(-244, 90)

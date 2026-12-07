@@ -16,6 +16,7 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"aim_bonus": 0.15}
+pos = Vector2(-65, -252)
 goal = &"aimed_hits"
 goal_count = 20
 goal_wave = 0

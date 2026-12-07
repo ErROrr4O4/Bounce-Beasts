@@ -49,10 +49,14 @@ const TESTS := [
 	"test_tree_effects",
 	"test_challenges",
 	"test_ember_ward",
+	"test_tree_layout",
+	"test_tree_screen",
 ]
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
 const TEST_SAVE := "user://test_save.json"
+## Loaded at run time: the screen uses the GameData autoload, unknown when this script compiles.
+const TREE_SCREEN := "res://scenes/chapter/tree_screen.gd"
 
 var passed := 0
 var failed := 0
@@ -1536,4 +1540,91 @@ func test_ember_ward() -> bool:
 
 func m_radius_guess() -> float:
 	return 10.0
+
+
+## Tree screen layout (prototype §4 "Tree screen"): every node placed, names, levels and costs
+## clear of each other and of other squares at zoom 1.
+func test_tree_layout() -> bool:
+	var gd: Node = root.get_node("GameData")
+	gd.apply({})
+	var ts: Node = load(TREE_SCREEN).make(&"fire", load("res://data/themes/fire.tres"))
+	root.add_child(ts)
+	await process_frame
+	var seen := {}
+	for n: TreeNodeData in ts.tree.nodes.values():
+		check(not seen.has(n.pos), "%s has its own place" % n.id)
+		seen[n.pos] = true
+	var rects: Array = ts.label_rects()
+	for n: TreeNodeData in ts.tree.nodes.values():
+		var s: float = ts.KEY_SIZE if n.keystone else ts.NODE_SIZE
+		rects.append(Rect2(n.pos - Vector2(s, s) / 2.0, Vector2(s, s)))
+	var clashes: Array[String] = []
+	for i in rects.size():
+		for j in range(i + 1, rects.size()):
+			if rects[i].intersects(rects[j]):
+				clashes.append("%s / %s" % [rects[i], rects[j]])
+	check(clashes.is_empty(), "no labels or squares overlap (%d): %s" % [clashes.size(), ", ".join(clashes.slice(0, 4))])
+	ts.free()
+	return true
+
+
+## Tree screen: states, buying (one and max), hover box text, path, view moves, opening from
+## the results and closing back to them.
+func test_tree_screen() -> bool:
+	var gd: Node = root.get_node("GameData")
+	gd.apply({})
+	gd.tree_view.clear()
+	var p: Dictionary = gd.progress(&"fire")
+	p.valor = 100.0
+	var ts: Node = load(TREE_SCREEN).make(&"fire", load("res://data/themes/fire.tres"))
+	root.add_child(ts)
+	await process_frame
+	check(ts.state(&"b_horns") == &"buy" and ts.state(&"b_burn") == &"locked", "a first node can be bought, its child is locked")
+	check(ts.state(&"b_magma") == &"later" and ts.state(&"c_brave") == &"goal", "later and goal states")
+	check(ts.state(&"v_market") == &"later", "later wins over locked")
+	check(ts.why(&"b_burn") == "Needs Sharp Horns", "the hover box says what is missing")
+	check(ts.path_to(&"b_wild").keys().size() == 2, "the path to Wildfire lights Hot Hooves and Sharp Horns")
+	check(ts.buy(&"b_horns") == 1 and p.nodes.b_horns == 1 and is_equal_approx(p.valor, 81.0), "BUY buys one level and spends its cost")
+	check(ts.state(&"b_horns") == &"owned", "then it is owned")
+	var v: float = p.valor
+	var n: int = ts.buy(&"b_horns", true)
+	var spent := 0.0
+	for i in n:
+		spent += (ts.tree.nodes[&"b_horns"] as TreeNodeData).cost_at(1 + i)
+	check(n >= 2 and is_equal_approx(p.valor, v - spent) and not ts.tree.can_buy(p, &"b_horns"), "Shift buys as many levels as the Valor allows (%d)" % n)
+	p.valor = 0.0
+	check(ts.buy(&"l_legs", true) == 0 and ts.why(&"l_legs") == "Need 24 more Valor", "no Valor: nothing bought, says how much is missing")
+	var saved := SaveGame.read(TEST_SAVE)
+	check(int(saved.data.worlds.fire.nodes.b_horns) == p.nodes.b_horns, "each buy is saved at once")
+	# View: zoom keeps the point under the pointer, Space goes home, the view is remembered.
+	var at := Vector2(500, 100)
+	var w: Vector2 = ts.to_world(at)
+	ts.zoom_step(1, at)
+	check(ts.zoom == 1.5 and ts.to_world(at).distance_to(w) < 0.01, "wheel zooms around the pointer")
+	ts.center = Vector2(99999, 0)
+	ts._clamp_view()
+	check(ts.center.x <= ts._bounds.end.x + ts.MARGIN, "the view stays near the tree")
+	ts.close()
+	await process_frame
+	check(gd.tree_view.fire.zoom == 1.5, "the last view is kept for the next open")
+	# From the results and back.
+	var run: Node = await _empty_run()
+	run._game_over(false)
+	var res: Node = run._overlay
+	var up: Button = res.find_child("UpgradeTree", true, false)
+	check(up != null, "results have an UPGRADE TREE button")
+	up.pressed.emit()
+	var tree_screen: Node = run.get_node_or_null("TreeScreen")
+	check(tree_screen != null and not res.visible, "it opens the tree and hides the results")
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	tree_screen._input(esc)
+	await process_frame
+	check(not is_instance_valid(tree_screen) and res.visible and run.phase == run.Phase.GAME_OVER, "Esc closes it back to the results")
+	run.free()
+	p.valor = 0.0
+	p.nodes.clear()
+	gd.save_now()
+	return true
 

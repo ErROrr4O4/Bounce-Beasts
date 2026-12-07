@@ -16,3 +16,4 @@ needs_wave = 12
 keystone = true
 built = true
 effects = {&"form": 1.0}
+pos = Vector2(-416, -240)

@@ -16,6 +16,7 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"damage_pct": 0.1}
+pos = Vector2(-61, -137)
 goal = &"unhurt"
 goal_count = 8
 goal_wave = 0

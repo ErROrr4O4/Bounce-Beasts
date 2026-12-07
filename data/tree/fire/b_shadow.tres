@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"elite_damage": 0.15}
+pos = Vector2(-364, -68)

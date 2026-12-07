@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"heart_heal": 0.02}
+pos = Vector2(-65, 252)

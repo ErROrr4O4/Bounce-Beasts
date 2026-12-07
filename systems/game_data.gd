@@ -24,6 +24,8 @@ var worlds: Dictionary = {}
 ## Kept from an older phone-era save, never read (save v3 migration).
 var _archive: Dictionary = {}
 var _trees: Dictionary = {}  # String -> UpgradeTree
+## The tree screen's last view per world id: {center: Vector2, zoom: float}. Not saved.
+var tree_view: Dictionary = {}
 
 ## Settings (saved).
 var sound_on := true:

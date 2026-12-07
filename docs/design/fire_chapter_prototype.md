@@ -109,12 +109,70 @@ Steam features, new sound.
   attempt counts when it starts; best wave updates with each wave reached. The v2→v3
   migration moves every key except `version`, `saved_at` and `settings` into
   `mobile_archive` and starts with no worlds (Valor 0).
-- **Results screen:** waves reached, best wave, Valor (counts up), challenges met. Buttons:
-  Upgrade tree, Retry.
-- **Tree screen:** the Ember Heart in the centre, branches around it, all names visible.
-  Nodes with levels cost `cost × growth^level`. ★ marks a **keystone** (one level, a new
-  mechanic). Challenge nodes show their goal and become buyable once it is met. "Later"
-  nodes are drawn locked.
+- **Results screen:** waves reached, best wave, Valor (counts up), challenges met. Buttons,
+  top to bottom: RETRY (focused), UPGRADE TREE, TITLE (Esc).
+- **Tree screen:** spec in "Tree screen (step 4d)" below.
+
+### Tree screen (step 4d)
+
+Approved by the owner from the mockup on 2026-12-07; owner rule: no columns, nothing added
+without asking first.
+
+- **Open and close:** the results screen's UPGRADE TREE button opens it as a full-screen layer
+  over the run (its own CanvasLayer above the HUD); the results panel is hidden, not freed,
+  while the tree is open, so its buttons take no keys, and shows again on close. All tree
+  buttons have `FOCUS_NONE`; the tree takes Esc, Space, WASD and the arrows in `_input` and
+  marks them handled. Top bar: RESULTS (back to the results; also Esc), the world's tree title
+  ("EMBER TREE", `WorldTheme.tree_title`), the world's Valor, PLAY (the main action; starts a
+  new attempt with the tree applied). Class `TreeScreen` (`scenes/chapter/tree_screen.gd`).
+- **Layout:** the world's Heart in the centre, the six branches around it (Challenges up,
+  Launch upper right, Valor lower right, Heart down, Skill lower left, Beast upper left).
+  Each node's place is `TreeNodeData.pos` (offset from the Heart in screen pixels at zoom 1),
+  written by `make_tree.py`: each branch gets a 58° sector centred on its angle (0° right,
+  90° down: Challenges -90, Launch -30, Valor 30, Heart 90, Skill 150, Beast -150), a child
+  sits 110 px further out than its parent (first ring 150 px), and siblings share their
+  parent's angle span by their number of leaves (built or not). A node's **parent** is the
+  first requirement in its own branch, else the Heart; every other requirement is a dashed
+  root. With more than three first nodes (Challenges) they alternate between two rings. A test keeps every name, level and cost label clear of the others
+  at zoom 1.
+- **Move freely:** the tree is bigger than the screen. Drag with the left or right mouse
+  button (a press that moves less than 4 px is a click), WASD or the arrow keys
+  (300 px/s), the mouse wheel zooms around the pointer (0.5, 0.75, 1, 1.5, 2), Space glides
+  back to the Heart at zoom 1. The view can't leave the tree's bounds plus a 100 px margin.
+  The last view is kept for the next open in this session: `GameData.tree_view`
+  (Dictionary, world id -> `{center: Vector2, zoom: float}`, not saved; none = the Heart at
+  zoom 1).
+- **Minimap** bottom right: the whole tree as dots in their state colours and a rectangle
+  for the view; clicking or dragging on it moves the view there.
+- **Nodes are squares:** 22 px; keystones 28 px with an inner frame and a star. Name above,
+  `level/max` at the lower right (nodes with more than one level), the next cost below
+  (when it can be bought or is short of Valor; "goal" on an unmet challenge; a met challenge
+  shows its cost like any node). States, first match wins: not built → later (very dim);
+  at max → maxed (bright gold); level 1+ → owned (gold, glowing); `why_locked` starts
+  "Goal:" → goal (dim, "goal"); any other `why_locked` → locked (dim); `can_buy` → can buy
+  (dark, gold rim, glowing); else → too little Valor (dull).
+- **Roots, not lines:** each node grows from its parent in the same branch (first nodes from
+  the Heart) as a curved root with a few short side rootlets, thinner further out. Roots to
+  owned nodes glow in the world's colour with embers running along them. A requirement in
+  another branch is a dashed root.
+- **Hover box:** hovering a node shows its name and level, what it does, why it is locked
+  (`UpgradeTree.why_locked`, including "Max level"; when that is "" and Valor is short, "Need N
+  more Valor" with N = `ceili(cost - valor)`), and a BUY <cost> button when it can be
+  bought. The box stays while the pointer is on the node or the box. Clicking BUY buys one
+  level; **Shift-click buys as many levels as the Valor allows** (one on a one-level node).
+  Each buy saves at once.
+- **Buy feedback:** the square flashes, embers burst out of it, a light runs along its root
+  from the parent, and the `chime` sound plays (reduce flashing: no flash; reduce motion:
+  half the embers, no burst travel).
+- **Show the path:** hovering a node whose requirements are not owned lights the roots and
+  squares of every missing requirement, back to an owned node or the Heart.
+- **World effects (Fire):** a dark radial glow, slow-pulsing lava cracks in the background,
+  embers drifting up, the Heart a glowing diamond with rays. Colours and names come from the
+  world's `WorldTheme` "Tree" group (`tree_title`, `heart_name`, `tree_bg`, `tree_glow`,
+  `root_color`, `root_lit`, `crack_color`, `ember_color`, `spark_color`), so each world gets
+  its own look from data; node state colours use the theme's existing roles (`main`,
+  `accent`, `neutral`, `card_fill`, `panel_fill`, `rim_light`).
+- **Not here:** no columns, no list view, no auto-buy, no respec.
 
 ### Tree data and buying (step 4c)
 

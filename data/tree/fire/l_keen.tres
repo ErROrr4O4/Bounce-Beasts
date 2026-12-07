@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"aim_bonus": 0.08}
+pos = Vector2(351, -117)

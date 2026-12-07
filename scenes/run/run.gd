@@ -986,8 +986,8 @@ func _game_over(won: bool) -> void:
 	_show_results(won, s)
 
 
-## Results (prototype §4): the wave reached, best wave, Valor, the attempt's numbers, RETRY and
-## TITLE. The upgrade tree button comes with the tree screen (step 4d).
+## Results (prototype §4): the wave reached, best wave, Valor, the attempt's numbers, RETRY,
+## UPGRADE TREE and TITLE.
 func _show_results(won: bool, s: Dictionary) -> void:
 	var box := _open_overlay("THE HEART HOLDS!" if won else "THE HEART FELL")
 	box.get_parent().name = "Results"
@@ -1008,12 +1008,31 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	retry.name = "Retry"
 	retry.pressed.connect(restart_run)
 	box.add_child(retry)
+	var up := _button("UPGRADE TREE", 28)
+	up.name = "UpgradeTree"
+	up.pressed.connect(open_tree)
+	box.add_child(up)
 	var title := _button("TITLE", 28)
 	title.name = "Title"
 	title.pressed.connect(quit_to_menu)
 	_esc_presses(title)
 	box.add_child(title)
 	retry.grab_focus.call_deferred()
+
+
+## The world's upgrade tree over the results (prototype §4 "Tree screen"); the results panel is
+## hidden meanwhile so its buttons take no keys.
+func open_tree() -> TreeScreen:
+	var ts := TreeScreen.make(biome.id, biome.theme, sfx)
+	ts.name = "TreeScreen"
+	if _overlay:
+		_overlay.visible = false
+	ts.closed.connect(func() -> void:
+		if _overlay:
+			_overlay.visible = true)
+	ts.play_pressed.connect(restart_run)
+	add_child(ts)
+	return ts
 
 
 func _log_run(s: Dictionary) -> void:

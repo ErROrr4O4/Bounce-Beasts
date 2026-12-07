@@ -32,3 +32,16 @@ extends Resource
 @export var main: Color = Color("f09a1c")
 @export var good: Color = Color("c9601f")
 @export var bad: Color = Color("9e1f2a")
+@export_group("Tree")
+## The upgrade tree screen (fire_chapter_prototype.md "Tree screen"): its title, the Heart's
+## name in its centre, the background (dark edge, warm glow at the Heart), roots (plain and on
+## the way to owned nodes), the background cracks, drifting embers and the sparks on lit roots.
+@export var tree_title: String = "EMBER TREE"
+@export var heart_name: String = "EMBER HEART"
+@export var tree_bg: Color = Color("0a0506")
+@export var tree_glow: Color = Color("32150b")
+@export var root_color: Color = Color("4e2a1a")
+@export var root_lit: Color = Color("8a4a24")
+@export var crack_color: Color = Color("6a200a")
+@export var ember_color: Color = Color("ff6a1a")
+@export var spark_color: Color = Color("ffd26a")

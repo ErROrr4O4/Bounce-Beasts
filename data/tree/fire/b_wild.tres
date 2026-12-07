@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = true
 built = true
 effects = {&"fire_spread": 1.0}
+pos = Vector2(-320, -185)

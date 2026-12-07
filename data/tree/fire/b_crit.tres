@@ -16,3 +16,4 @@ needs_wave = 0
 keystone = false
 built = true
 effects = {&"double_hit": 0.05}
+pos = Vector2(-169, -197)
