@@ -45,7 +45,7 @@
   37,
   43
  ],
- "time_start": 30.0,
+ "time_start": 60.0,
  "time_max": 90.0,
  "time_per_kill": 1.0,
  "target": {
