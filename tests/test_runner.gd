@@ -1159,6 +1159,7 @@ func test_elites() -> bool:
 ## Monsters head for the Ember Heart and hurt it on touching it; the HP bar clears the ward arc.
 func test_monsters_seek_heart() -> bool:
 	var run: Node = await _empty_run()
+	run.state.time_left = 1e6  # the walk takes longer than the attempt's timer
 	var m: Enemy = run._spawn_monster(false, null, Vector2(80, 60))
 	var d0: float = m.position.distance_to(run.heart_pos)
 	var hp: int = run.state.hp
