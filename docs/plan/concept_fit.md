@@ -21,7 +21,7 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | 5 | UI wears the Fire theme, but as flat code-drawn panels and buttons; the wood textures remain for screens with no theme | Painted Fire panel and button art on `WorldTheme`; STYLE.md restyle (needs the owner's yes) | Art phase |
 | 6 | STYLE.md still describes the phone screens (summon banners, hub) | Rewrite for the PC look | Art phase, with the owner |
 | 7 | No Valor counter, upgrade tree or best-wave on results | Valor, tree screen and results with Valor | Step 4 |
-| 8 | One Emberhorn loses every attempt on wave 3-4 (bot: 0 % wins, 20 runs; 5 reached wave 4 once monsters sought the Heart): the waves were tuned for a 3-beast squad | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
+| 8 | One Emberhorn loses every attempt (bot: 0 % wins; median wave 8 of 15 in the Fire chapter, about 5 min per attempt): expected until the tree arrives | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
 | 11 | No music; sounds are the phone set | Fire music (licence open, business doc §6) | Phase 2 |
 | 12 | `assets/ui/icons/` still holds a few phone upgrade icons (claws, momentum, snail, launch, gear) | Replace or drop when the tree icons are made | Step 4 |
 

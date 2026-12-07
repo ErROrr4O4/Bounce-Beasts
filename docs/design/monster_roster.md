@@ -66,8 +66,8 @@ reuses an old Gloom sprite's textures or draws a greybox body in `placeholder_co
 | Cinderling (summoned) | 70 HP | 3 | 14 | 13 | 10 | summon |
 | Cinder Tyrant | see below | 20 | 8 | 30 | 6 | summons 2 every 8 s |
 
-**HP rule:** wave n's total HP is `B × 1.28^(n-1)` (B is wave 1's total, set by the bot
-tune below), split across its monsters by HP share. The boss wave's escort (6 Ashwings) holds
+**HP rule:** wave n's total HP is `B × 1.28^(n-1)` (B = 100, wave 1's total: 20 seeded bot runs with no upgrades end on a median
+wave 8, range 6-9, in about 5 minutes; 2026-12-07), split across its monsters by HP share. The boss wave's escort (6 Ashwings) holds
 a quarter of wave 15's total; the boss has `B × 1.28^15 × 1.8` (the pacing model's
 `boss_hp_mult`; `RunConfig.boss_hp_scale` is back to 1). The escort is the wave's normal
 monsters, so it comes in before the boss.
