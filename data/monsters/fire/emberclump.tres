@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
-[ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
+[ext_resource type="Resource" path="res://data/fx/monster_poof.tres" id="3_fx"]
 [ext_resource type="Script" path="res://systems/wave_group.gd" id="4_wg"]
 [ext_resource type="Resource" path="res://data/monsters/fire/sparklet.tres" id="5_piece"]
 

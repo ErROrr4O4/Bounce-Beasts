@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://74fvtje3su76"
-path="res://.godot/imported/shadebeetle.png-6d7bae69701f3b580bd60c4a3ad7d557.ctex"
+uid="uid://cqnlrnq7b3dva"
+path="res://.godot/imported/monster-poof-boss.png-b3fd78afad3590fd00cd3990216bbf2b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/monsters/shadebeetle.png"
-dest_files=["res://.godot/imported/shadebeetle.png-6d7bae69701f3b580bd60c4a3ad7d557.ctex"]
+source_file="res://assets/fx/monster-poof-boss.png"
+dest_files=["res://.godot/imported/monster-poof-boss.png-b3fd78afad3590fd00cd3990216bbf2b.ctex"]
 
 [params]
 

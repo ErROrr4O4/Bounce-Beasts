@@ -1,13 +1,13 @@
-// Bounce Beasts: the Gloom poof, adapted from spawn/poof (same licence). A `scale` option grows the whole
+// Bounce Beasts: the monster poof, adapted from spawn/poof (same licence). A `scale` option grows the whole
 // effect (sizes, speeds, rings) so the boss gets a bigger poof at the same pixel scale.
 // The soft, top-lit smoke puffs (a body, a denser core, a lit cap) follow Sprite Fusion's open-source explosion
 // (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
 import { Particles, Lights, P, Rng, fit, flare, clamp, smooth, ease, TAU, WHITE, hex } from "../../core/index.js";
 
 export const meta = {
-  name: "Gloom poof",
-  desc: "A Gloom monster is cleared: a white pop, violet goo-smoke balls bursting out between speed lines, gold stars of light spinning off, the cloud lifting and thinning away.",
-  tags: ["spawn", "death", "poof", "gloom", "one-shot"],
+  name: "Monster poof",
+  desc: "A corrupted monster is cleared: a white pop, violet goo-smoke balls bursting out between speed lines, gold stars of light spinning off, the cloud lifting and thinning away.",
+  tags: ["spawn", "death", "poof", "one-shot"],
   size: [112, 92],
   origin: [56, 80],
   duration: 1.4,

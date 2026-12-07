@@ -5,7 +5,7 @@ description: >
   and roles change play: teaching one mechanic per stage, wave escalation and boss telegraphs,
   "disruptor" monsters that punish one-note squads, squad roles and relay links, readable status
   effects, and fast retry after a loss. Use when adding or tuning a world's stages, a wave or
-  monster (`data/waves/`, `data/monsters/`), a boss, a side mode (Gloom Tide, hard modes, a
+  monster (`data/waves/`, `data/monsters/`), a boss, a side mode (endless tide, hard modes, a
   weekly rule), or what Form 2/3 of a creature adds. Not for run structure and upgrades in general
   (`roguelike`), out-of-run screens (`mobile-meta-ui`), rewards and currencies (`gacha-economy`)
   or balance by hand without the bot (always run `tests/bot_runs.gd`).
@@ -17,6 +17,8 @@ A run is 5 waves and a boss in 3-5 minutes; a world is a set of such stages. Pla
 creature at a time, so the design levers are **what the monsters do**, **what each creature's
 ability and form adds**, and **how clearly the board shows it**. Ideas from other games are
 patterns only; every monster, mode and name here is our own.
+
+Every monster is a new design per world: the kinds live in `docs/design/monster_roster.md`.
 
 ## When to use
 
@@ -46,20 +48,20 @@ patterns only; every monster, mode and name here is our own.
 
 ```
 Stage W1-4 "Bat Swarm"          teaches: monsters that dodge sideways
-Waves: 1 gloomlet x8 | 2 gloomlet x6 + murkbat x3 | 3 murkbat x10 (tight) | 4 mix + shadebeetle x2
-       | 5 boss: Gloom King (rule: summons 2 murkbats at 50 % HP, telegraphed 1 s)
+Waves: 1 cinderling x8 | 2 cinderling x6 + ashwing x3 | 3 ashwing x10 (tight) | 4 mix + magmaback x2
+       | 5 boss: Cinder Tyrant (rule: summons 2 cinderlings every 8 s, telegraphed 1 s)
 Reward preview: Coins 120, Sunseeds 2 (first clear), Fire Crystals 3
-Loss hint: "Murkbats dodge straight shots - bank off the walls."  (points to a skill, not a shop)
+Loss hint: "Ashwings dodge straight shots - bank off the walls."  (points to a skill, not a shop)
 ```
 
 ## Monster archetypes
 
 | Archetype | Does | Counter it rewards | Readability rule |
 |---|---|---|---|
-| Walker (Gloomlet) | Marches straight | Any shot; teaches basics | Baseline silhouette |
+| Walker (Cinderling) | Marches straight | Any shot; teaches basics | Baseline silhouette |
 | Swarm | Many, low HP, tight spacing | Long bounce chains, splits, spread fire | Small, same colour |
-| Dodger (Murkbat) | Wobbles or side-steps | Wall banks, area effects | Visible wind-up before a dodge |
-| Tank (Shadebeetle) | High HP, slow | Burn over time, focus fire, combos | Bigger body, HP bar always shown |
+| Dodger (Ashwing) | Wobbles or side-steps | Wall banks, area effects | Visible wind-up before a dodge |
+| Tank (Magmaback) | High HP, slow | Burn over time, focus fire, combos | Bigger body, HP bar always shown |
 | Shield | Front face blocks damage | Hitting from the side/back via walls | Shield drawn on the blocking side |
 | Disruptor | Jumps or blinks past the line, or buffs others | Priority target, zaps, interrupts | Telegraph 0.6-1 s with a ground marker |
 | Splitter | Splits into small ones on death | Spread/area to finish the pieces | Cracks before it splits |
@@ -98,7 +100,7 @@ again on one monster): a monster must never be pinned.
 ## Side modes (later phases)
 
 Short modes reuse the run with one rule changed and a fixed budget, so they need no new core
-code: **Gloom Tide** (endless waves, weekly leaderboard, weekly boss rule), **Heroic/Nightmare**
+code: **Endless tide** (endless waves, weekly leaderboard, weekly boss rule), **Heroic/Nightmare**
 tiers per world (new archetype mixes, not just HP x2), event stages with a twist (fixed squad,
 limited launches, a hazard on the board). Each mode states its rule and budget on its start
 screen, and a locked mode says how to unlock it.

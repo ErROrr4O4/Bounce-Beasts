@@ -1,11 +1,16 @@
 # Monster roster: what attacks each world
 
 Status: **Fire decided** and built in step 4a (2026-12-07): `RunConfig.waves` is now
-`data/waves/fire/wave_01..16.tres` (the 5 Gloom test waves are gone); the other worlds are a starting
+`data/waves/fire/wave_01..16.tres` (the 5 old test waves are gone); the other worlds are a starting
 list, fixed when each world is built. Owner's rule: every world's monsters are its own element's
 beasts, corrupted by the Shadow (`story_bible.md`), and everything is redesigned per world
 (`incremental_pivot.md` §3). Archetypes and teaching rules: the `stage-wave-design` skill.
 Ideas from other games are patterns only; every name and look here is ours.
+
+**Every monster is a new design for this game (owner, 2026-12-07).** Nothing comes from the
+phone version (the meadow and Gloom monsters, the mushroom set) or its concept sheets; the old
+monster files and sprites are deleted (they live only on the `mobile` branch). Until a kind's
+art is made, it is drawn as a greybox body in its own colour (`MonsterData.placeholder_color`).
 
 ## 1. Kinds and variants
 
@@ -26,7 +31,7 @@ Ideas from other games are patterns only; every name and look here is ours.
 | World | Kinds | Pieces | Looks with elites | Boss | New behaviours |
 |---|---|---|---|---|---|
 | 1 Fire | 5 | 1 | 10 + 1 | Cinder Tyrant | none (walker, dodger, tank, hopper, splitter, summoner exist) |
-| 2 Earth | 6 | 1 | 12 + 1 | Hollow Stag | burrow, rock armour, charge |
+| 2 Earth | 6 | 1 | 12 + 1 | Monolith Colossus | burrow, rock armour, charge |
 | 3 Water | 6 | 1 | 12 + 1 | Abyss Serpent | inflate, submerge |
 | 4 Air | 6 | 0 | 12 | Tempest Roc | dive, glide, static, gust |
 | 5 Shadow | 7 | 1 | 14 + 1 | Hexhorn | blink, curse |
@@ -41,17 +46,17 @@ later), so the art count is kinds + pieces + bosses (48).
 Uses only behaviours the code already has, plus one fix: a hit during a hopper's crouch
 cancels its leap (`Enemy.take_damage`). Each kind is its own `MonsterData` in
 `data/monsters/fire/` (name, description, tip, behaviour); until the Fire art (phase 2) it
-reuses an old Gloom sprite's textures or draws a greybox body in `placeholder_color`.
+draws a greybox body in `placeholder_color` (the art phase gives each kind its own new art).
 
-| Kind | Archetype | Does | Teaches | First wave | Stand-in look |
+| Kind | Archetype | Does | Teaches | First wave | Greybox colour |
 |---|---|---|---|---|---|
-| **Cinderling** | walker | A slow ember blob heading for the Heart | Aim and bounce chains | 1 | Gloomlet sprite |
-| **Ashwing** | dodger | An ash bat, faster, wide side-to-side flutter | Bank shots off the walls | 3 | Murkbat sprite |
-| **Magmaback** | tank | A lava tortoise: slow, lots of HP | Burn and focus fire | 5 | Shadebeetle sprite |
-| **Flarepup** | hopper | A salamander that crouches (marker shown) and leaps toward the Heart | Hit it during the crouch to cancel the leap | 7 | Greybox, orange |
-| **Emberclump** | splitter | A cluster of embers that bursts into 3 Sparklets | Finish the pieces with long chains | 9 | Greybox, red |
-| Sparklet | piece | A tiny fast ember from an Emberclump | - | 9 | Greybox, yellow |
-| **Cinder Tyrant** | boss, summoner | Parks near the top; every 8 s plants 2 Cinderlings (1 s glowing ring first); rage bar | Kill the summons, then bounce off the top wall to hit it | 16 | Gloom King sprite |
+| **Cinderling** | walker | A slow ember blob heading for the Heart | Aim and bounce chains | 1 | ember orange |
+| **Ashwing** | dodger | An ash bat, faster, wide side-to-side flutter | Bank shots off the walls | 3 | ash grey |
+| **Magmaback** | tank | A lava tortoise: slow, lots of HP | Burn and focus fire | 5 | dark lava red |
+| **Flarepup** | hopper | A salamander that crouches (marker shown) and leaps toward the Heart | Hit it during the crouch to cancel the leap | 7 | bright orange |
+| **Emberclump** | splitter | A cluster of embers that bursts into 3 Sparklets | Finish the pieces with long chains | 9 | red |
+| Sparklet | piece | A tiny fast ember from an Emberclump | - | 9 | yellow |
+| **Cinder Tyrant** | boss, summoner | Parks near the top; every 8 s plants 2 Cinderlings (1 s glowing ring first); rage bar | Kill the summons, then bounce off the top wall to hit it | 16 | crimson-violet |
 
 **Stats** (first draft, tuned with the bot; the wave files are the source of truth):
 
@@ -87,22 +92,21 @@ the bot.
 | 11-15 | All five, tighter spacing, more tanks and hoppers |
 | 16 | Cinder Tyrant with an Ashwing escort |
 
-## 3. Earth (Terrahorn): corrupted forest and stone beasts (ideas)
+## 3. Earth (Terrahorn): corrupted stone and crystal beasts (ideas)
 
-The owner's concept sheet (`docs/concept/concept_09_worlds3_4.jpg`: badger, leafy hedgehog,
-frog, mole, antlered stag) seeds this world's look. Earth's twist is shielded and armoured
-monsters (`world_trees.md`: Boulder Body breaks rock armour).
+Earth's twist is shielded and armoured monsters (`world_trees.md`: Boulder Body breaks rock
+armour).
 
 | Kind | Archetype | Does |
 |---|---|---|
 | Pebblit | walker | A rolling pebble critter |
-| Burrow Mole | disruptor (**new: burrow**) | Dives underground (a moving dirt mound, cannot be hit) and pops up closer |
-| Thornhog | shield | Spiky back: hits from below deal little; bank off walls to hit it from above |
-| Mossback Toad | hopper | Leaps toward the Heart after a crouch |
+| Delvemaw | disruptor (**new: burrow**) | A stone-jawed digger: sinks underground (a moving rubble trail, cannot be hit) and surfaces closer |
+| Spinecrag | shield | Crystal spines on its back: hits from below deal little; bank off walls to hit it from above |
+| Quakeleaper | hopper | Stone-legged; leaps toward the Heart after a crouch |
 | Crystal Golem | tank (**new: rock armour**) | Its first hits only chip armour; once broken it takes full damage |
-| Bramble Badger | disruptor (**new: charge**) | Stops, digs in (telegraph), then dashes toward the Heart |
+| Rubble Ram | disruptor (**new: charge**) | Stops, scrapes the ground (telegraph), then dashes toward the Heart |
 | Pebble shard | piece | What a broken golem's armour leaves behind |
-| **Hollow Stag** | boss | Corrupted antlered stag; antlers shield it until broken, summons Pebblits |
+| **Monolith Colossus** | boss | A walking standing-stone; stone plates shield it until broken; summons Pebblits |
 
 ## 4. Water (Ripplehorn): corrupted sea beasts (ideas)
 
@@ -131,18 +135,15 @@ monsters (`world_trees.md`: Boulder Body breaks rock armour).
 
 ## 6. Shadow (all four heroes): the Shadow's own army (ideas)
 
-The old Gloom set (Gloomlet, Murkbat, Shadebeetle, Gloom King) is the Shadow's own army and
-returns here, redrawn darker, so its sprites are kept in `data/monsters/`.
-
 | Kind | Archetype | Does |
 |---|---|---|
-| Gloomlet | walker | Grinning drop of Gloom |
-| Murkbat | dodger | Flutters side to side |
-| Shadebeetle | shield / tank | Thick Gloom shell |
+| Umbrit | walker | A living drop of shadow ink |
+| Nightflit | dodger | A moth of dusk that flits side to side |
+| Duskshell | shield / tank | A heavy shell of hardened night |
 | Blinkshade | disruptor (**new: blink**) | Vanishes and reappears a little closer (marker first) |
 | Hexling | disruptor (**new: curse**) | While alive, the Heart loses a little HP over time |
-| Gloomhatcher | summoner | Hatches Gloomlets |
-| Murk piece | piece | Small goo from a shattered Shadebeetle |
+| Voidbrood | summoner | Hatches Umbrits |
+| Shell shard | piece | Splinters of a shattered Duskshell |
 | **Hexhorn** | boss | Gloomhorn, corrupted; looks like the final boss but is not; freed when beaten |
 
 Corrupted elites of all four earlier worlds also appear here, as echoes.

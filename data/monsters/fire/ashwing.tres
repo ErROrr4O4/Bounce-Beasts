@@ -1,27 +1,7 @@
 [gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
-[ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
-[ext_resource type="Script" path="res://systems/pose_anim.gd" id="2_pa"]
-[ext_resource type="Texture2D" path="res://assets/sprites/monsters/murkbat.png" id="spr"]
-[ext_resource type="Texture2D" path="res://assets/sprites/monsters/murkbat_anim_idle.png" id="anim_idle"]
-[ext_resource type="Texture2D" path="res://assets/sprites/monsters/murkbat_anim_hit.png" id="anim_hit"]
-
-[sub_resource type="Resource" id="Pose_idle"]
-script = ExtResource("2_pa")
-name = &"idle"
-sheet = ExtResource("anim_idle")
-frames = 8
-fps = 8.0
-loop = true
-
-[sub_resource type="Resource" id="Pose_hit"]
-script = ExtResource("2_pa")
-name = &"hit"
-sheet = ExtResource("anim_hit")
-frames = 5
-fps = 16.0
-loop = false
+[ext_resource type="Resource" path="res://data/fx/monster_poof.tres" id="3_fx"]
 
 [resource]
 script = ExtResource("1_md")
@@ -29,7 +9,5 @@ id = &"ashwing"
 display_name = "Ashwing"
 description = "An ash bat that flutters wide from side to side."
 tip = "Ashwings flutter sideways: bank shots off the walls to catch them."
-sprite = ExtResource("spr")
-anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(0.45, 0.4, 0.42, 1)

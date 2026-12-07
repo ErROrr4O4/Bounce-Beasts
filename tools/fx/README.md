@@ -11,8 +11,8 @@ Copy the PNG to `assets/fx/` and put frames, columns, fps and pivot from the JSO
 
 | File (category) | From | Used for |
 |---|---|---|
-| `gloom-poof.js` (spawn) | `spawn/poof`, Gloom palette, gold stars, `scale` option | Regular monster cleared |
-| `gloom-poof-boss.js` (spawn) | the same at `scale` 1.9 on a 208×176 canvas | Gloom King cleared |
+| `monster-poof.js` (spawn) | `spawn/poof`, ember palette, gold stars, `scale` option | Regular monster cleared |
+| `monster-poof-boss.js` (spawn) | the same at `scale` 1.9 on a 208×176 canvas | A boss cleared |
 | `bb-burning.js` (fire) | new, flame tongues from the fire library | Burning monster (loop, `RunConfig.burn_fx`) |
 | `bb-flame-burst.js` (fire) | new, top-down ring at the 60 px spread radius | Fire spreading (`spread_fx`) |
 | `bb-split-splash.js` (water) | new, top-down droplets and ripple | Dewdrop splitting (`split_fx`) |

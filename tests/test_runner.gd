@@ -510,7 +510,7 @@ func test_fx_sheets() -> bool:
 	check(cfg.burn_fx != null and cfg.spread_fx != null, "burning and fire spread have effects")
 	check(cfg.burn_fx.loop and cfg.burn_fx.frame_at(cfg.burn_fx.length() + 0.01) == 0, "burning loops back to its first frame")
 	check(cfg.spread_fx.frame_at(99.0) == cfg.spread_fx.frames - 1, "a one-shot holds its last frame")
-	var s := FxSprite.spawn(root, load("res://data/fx/gloom_poof.tres"), Vector2.ZERO)
+	var s := FxSprite.spawn(root, load("res://data/fx/monster_poof.tres"), Vector2.ZERO)
 	s._process(s.fx.length() + 0.01)
 	check(s.is_queued_for_deletion(), "an effect frees itself when it ends")
 	return true
@@ -1203,6 +1203,15 @@ func test_fire_roster() -> bool:
 	check(tyrant.id == &"cinder_tyrant" and tyrant.summon != null and tyrant.summon.monster.id == &"cinderling" \
 			and tyrant.summon_every > 0.0, "the Cinder Tyrant summons Cinderlings")
 	check(cfg.elite_from_wave == 6, "elites start in wave 6, inside the chapter")
+	# Every monster is a new design (owner, 2026-12-07): no Gloom or meadow art, no old files.
+	var looks: Array[MonsterData] = [tyrant, tyrant.summon.monster, clump.split.monster]
+	for w in cfg.waves:
+		for g in w.groups():
+			looks.append(g.monster)
+	for m in looks:
+		var path := m.sprite.resource_path if m.sprite else ""
+		check(not ("gloom" in path or "murkbat" in path or "shadebeetle" in path), "%s uses no old monster art" % m.display_name)
+	check(DirAccess.get_files_at("res://data/monsters").is_empty(), "the old monster set is gone (only data/monsters/fire/)")
 	# A hit during the crouch cancels the leap.
 	var run: Node = await _empty_run()
 	var m: Enemy = _monster_at(run, Vector2(320, 120))

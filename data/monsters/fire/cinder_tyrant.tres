@@ -1,29 +1,9 @@
 [gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
-[ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
-[ext_resource type="Script" path="res://systems/pose_anim.gd" id="2_pa"]
-[ext_resource type="Texture2D" path="res://assets/sprites/monsters/gloom_king.png" id="spr"]
-[ext_resource type="Texture2D" path="res://assets/sprites/monsters/gloom_king_anim_idle.png" id="anim_idle"]
-[ext_resource type="Texture2D" path="res://assets/sprites/monsters/gloom_king_anim_hit.png" id="anim_hit"]
+[ext_resource type="Resource" path="res://data/fx/monster_poof_boss.tres" id="3_fx"]
 [ext_resource type="Script" path="res://systems/wave_group.gd" id="4_wg"]
 [ext_resource type="Resource" path="res://data/monsters/fire/cinderling.tres" id="5_sum"]
-
-[sub_resource type="Resource" id="Pose_idle"]
-script = ExtResource("2_pa")
-name = &"idle"
-sheet = ExtResource("anim_idle")
-frames = 8
-fps = 8.0
-loop = true
-
-[sub_resource type="Resource" id="Pose_hit"]
-script = ExtResource("2_pa")
-name = &"hit"
-sheet = ExtResource("anim_hit")
-frames = 5
-fps = 16.0
-loop = false
 
 [sub_resource type="Resource" id="Summon"]
 script = ExtResource("4_wg")
@@ -41,8 +21,6 @@ id = &"cinder_tyrant"
 display_name = "Cinder Tyrant"
 description = "The corrupted lord of the Fire world's beasts, burning violet at the core."
 tip = "The Cinder Tyrant calls Cinderlings: clear them, then bounce off the top wall to hit it from behind."
-sprite = ExtResource("spr")
-anims = Array[ExtResource("2_pa")]([SubResource("Pose_idle"), SubResource("Pose_hit")])
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(0.6, 0.15, 0.3, 1)
 summon = SubResource("Summon")
