@@ -134,5 +134,7 @@ Plan: an art audit of the current sprites, then a cleanup pipeline (grid snap â†
 - `marketing-automation` (akillness): broad marketing planning.
 - `music-gen` (sirruf, MIT): compose music as MIDI and render it with a SoundFont.
 - `music-skill` (KaleLjl, no licence file): analyse and edit MIDI, render with FluidSynth.
-- Not installed yet (blocked by the session's safety check, owner to allow): `pxl-cleanup`
-  (pip, MIT) and the `pixel-art-studio` skill.
+- `pixel-art-studio` (AnastasiyaW, no licence file): pixel-art quality checks, palettes,
+  dithering. Read its rules; do not ship its scripts in the game.
+- `pxl-cleanup` (pip, MIT): not a skill but a CLI; `pip install -r tools/art/requirements.txt`
+  in each fresh session (installed 2026-12-07).

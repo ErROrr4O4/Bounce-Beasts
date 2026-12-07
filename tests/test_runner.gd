@@ -397,8 +397,9 @@ func test_launch_order_is_automatic() -> bool:
 	root.add_child(run)
 	for i in 30:
 		await physics_frame
-	# Headless runs (tests, bot balance) must see the phone's portrait arena, not a square one.
-	check(run.view.x == 360.0 and run.view.y >= 640.0, "the run sees the 360-wide phone screen (%s)" % run.view)
+	# Headless runs (tests, bot balance) see the PC's landscape base screen, the arena filling it.
+	check(run.view == Vector2(640, 360), "the run sees the 640x360 landscape screen (%s)" % run.view)
+	check(run.arena == Rect2(Vector2.ZERO, run.view), "the arena fills the screen, no HUD boards (%s)" % run.arena)
 	var order: Array[int] = []
 	for k in 3:
 		order.append(run.selected)
@@ -645,7 +646,7 @@ func test_results_screen() -> bool:
 	return true
 
 
-## The meadow's painted floor covers the whole arena at 1:1, and the title screen shows the
+## The meadow's painted floor is tiled at 1:1 over the whole arena, and the title screen shows the
 ## painted battle scene and drawn logo (the event's own at Christmas) and starts on a tap anywhere.
 func test_meadow_and_title() -> bool:
 	var cfg: RunConfig = load("res://data/run/run_config.tres")
@@ -654,7 +655,8 @@ func test_meadow_and_title() -> bool:
 	var run: Node = load("res://scenes/run/run.tscn").instantiate()
 	root.add_child(run)
 	await physics_frame
-	check(bg.get_width() >= run.arena.size.x and bg.get_height() >= run.arena.size.y, "floor art covers the arena 1:1 (%s vs %s)" % [bg.get_size(), run.arena.size])
+	# The floor art is tiled at 1:1 over the screen-wide arena, so any arena size is covered.
+	check(bg.get_width() > 0 and run.arena.size.x > bg.get_width(), "floor art tiles across the wide arena (%s vs %s)" % [bg.get_size(), run.arena.size])
 	run.free()
 	# Title (owner concept_13): one painted battle scene and a drawn logo, no game sprites and
 	# no UI-font title; a tap anywhere starts. A running event brings its own title.
@@ -1399,14 +1401,15 @@ func test_skills() -> bool:
 func test_batch2_abilities() -> bool:
 	var cr: Dictionary = data.creatures
 	var run: Node = await _ability_run([&"pebblepup", &"zipwing", &"glimbun"] as Array[StringName])
+	# Positions fit the 640x360 landscape arena (defence line near y 286).
 	check(run.state.squad[0].id == &"pebblepup", "a chosen squad is used by the run")
 	# Pebblepup: a hit pushes the monster back up the board.
-	var m := _monster_at(run, Vector2(180, 300))
-	var b := _ball(run, cr[&"pebblepup"], Vector2(180, 330))
+	var m := _monster_at(run, Vector2(180, 200))
+	var b := _ball(run, cr[&"pebblepup"], Vector2(180, 230))
 	run._batch2_on_hit(b, m)
-	check(is_equal_approx(m.position.y, 300.0 - cr[&"pebblepup"].param("knockback")), "Pebblepup knocks back (%s)" % m.position.y)
+	check(is_equal_approx(m.position.y, 200.0 - cr[&"pebblepup"].param("knockback")), "Pebblepup knocks back (%s)" % m.position.y)
 	# Zipwing: more damage per wall bounce, capped.
-	var z := _ball(run, cr[&"zipwing"], Vector2(100, 400))
+	var z := _ball(run, cr[&"zipwing"], Vector2(100, 240))
 	var d0: int = run.hit_damage(z)
 	z.wall_bounces = 3
 	var per: float = cr[&"zipwing"].param("per_wall")
@@ -1414,7 +1417,7 @@ func test_batch2_abilities() -> bool:
 	z.wall_bounces = 99
 	check(run.hit_damage(z) == d0 + int(cr[&"zipwing"].param("max_bonus")), "Zipwing bonus is capped")
 	# Glimbun: hits store a glow that the next launch spends.
-	var g := _ball(run, cr[&"glimbun"], Vector2(200, 400))
+	var g := _ball(run, cr[&"glimbun"], Vector2(200, 240))
 	for i in 3:
 		run._batch2_on_hit(g, m)
 	check(is_equal_approx(run.glow_bonus, 3 * cr[&"glimbun"].param("per_hit")), "Glimbun stores glow (%s)" % run.glow_bonus)
@@ -1430,7 +1433,7 @@ func test_batch2_abilities() -> bool:
 
 	run = await _ability_run([&"thornhog", &"hootlet", &"shadepip"] as Array[StringName])
 	# Thornhog: quills on the Nth bounce, once per burst.
-	var t := _ball(run, cr[&"thornhog"], Vector2(180, 400))
+	var t := _ball(run, cr[&"thornhog"], Vector2(180, 160))
 	var qdir := Vector2.RIGHT.rotated(TAU * 0.5 / cr[&"thornhog"].param("count"))
 	var target := _monster_at(run, t.position + qdir * 50.0)
 	target.stun(99.0)
@@ -1462,7 +1465,7 @@ func test_batch2_abilities() -> bool:
 		await physics_frame
 	check(near.position.y == y0, "a dazzled monster stops moving")
 	# Shadepip: passes through its first monster and weakens it.
-	var s := _ball(run, cr[&"shadepip"], Vector2(180, 500))
+	var s := _ball(run, cr[&"shadepip"], Vector2(180, 260))
 	check(s.pierce_left == int(cr[&"shadepip"].param("pierce")), "Shadepip can pierce")
 	var w := _monster_at(run, Vector2(250, 200))
 	s.just_pierced = true
@@ -1479,7 +1482,7 @@ func test_batch2_abilities() -> bool:
 	check(run.launch_speed() > base_speed, "Cometail's aura speeds up launches")
 	var pulled := _monster_at(run, Vector2(150, 200))
 	pulled.stun(99.0)
-	var cm := _ball(run, cr[&"cometail"], Vector2(180, 400))
+	var cm := _ball(run, cr[&"cometail"], Vector2(180, 250))
 	var centre := _monster_at(run, Vector2(180, 200))
 	centre.stun(99.0)
 	run._batch2_on_hit(cm, centre)
@@ -1490,7 +1493,7 @@ func test_batch2_abilities() -> bool:
 		await physics_frame
 	check(pulled.position.distance_to(Vector2(180, 200)) < dist0, "the vortex pulls monsters in")
 	# Budhop: every Nth hit blows a bubble that pops for area damage.
-	var bh := _ball(run, cr[&"budhop"], Vector2(180, 450))
+	var bh := _ball(run, cr[&"budhop"], Vector2(180, 260))
 	bh.monster_hits = int(cr[&"budhop"].param("every"))
 	run._batch2_on_hit(bh, centre)
 	await process_frame
@@ -1499,10 +1502,10 @@ func test_batch2_abilities() -> bool:
 		if c is CreatureBall and c.is_bubble:
 			bubble = c
 	check(bubble != null and bubble.max_life > 0.0, "Budhop blows a bubble")
-	var victim := _monster_at(run, Vector2(100, 300))
+	var victim := _monster_at(run, Vector2(100, 200))
 	victim.stun(99.0)
 	var vhp := victim.hp
-	bubble.position = Vector2(100, 310)
+	bubble.position = Vector2(100, 210)
 	bubble.finish()
 	check(victim.hp < vhp, "a popping bubble hurts monsters around it")
 	run.free()
@@ -2726,7 +2729,11 @@ func test_guides() -> bool:
 	gd.wallet["treats"] = 99
 	var lv0 := int(gd.beast(&"ember_fox").get("level", 1))
 	var hub: Control = load("res://scenes/meta/hub.tscn").instantiate()
-	root.add_child(hub)
+	# The hub is a phone screen (portrait 360x640); the PC build is landscape, so it gets its own.
+	var phone := SubViewport.new()
+	phone.size = Vector2i(360, 640)
+	root.add_child(phone)
+	phone.add_child(hub)
 	await process_frame
 	await process_frame
 	check(hub.event == null and hub.find_child("Banner_christmas*", true, false) == null, "no event or limited banner before 2-10 is cleared")
@@ -2761,7 +2768,7 @@ func test_guides() -> bool:
 	hub.guide.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await process_frame
 	check(gd.seen("guides", &"summon") and hub.guide == null, "back ends a guide, and it is not shown again")
-	hub.free()
+	phone.free()
 	gd.apply(keep)
 	gd.save_now()
 	return true

@@ -4,7 +4,9 @@
 ## e.g. Christmas: snow and Twinkledeer). Look: data/title/title.tres.
 extends Control
 
-const HUB_SCENE := "res://scenes/meta/hub.tscn"
+## The PC build boots straight into the chapter (fire_chapter_prototype.md §2); the phone hub
+## stays in the project, unreachable, until the prototype replaces it.
+const CHAPTER_SCENE := "res://scenes/run/run.tscn"
 const TITLE_PATH := "res://data/title/title.tres"
 
 var data: TitleData
@@ -87,7 +89,9 @@ func start() -> void:
 	tw.tween_property(_start, "scale", Vector2(1.1, 1.1), 0.08)
 	tw.tween_property(_start, "scale", Vector2.ONE, 0.08)
 	tw.tween_property(fade, "color:a", 1.0, 0.25)
-	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(HUB_SCENE))
+	tw.tween_callback(func() -> void:
+		GameData.current_stage = null
+		get_tree().change_scene_to_file(CHAPTER_SCENE))
 
 
 func _build_backdrop(h: float) -> void:

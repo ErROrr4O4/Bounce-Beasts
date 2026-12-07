@@ -20,6 +20,13 @@ extends Resource
 @export var upgrade_pool: Array[UpgradeData] = []
 @export var upgrade_choices: int = 3
 
+@export_group("Layout")
+## Gaps between the screen edge and the arena walls (px at the 640x360 base). 0 = the arena
+## fills the screen; the HUD floats over it (docs/design/fire_chapter_prototype.md §2).
+@export var arena_side: float = 0.0
+@export var arena_top: float = 0.0
+@export var arena_bottom: float = 0.0
+
 @export_group("Player")
 @export var player_max_hp: int = 40
 ## Tutorial only (> 0): a monster that reaches the line is thrown back up this far instead of

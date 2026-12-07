@@ -24,10 +24,13 @@ Steam features, new sound.
 ## 2. Screen: landscape, screen-wide (owner: no portrait column)
 
 - Base resolution **640×360**, integer-scaled: ×2 = 1280×720, ×3 = 1920×1080. Steam Deck
-  1280×800 shows a little extra height (stretch `expand`), never black bars from a wrong ratio.
+  1280×800 shows thin bars above and below (stretch `keep`, decided 2026-12-07): every screen
+  plays the same 640×360 arena, so the bot, the tests and players match. (`expand` made the
+  headless test window square.)
 - The arena **fills the screen**: walls at the left and right edges, monsters enter from the
-  top, the Heart and launcher at the bottom centre. A thin HUD strip on top (wave, Valor,
-  boss rage), the skill meter beside the launcher.
+  top, the Heart and launcher at the bottom centre. No HUD boards or frame lines (owner,
+  2026-12-07): the HUD floats over the arena (wave, Valor, boss rage on top; the skill meter
+  beside the launcher). Arena margins live in `RunConfig` (Layout).
 - Everything is reshaped for the wide arena, not stretched: wall positions, monster spawn
   lanes (more lanes across the width), march speed and distances, launch power, beast and
   monster sprite scale, the ward line, and the results and tree screens. Numbers that change

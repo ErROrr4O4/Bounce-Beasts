@@ -1,0 +1,2 @@
+# Art cleanup tools (docs/business/marketing_and_launch.md §7). Install: pip install -r tools/art/requirements.txt
+pxl-cleanup==0.1.0

@@ -9,7 +9,8 @@ enum Phase { PLAYING, UPGRADE, GAME_OVER }
 enum Slot { READY, OUT, COOLDOWN }
 
 const CONFIG_PATH := "res://data/run/run_config.tres"
-const HUB_SCENE := "res://scenes/meta/hub.tscn"
+## Quitting a run returns to the title (the PC build has no hub yet).
+const TITLE_SCENE := "res://scenes/boot/boot.tscn"
 const RUN_LOG := "user://runs.log"
 const PLAQUE_WIN := "res://assets/ui/plaque_victory.png"
 const PLAQUE_LOSS := "res://assets/ui/plaque_defeat.png"
@@ -19,8 +20,6 @@ const SIDE := 8.0
 const SLOT := Vector2(44, 48)
 const SLOT_GAP := 4.0
 const BAR_W := 184.0
-const TOP_Y := 44.0
-const BOTTOM_UI := 70.0
 
 # UI frame colours (shared by all worlds). Floor colours come from the world's BiomeData.
 const C_UI := Color("7a4128")
@@ -49,7 +48,6 @@ const PRACTICE_PATH := "res://data/run/practice.tres"
 var _practice: PracticeData
 
 var cfg: RunConfig
-var _board: StyleBox  # wood board behind the top and bottom HUD strips
 var biome: BiomeData
 var state: RunState
 var phase := Phase.PLAYING
@@ -150,12 +148,11 @@ func _ready() -> void:
 		for i in range(1, state.squad.size()):
 			state.forms[i] = clampi(int(mate_forms.get(String(state.squad[i].id), 1)), 1, 3)
 	view = get_viewport_rect().size
-	arena = Rect2(SIDE, TOP_Y, view.x - SIDE * 2.0, view.y - TOP_Y - BOTTOM_UI)
+	arena = Rect2(cfg.arena_side, cfg.arena_top, view.x - cfg.arena_side * 2.0, view.y - cfg.arena_top - cfg.arena_bottom)
 	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
 	defend_y = launcher.y - 34.0
 	RenderingServer.set_default_clear_color(UiKit.WOOD_DARK)
 	UiKit.skin = GameData.ui_skin()
-	_board = UiKit.panel(&"wood")
 	for i in state.squad.size():
 		slot_state.append(Slot.READY)
 		slot_cd.append(0.0)
@@ -1282,7 +1279,7 @@ func quit_to_menu() -> void:
 	if not practice.is_empty():
 		GameData.reopen_info = practice.duplicate()
 		GameData.practice = {}
-	get_tree().change_scene_to_file(HUB_SCENE)
+	get_tree().change_scene_to_file(TITLE_SCENE)
 
 
 func _unpause_tree() -> void:
@@ -1648,7 +1645,7 @@ func _build_hud() -> void:
 	var panel := Panel.new()
 	panel.add_theme_stylebox_override("panel", UiKit.panel(&"well"))
 	panel.size = Vector2(n * SLOT.x + (n - 1) * SLOT_GAP + 8.0, SLOT.y + 8.0)
-	panel.position = Vector2(view.x - SIDE - panel.size.x, view.y - BOTTOM_UI + (BOTTOM_UI - panel.size.y) / 2.0)
+	panel.position = Vector2(view.x - SIDE - panel.size.x, view.y - panel.size.y - 4.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(panel)
 	for i in n:
@@ -1688,7 +1685,7 @@ func _build_hud() -> void:
 		track.visible = state.squad[i].skill != &""
 		_slot_meter.append(fill)
 	# HP and wave progress, bottom left: wood-framed bars (concept_11).
-	var y := view.y - BOTTOM_UI + 10
+	var y := view.y - 54.0
 	_hp_bar = HudBar.make(BAR_W, UiKit.GREEN, "HP")
 	_hp_bar.position = Vector2(SIDE, y)
 	_hud.add_child(_hp_bar)
@@ -1904,18 +1901,19 @@ func _close_overlay() -> void:
 # ---------------------------------------------------------------- drawing
 
 func _draw() -> void:
-	# Wood strips above and below the arena (concept_11), the arena in a dark-edged wood frame.
-	# Painted wood boards (UiKit.panel, so an event skin's own panel art shows here too).
-	draw_rect(Rect2(Vector2.ZERO, view), UiKit.WOOD_DARK)
-	draw_style_box(_board, Rect2(0, 0, view.x, TOP_Y - 2))
-	draw_style_box(_board, Rect2(0, arena.end.y + 2, view.x, view.y - arena.end.y - 2))
-	draw_rect(arena.grow(3), UiKit.OUTLINE)
-	# Floor from the world's theme: painted art if the world has it, else greybox colours.
+	# The arena fills the screen (no wood boards or frame lines); the HUD floats over it.
+	draw_rect(Rect2(Vector2.ZERO, view), biome.floor)
+	# Floor from the world's theme: painted art tiled at 1:1 if the world has it, else greybox.
 	if biome.background:
-		# Art at 1:1 from the top; on a 20:9 phone the arena is taller, the floor colour fills below.
-		draw_rect(arena, biome.floor)
-		var art := Vector2(minf(arena.size.x, biome.background.get_width()), minf(arena.size.y, biome.background.get_height()))
-		draw_texture_rect_region(biome.background, Rect2(arena.position, art), Rect2(Vector2.ZERO, art))
+		var tile := biome.background.get_size()
+		var y := arena.position.y
+		while y < arena.end.y:
+			var x := arena.position.x
+			while x < arena.end.x:
+				var part := Vector2(minf(tile.x, arena.end.x - x), minf(tile.y, arena.end.y - y))
+				draw_texture_rect_region(biome.background, Rect2(Vector2(x, y), part), Rect2(Vector2.ZERO, part))
+				x += tile.x
+			y += tile.y
 	else:
 		_draw_greybox_floor()
 	draw_polygon(PackedVector2Array([arena.position, Vector2(arena.end.x, arena.position.y),

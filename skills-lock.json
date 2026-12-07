@@ -226,6 +226,13 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
+    "pixel-art-studio": {
+      "commit": "f284f698e6394cb4343e445390d86c07e5543c20",
+      "computedHash": "f910156e20378768694cd6399c2a1f2e5b79e81b59fa727195a03cc79e631b80",
+      "skillPath": "skills/creative/pixel-art-studio/SKILL.md",
+      "source": "AnastasiyaW/claude-code-config",
+      "sourceType": "github"
+    },
     "pixelfx": {
       "commit": "5294518ce7c72e48b6100a744596e0acf57f2826",
       "computedHash": "3d3f0c4ffdfda8e0cf20b132a33f46544eb904e760158b213c2b780de1c36b14",
