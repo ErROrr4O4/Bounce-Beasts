@@ -71,7 +71,7 @@ has a shot or ability that answers it).
 
 ## Creatures: roles, forms, links
 
-- Roles (from `docs/design/progression.md`): **striker** (raw damage, burn), **splitter**
+- Roles (from `docs/history/mobile/progression.md`): **striker** (raw damage, burn), **splitter**
   (multiplies hits), **controller** (slows, pulls, zaps), **support** (buffs the next launches).
   A stage should reward at least two roles; never one that only one creature can beat.
 - **Each form adds a distinct behaviour, not only numbers.** Form 1: the ability. Form 2: a

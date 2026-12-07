@@ -25,13 +25,13 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
 | Path | What |
 |---|---|
 | `data/creatures/*.tres` | `CreatureData`: one file per beast (forms, ability, skill). |
-| `data/stages/`, `data/waves/`, `data/run/`, `data/upgrades/`, `data/biomes/`, `data/monsters/` | Combat tuning. |
-| `data/economy/` | Currencies, rewards, costs. |
-| `systems/` | Pure logic and the `GameData` autoload (saved state). |
-| `scenes/boot/`, `scenes/run/`, `scenes/meta/`, `scenes/ui/` | Title, battle, menus, shared UI (`UiKit`, `Meter`). |
+| `data/run/`, `data/waves/`, `data/biomes/`, `data/monsters/` | Combat tuning (`run_config.tres` is the chapter). |
+| `systems/` | Pure logic and the `GameData` autoload (settings save). |
+| `scenes/boot/`, `scenes/run/`, `scenes/ui/` | Title, battle (pause and results inside it), shared UI (`UiKit`, `HudBar`). |
 | `assets/` | Sprites, audio, fonts; source and licence of each in `assets/CREDITS.md`. |
 | `tests/test_runner.gd` | Headless tests; CI runs them on every push. |
-| `docs/design/` | Design docs, one per system. `docs/skills_archive_mobile/`: mobile skills parked for later. |
+| `docs/design/` | Design docs, one per system. Phone-era docs: `docs/history/mobile/`; phone skills: `docs/skills_archive_mobile/`. |
+| `docs/plan/concept_fit.md` | Where the game still clashes with the concept, the fix and when. |
 | `docs/plan/roadmap.md` | Phases and gates; where every approved idea is scheduled. |
 | `docs/business/` | Marketing, Steam launch steps, business/tax/trademark how-to, music sources, AI-art cleanup. |
 | `docs/design/story_bible.md` | Story, its references and how we tell it. |
@@ -61,6 +61,10 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
 5. Before any PixelLab call → read `STYLE.md` (locked) and check the budget (`get_balance`).
 6. Offline-first: no server.
 7. Commit `.uid` sidecar files; never commit `.godot/`, keystores or exports.
+8. **Concept check (owner, 2026-12-07).** After every change, check the game against the
+   concept above (PC, one horned hero per world, no events, no offline gains, fantasy look),
+   update `docs/plan/concept_fit.md`, and tell the owner what still clashes. Find the clashes
+   yourself; the owner should never have to point them out.
 
 ## Reminders for Claude
 - Whenever a task lacks a good skill, tell the owner and suggest one to add.

@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="CreatureData" format=3]
+
+[ext_resource type="Script" path="res://systems/creature_data.gd" id="1_cd"]
+[ext_resource type="Resource" path="res://data/fx/trails/fire.tres" id="trail_fx"]
+[ext_resource type="Resource" path="res://data/fx/trails/fire_2.tres" id="trail_f2"]
+[ext_resource type="Resource" path="res://data/fx/trails/fire_3.tres" id="trail_f3"]
+[ext_resource type="Script" path="res://systems/creature_form.gd" id="6_cf"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox.png" id="2_spr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_ready.png" id="3_rdy"]
+[ext_resource type="Script" path="res://systems/pose_anim.gd" id="4_pa"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_idle.png" id="5_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_ready.png" id="5_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_hit.png" id="5_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_cheer.png" id="5_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_anim_ability.png" id="5_ability"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form2.png" id="spr_f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form2_ready.png" id="rdy_f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form2_anim_idle.png" id="anim_f2_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form2_anim_ready.png" id="anim_f2_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form2_anim_hit.png" id="anim_f2_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form2_anim_cheer.png" id="anim_f2_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form2_anim_ability.png" id="anim_f2_ability"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form3.png" id="spr_f3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form3_ready.png" id="rdy_f3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form3_anim_idle.png" id="anim_f3_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form3_anim_ready.png" id="anim_f3_ready"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form3_anim_hit.png" id="anim_f3_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form3_anim_cheer.png" id="anim_f3_cheer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/creatures/ember_fox_form3_anim_ability.png" id="anim_f3_ability"]
+
+[sub_resource type="Resource" id="Pose_f3_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("anim_f3_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f3_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("anim_f3_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f3_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("anim_f3_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f3_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("anim_f3_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f3_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("anim_f3_ability")
+frames = 9
+fps = 12.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f2_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("anim_f2_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f2_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("anim_f2_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f2_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("anim_f2_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_f2_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("anim_f2_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_f2_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("anim_f2_ability")
+frames = 9
+fps = 12.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_idle"]
+script = ExtResource("4_pa")
+name = &"idle"
+sheet = ExtResource("5_idle")
+frames = 8
+fps = 6.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_ready"]
+script = ExtResource("4_pa")
+name = &"ready"
+sheet = ExtResource("5_ready")
+frames = 8
+fps = 10.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_hit"]
+script = ExtResource("4_pa")
+name = &"hit"
+sheet = ExtResource("5_hit")
+frames = 5
+fps = 16.0
+loop = false
+
+[sub_resource type="Resource" id="Pose_cheer"]
+script = ExtResource("4_pa")
+name = &"cheer"
+sheet = ExtResource("5_cheer")
+frames = 8
+fps = 8.0
+loop = true
+
+[sub_resource type="Resource" id="Pose_ability"]
+script = ExtResource("4_pa")
+name = &"ability"
+sheet = ExtResource("5_ability")
+frames = 9
+fps = 12.0
+loop = false
+
+[sub_resource type="Resource" id="Form_2"]
+script = ExtResource("6_cf")
+trail = ExtResource("trail_f2")
+display_name = "Blazehorn"
+description = "Its horns burn brighter; the fire lasts longer."
+damage_bonus = 1
+radius_scale = 1.1
+sprite = ExtResource("spr_f2")
+ready_sprite = ExtResource("rdy_f2")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_f2_idle"), SubResource("Pose_f2_ready"), SubResource("Pose_f2_hit"), SubResource("Pose_f2_cheer"), SubResource("Pose_f2_ability")])
+
+[sub_resource type="Resource" id="Form_3"]
+script = ExtResource("6_cf")
+trail = ExtResource("trail_f3")
+display_name = "Solhorn"
+description = "A crown of flame between its horns."
+damage_bonus = 2
+radius_scale = 1.2
+sprite = ExtResource("spr_f3")
+ready_sprite = ExtResource("rdy_f3")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_f3_idle"), SubResource("Pose_f3_ready"), SubResource("Pose_f3_hit"), SubResource("Pose_f3_cheer"), SubResource("Pose_f3_ability")])
+
+[resource]
+script = ExtResource("1_cd")
+trail = ExtResource("trail_fx")
+id = &"emberhorn"
+display_name = "Emberhorn"
+rarity = 1
+element = &"fire"
+bounciness = 0.8
+mass = 1.0
+base_damage = 2
+on_hit_ability = &"burn"
+skill = &"flare_burst"
+skill_name = "Flare Burst"
+skill_text = "An explosion that hurts and sets fire to every monster nearby."
+skill_charge = 6
+skill_params = {"radius": 70.0, "damage": 3.0, "burn_mult": 1.5}
+sprite = ExtResource("2_spr")
+ready_sprite = ExtResource("3_rdy")
+anims = Array[ExtResource("4_pa")]([SubResource("Pose_idle"), SubResource("Pose_ready"), SubResource("Pose_hit"), SubResource("Pose_cheer"), SubResource("Pose_ability")])
+evolutions = Array[ExtResource("6_cf")]([SubResource("Form_2"), SubResource("Form_3")])
+placeholder_color = Color(1, 0.54, 0.24, 1)
+description = "The Fire world's horned guardian. Sets monsters on fire. (Placeholder art: the old fox sprites until the Fire art phase.)"

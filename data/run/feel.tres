@@ -2,14 +2,8 @@
 
 [ext_resource type="Script" path="res://systems/feel_config.gd" id="1_fc"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/props/sleigh.png" id="sleigh_art"]
 
 [resource]
 script = ExtResource("1_fc")
-sleigh_art = ExtResource("sleigh_art")
-sleigh_scale = 2.0
 flight_art_scale = 1.1
 ready_art_scale = 0.9
-sleigh_snow_rate = 70.0
-sleigh_snow_life = 1.1
-sleigh_twinkle_share = 0.3

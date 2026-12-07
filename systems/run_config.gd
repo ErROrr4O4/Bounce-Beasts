@@ -6,10 +6,9 @@ extends Resource
 @export var biome: BiomeData
 ## Shake, hit-stop and sparks.
 @export var feel: FeelConfig
-@export var squad: Array[StringName] = [&"ember_fox", &"jelly_slime", &"bolt_beetle"]
-## Evolution form (1-3) of each squad slot. Until saves exist (Phase 3) this is how a run
-## shows a form; keep it at 1 for balance checks.
-@export var squad_forms: Array[int] = [1, 1, 1]
+## The world's beast (one hero per world; Fire: Emberhorn) and its form (1-3).
+@export var beast: StringName = &"emberhorn"
+@export_range(1, 3) var beast_form: int = 1
 @export var waves: Array[WaveData] = []
 ## Multiplies every monster's and boss's HP in this stage (split pieces and summons too): the
 ## last trim the bot balance makes per stage, after the wave mix is right.
@@ -17,8 +16,9 @@ extends Resource
 ## Extra multiplier on the boss's HP only (on top of hp_scale): the boss must be beaten, not
 ## outlasted, so its HP is tuned on its own so the bot wins about 25-33 % of runs by a real KO.
 @export var boss_hp_scale: float = 1.0
-@export var upgrade_pool: Array[UpgradeData] = []
-@export var upgrade_choices: int = 3
+## Seconds between the last monster of a wave going and the next wave starting. No timer or
+## meter shows it: the player never sees when the next wave comes (owner, 2026-12-07).
+@export var wave_break: float = 1.5
 
 @export_group("Layout")
 ## Gaps between the screen edge and the arena walls (px at the 640x360 base). 0 = the arena
@@ -40,10 +40,8 @@ extends Resource
 @export var monster_size: float = 0.75
 
 @export_group("Player")
+## The Elemental Heart's HP (monsters crossing the ward deal their attack to it).
 @export var player_max_hp: int = 40
-## Tutorial only (> 0): a monster that reaches the line is thrown back up this far instead of
-## hurting, so the run cannot be lost.
-@export var no_defeat_pushback: float = 0.0
 
 @export_group("Launch")
 ## Creatures fly at a constant speed with no gravity; they bounce off walls and monsters.
@@ -108,17 +106,12 @@ func combo_tier_bonus(bounces: int) -> float:
 @export var boss_entrance_depth: float = 0.15
 
 @export_group("Abilities")
-## Emberkit (fire fox) sets monsters burning: burn_damage every burn_tick seconds for burn_time.
+## Emberhorn sets monsters burning: burn_damage every burn_tick seconds for burn_time.
 @export var burn_damage: int = 1
 @export var burn_tick: float = 0.5
 @export var burn_time: float = 3.0
 ## A burning monster that dies sets monsters within this radius on fire.
 @export var burn_spread_radius: float = 60.0
-## Sparkbug (spark beetle) zaps the nearest monster on every wall bounce.
-@export var zap_damage: int = 2
-## Dewdrop (dew slime) splits on its first monster hit.
-@export var split_count: int = 1
-@export_range(0.1, 1.0) var split_scale: float = 0.75
 
 @export_group("Crowd control limit")
 ## Seconds of control (pulled, dazzled, knocked back) a monster takes before it shakes it off.
@@ -127,12 +120,8 @@ func combo_tier_bonus(bounces: int) -> float:
 ## Seconds a monster that shook off control cannot be pulled, dazzled or knocked back (it turns dark).
 @export var control_immunity: float = 1.5
 @export var control_decay: float = 0.5
-## Control seconds one knockback counts as.
-@export var knockback_control: float = 0.4
 
 @export_group("Ability effects")
 ## Baked pixelfx sheets (see tools/fx). Null falls back to the greybox rings and lines.
 @export var burn_fx: FxData
 @export var spread_fx: FxData
-@export var split_fx: FxData
-@export var zap_fx: FxData

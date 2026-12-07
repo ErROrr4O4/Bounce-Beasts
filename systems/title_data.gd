@@ -1,7 +1,6 @@
 ## A title screen's look: one painted illustration (beasts and monsters mid-fight, drawn into
 ## the art, not game sprites) and the drawn BOUNCE BEASTS logo over its sky. The normal title is
-## data/title/title.tres (owner concept docs/concept/concept_13_title.jpg); a limited event can
-## bring its own (EventData.title).
+## data/title/title.tres (owner concept docs/concept/concept_13_title.jpg).
 class_name TitleData
 extends Resource
 
@@ -16,6 +15,3 @@ extends Resource
 @export var logo_y: float = 30.0
 ## Gold twinkles around the logo.
 @export var twinkles: bool = true
-## Falling snow over the scene (winter events).
-@export var snow: bool = false
-@export var snow_flakes: int = 40

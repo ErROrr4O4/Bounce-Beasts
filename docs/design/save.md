@@ -2,6 +2,12 @@
 
 Status: decided 2026-12-04 (fresh-eyes review: 8 gaps fixed; owner decisions at the end). Skill: `save-systems`.
 
+> **PC pivot (2026-12-07):** the sections below describe the phone save (beasts, wallet, pity,
+> energy), which lives on the `mobile` branch. The PC build keeps the same rules (atomic writes,
+> `.bak` fallback, versions, plain data) in its own file, `user://save_pc.json`, holding only the
+> settings for now. Step 4 of `fire_chapter_prototype.md` adds Valor, the tree and chapter
+> progress as save v3, and decides what (if anything) carries over from a phone save.
+
 Everything in Phase 3 sits on this: owned beasts, levels, stars, forms, currencies, pity, energy,
 stage clears. Today only the home beast and stage clears survive a restart (`user://prefs.cfg`);
 the squad, settings and "everything owned" are playtest shortcuts.

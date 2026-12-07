@@ -1,5 +1,5 @@
-## A launched creature. Flies in a straight line at constant speed (top-down, no gravity) and
-## reflects off walls and monsters. Greybox: a coloured circle with the creature's initial.
+## The launched beast (Emberhorn). Flies in a straight line at constant speed (top-down, no
+## gravity) and reflects off walls, monsters and the Heart's ward.
 class_name CreatureBall
 extends CharacterBody2D
 
@@ -17,40 +17,11 @@ var art: CreatureArt
 var trail: TrailStyle
 var radius := 11.0
 var speed := 520.0
-## Damage multiplier; split slimes hit softer.
+## Damage multiplier of this launch (1 = full).
 var damage_scale := 1.0
-var is_split_child := false
-var has_split := false
-## Batch 2 ability state for this launch (numbers come from CreatureData.ability_params).
+## Wall bounces and monster hits this launch.
 var wall_bounces := 0
 var monster_hits := 0
-## Monsters it can still pass through (Shadepip); a pass-through hit sets just_pierced.
-var pierce_left := 0
-## Passes through every monster (each hit once per launch): the Sleigh Ride leader.
-var pierce_all := false
-var just_pierced := false
-## Damage multiplier from a support's glow (Glimbun); > 1 draws a gold ring.
-var boost := 1.0
-var quills_fired := 0
-var whirl_done := false
-## Twinkledeer's String of Lights: monsters hit this launch, in order (zapped when it comes home).
-var strung: Array[Enemy] = []
-## Relay link (Twinkledeer Form 3): this ball carries a light string for that creature, up to
-## string_cap monsters; it flashes with that creature's damage when the ball comes home.
-var string_from: CreatureData = null
-var string_cap := 0
-## Sleigh Ride (Twinkledeer Form 3, set C). The whole team shares one `sleigh` dictionary:
-## "pts" (the leader's position every physics frame), "walls" (frame numbers of its wall
-## bounces), "done" (the leader is home) and "out" (team members still out). A follower
-## (follow_delay >= 0) doesn't bounce: it retraces those points follow_delay frames behind.
-var sleigh: Dictionary = {}
-var follow_delay := -1
-var sleigh_cool := {}  # monster -> seconds until this follower can hit it again
-var _follow_f := 0
-var _wall_i := 0
-## Bubbles (Budhop): drawn as a bubble, pop when max_life runs out (0 = no limit).
-var is_bubble := false
-var max_life := 0.0
 ## Bounces this launch; drives the combo damage multiplier.
 var bounces := 0
 var home := Vector2.ZERO
@@ -69,10 +40,10 @@ var _age := 0.0
 var _flash := 0.0
 var _recalled := false
 var _done := false
-## Visual spin angle (clockwise) and art scale for split children.
+## Visual spin angle (clockwise).
 var _spin := 0.0
 var _spin_speed := 0.0
-## Art scale (split children are drawn smaller). Forms bring their own bigger art.
+## Art scale (a little bigger each form).
 var art_scale := 1.0
 var feel: FeelConfig
 var _life := 0.0
@@ -155,31 +126,14 @@ func finish() -> void:
 	if _done:
 		return
 	_done = true
-	if not sleigh.is_empty():
-		sleigh.out -= 1
-		if follow_delay < 0:
-			sleigh.done = true
 	returned.emit(self)
 	queue_free()
-
-
-## Joins a sleigh team as a follower, retracing the leader's path `delay` frames behind.
-func follow(team: Dictionary, delay: int) -> void:
-	sleigh = team
-	follow_delay = delay
-	collision_mask = 0
-	collision_layer = 0
 
 
 func _physics_process(delta: float) -> void:
 	if _done:
 		return
-	if follow_delay >= 0:
-		_follow_step(delta)
-		return
 	_age += delta
-	if not sleigh.is_empty():
-		sleigh.pts.append(global_position)
 	if _recalled:
 		global_position += velocity * delta
 		if global_position.distance_to(home) < speed * delta * 2.0 or global_position.y > home.y + 40.0:
@@ -192,24 +146,13 @@ func _physics_process(delta: float) -> void:
 			break
 		var n := col.get_normal()
 		var other := col.get_collider()
-		just_pierced = false
-		if other is Enemy and (pierce_all or pierce_left > 0):
-			# Pass through: keep going, never hit this monster again this launch.
-			if not pierce_all:
-				pierce_left -= 1
-			just_pierced = true
-			add_collision_exception_with(other)
-			motion = col.get_remainder()
-		else:
-			velocity = velocity.bounce(n)
-			motion = col.get_remainder().bounce(n)
+		velocity = velocity.bounce(n)
+		motion = col.get_remainder().bounce(n)
 		bounces += 1
 		_burst()
 		if other is Enemy:
 			hit_monster.emit(self, other)
 		else:
-			if not sleigh.is_empty():
-				sleigh.walls.append(sleigh.pts.size())
 			hit_wall.emit(self)
 		if _done or _recalled:
 			return
@@ -224,42 +167,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -absf(velocity.y)
 		bounces += 1
 		_burst()
-		if not sleigh.is_empty():
-			sleigh.walls.append(sleigh.pts.size())
 		hit_wall.emit(self)
 	elif global_position.y > home.y and velocity.y > 0.0 and fence_left <= 0:
 		finish()
-	elif max_life > 0.0 and _age >= max_life:
-		finish()
 	elif _age > timeout:
 		recall()
-
-
-## A follower's step: the leader's point from follow_delay frames ago, its wall bounces as
-## this ball's own (so wall abilities fire); home once it reaches the end after the leader.
-func _follow_step(delta: float) -> void:
-	_follow_f += 1
-	for m in sleigh_cool.keys():
-		sleigh_cool[m] -= delta
-	var i := _follow_f - follow_delay
-	var pts: Array = sleigh.pts
-	if i < 0:
-		return
-	if i < pts.size():
-		var p: Vector2 = pts[i]
-		if delta > 0.0 and p != global_position:
-			velocity = (p - global_position) / delta
-		global_position = p
-		var walls: Array = sleigh.walls
-		while _wall_i < walls.size() and walls[_wall_i] <= i:
-			_wall_i += 1
-			bounces += 1
-			_burst()
-			hit_wall.emit(self)
-			if _done:
-				return
-	elif sleigh.done:
-		finish()
 
 
 ## Constant speed, and never so flat that it ping-pongs between the side walls forever.
@@ -277,7 +189,7 @@ func _process(delta: float) -> void:
 	_since_hit += delta
 	if _flash > 0.0:
 		_flash -= delta
-	if feel and creature and not is_bubble:
+	if feel and creature:
 		# Sampled by distance, so the wake's length doesn't depend on the frame rate.
 		if _trail.is_empty() or _trail[_trail.size() - 1].distance_to(global_position) >= feel.trail_step:
 			_trail.append(global_position)
@@ -341,7 +253,7 @@ func _add_bit(t: TrailStyle, pos: Vector2, vel: Vector2, life_scale := 1.0) -> v
 
 ## Form flourish: a ring of particles thrown out on a bounce.
 func _burst() -> void:
-	if feel == null or creature == null or is_bubble:
+	if feel == null or creature == null:
 		return
 	var t := trail_style()
 	if t.bounce_burst <= 0:
@@ -360,7 +272,7 @@ func rarity_color() -> Color:
 
 
 func _draw_trail() -> void:
-	if feel == null or creature == null or is_bubble:
+	if feel == null or creature == null:
 		return
 	var t := trail_style()
 	_draw_bits(t)
@@ -632,22 +544,13 @@ func _draw_shape(shape: String, p: Vector2, s: float, col: Color, rot: float, ve
 
 
 func _draw() -> void:
-	_draw_light_string()
 	_draw_trail()
 	# Shadow, body, outline, initial.
 	draw_circle(Vector2(0, radius * 0.7), radius * 0.8, Color(0, 0, 0, 0.3))
-	if is_bubble:
-		var wob := 1.0 + 0.08 * sin(_life * 9.0)
-		draw_circle(Vector2.ZERO, radius * wob, Color(0.62, 0.9, 1.0, 0.35))
-		draw_arc(Vector2.ZERO, radius * wob, 0.0, TAU, 24, Color(0.85, 0.97, 1.0, 0.9), 1.5)
-		draw_circle(Vector2(-radius * 0.35, -radius * 0.35), radius * 0.22, Color(1, 1, 1, 0.85))
-		return
 	if skill_ready and creature:
 		var k := 0.5 + 0.5 * sin(_life * 10.0)
 		draw_circle(Vector2.ZERO, radius + 7.0 + 2.0 * k, Color(creature.placeholder_color, 0.25 + 0.2 * k))
 		draw_arc(Vector2.ZERO, radius + 7.0 + 2.0 * k, 0.0, TAU, 28, Color(1, 0.95, 0.6, 0.9), 2.0)
-	if boost > 1.0:
-		draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.3, 0.8), 2.0)
 	var tex: Texture2D = null
 	if creature:
 		var hit := art.has_anim(&"hit") and _since_hit < art.anim_length(&"hit")
@@ -667,25 +570,3 @@ func _draw() -> void:
 		var fs := int(radius * 1.1)
 		draw_string(ThemeDB.fallback_font, Vector2(-fs * 0.3, fs * 0.35),
 				creature.display_name.left(1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.08, 0.06, 0.1))
-
-
-const BULB_COLORS := [Color(1, 0.3, 0.3), Color(0.4, 1, 0.45), Color(1, 0.85, 0.3), Color(0.45, 0.7, 1)]
-
-## A wire from the ball through every strung monster, with coloured bulbs along it.
-func _draw_light_string() -> void:
-	var pts := PackedVector2Array([Vector2.ZERO])
-	for i in range(strung.size() - 1, -1, -1):
-		if is_instance_valid(strung[i]) and not strung[i].dead:
-			pts.append(to_local(strung[i].global_position))
-	if pts.size() < 2:
-		return
-	draw_polyline(pts, Color(0.1, 0.12, 0.1, 0.9), 1.5)
-	var n := 0
-	for i in pts.size() - 1:
-		var seg := pts[i + 1] - pts[i]
-		var steps := maxi(1, int(seg.length() / 14.0))
-		for k in steps:
-			var p := pts[i] + seg * (float(k) + 0.5) / steps
-			var on := fmod(_life * 4.0 + n * 0.5, 2.0) < 1.4
-			draw_circle(p, 2.0, BULB_COLORS[n % BULB_COLORS.size()] if on else Color(0.3, 0.3, 0.3))
-			n += 1

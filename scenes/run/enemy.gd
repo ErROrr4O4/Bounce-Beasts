@@ -63,10 +63,6 @@ var _hop_t := 0.0
 var _hop_left := 0.0
 ## Summoner: seconds into the summon cycle.
 var _summon_t := 0.0
-## Practice battle dummy: never dies (its HP refills), doesn't march or summon, and drifts back
-## to this spot after a knockback or pull (home_pull per second). INF: a normal monster.
-var dummy_home := Vector2.INF
-var home_pull := 3.0
 
 
 func setup(health: int, atk: int, r: float, spd: float, wob: float, boss: bool, line_y: float,
@@ -221,8 +217,6 @@ func take_damage(amount: int) -> bool:
 	if dead:
 		return false
 	hp = maxi(0, hp - amount)
-	if dummy_home != Vector2.INF and hp == 0:
-		hp = max_hp
 	_flash = 0.1
 	_since_hit = 0.0
 	if hp > 0:
@@ -272,14 +266,10 @@ func _physics_process(delta: float) -> void:
 	_pulled = false
 	if stun_left > 0.0:
 		stun_left = maxf(stun_left - delta, 0.0)
-	elif dummy_home == Vector2.INF:
+	else:
 		_march(delta)
-	var dummy := dummy_home != Vector2.INF
-	if dummy:
-		position = position.lerp(dummy_home, 1.0 - exp(-home_pull * delta))
-		_base_x = position.x
 	var l := look()
-	if l and l.summon and l.summon_every > 0.0 and not dummy:
+	if l and l.summon and l.summon_every > 0.0:
 		_summon_t += delta
 		if _summon_t >= l.summon_every:
 			_summon_t = 0.0
@@ -290,7 +280,7 @@ func _physics_process(delta: float) -> void:
 		if _tick >= burn_tick:
 			_tick = 0.0
 			burn_ticked.emit(self)
-	if position.y >= (ward.y_at(position.x) if ward else defend_y) and not dummy:
+	if position.y >= (ward.y_at(position.x) if ward else defend_y):
 		reached_line.emit(self)
 
 

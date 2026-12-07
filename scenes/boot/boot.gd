@@ -1,11 +1,10 @@
 ## Title screen (owner concept docs/concept/concept_13_title.jpg): one painted battle scene with
 ## the drawn BOUNCE BEASTS logo bobbing over its sky and a breathing CLICK TO START plate. A click
-## anywhere (or Enter/Space) starts. A running limited event shows its own title (EventData.title,
-## e.g. Christmas: snow and Twinkledeer). Look: data/title/title.tres.
+## anywhere (or Enter/Space) starts. Look: data/title/title.tres (a PC fantasy title and logo come
+## in the art phase, docs/plan/concept_fit.md).
 extends Control
 
-## The PC build boots straight into the chapter (fire_chapter_prototype.md §2); the phone hub
-## stays in the project, unreachable, until the prototype replaces it.
+## The PC build boots straight into the chapter (fire_chapter_prototype.md §2).
 const CHAPTER_SCENE := "res://scenes/run/run.tscn"
 const TITLE_PATH := "res://data/title/title.tres"
 
@@ -15,14 +14,11 @@ var started := false
 var _logo: Control
 var _start: Control
 var _twinkles: Array[Control] = []
-var _snow: _Snow
 var _info: Label
 
 
-## The event's title while one runs, else the normal one.
 static func current_title() -> TitleData:
-	var ev: EventData = GameData.active_event()
-	return ev.title if ev and ev.title else load(TITLE_PATH)
+	return load(TITLE_PATH)
 
 
 func _ready() -> void:
@@ -30,11 +26,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var h := _height()
 	_build_backdrop(h)
-	if data.snow:
-		_snow = _Snow.new()
-		_snow.name = "Snow"
-		_snow.setup(data.snow_flakes, Vector2(_width(), h))
-		add_child(_snow)
 	_build_logo()
 	_build_start(h)
 	_info = UiKit.label(_build_id(), 11, Color(UiKit.TEXT, 0.75), 3)
@@ -64,14 +55,14 @@ func _process(delta: float) -> void:
 		s.modulate.a = a
 		s.scale = Vector2.ONE * (1.0 if a > 0.5 else 0.5)
 	if not started:
-		# A gentle breathing pulse says "tap me" without fading the plate.
+		# A gentle breathing pulse says "click me" without fading the plate.
 		var k := 1.0 + 0.04 * sin(t * 4.0)
 		_start.scale = Vector2(k, k)
 
 
-## Any tap or click on the screen starts the game.
+## Any click on the screen starts the game.
 func _gui_input(e: InputEvent) -> void:
-	if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+	if e is InputEventMouseButton and e.pressed:
 		start()
 		accept_event()
 
@@ -96,7 +87,6 @@ func start() -> void:
 	tw.tween_property(_start, "scale", Vector2.ONE, 0.08)
 	tw.tween_property(fade, "color:a", 1.0, 0.25)
 	tw.tween_callback(func() -> void:
-		GameData.current_stage = null
 		get_tree().change_scene_to_file(CHAPTER_SCENE))
 
 
@@ -170,12 +160,6 @@ func _build_start(h: float) -> void:
 	_start = plate
 
 
-## Android back on the title screen leaves the game (in a run it opens the pause menu).
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		get_tree().quit()
-
-
 ## The commit and time the web workflow wrote into build_id.txt, so playtesters can tell
 ## whether the browser loaded the newest build ("local build" when run from the editor).
 func _build_id() -> String:
@@ -196,34 +180,3 @@ class _Twinkle extends Control:
 		draw_rect(Rect2(5, 1, 2, 10), Color("ffd84a"))
 		draw_rect(Rect2(1, 5, 10, 2), Color("ffd84a"))
 		draw_rect(Rect2(5, 5, 2, 2), Color("fff7c8"))
-
-
-## Square pixel snowflakes drifting down and swaying, wrapping round at the bottom.
-class _Snow extends Control:
-	var flakes: Array[Vector3] = []  # x, y, size
-	var _rng := RandomNumberGenerator.new()
-	var _t := 0.0
-
-	func setup(n: int, area: Vector2) -> void:
-		size = area
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_rng.seed = 7
-		for i in n:
-			flakes.append(Vector3(_rng.randf() * area.x, _rng.randf() * area.y, 2.0 if i % 3 else 3.0))
-
-	func _process(delta: float) -> void:
-		_t += delta
-		for i in flakes.size():
-			var f := flakes[i]
-			f.y += delta * (14.0 + f.z * 6.0)
-			if f.y > size.y:
-				f.y = -4.0
-				f.x = _rng.randf() * size.x
-			flakes[i] = f
-		queue_redraw()
-
-	func _draw() -> void:
-		for i in flakes.size():
-			var f := flakes[i]
-			var x := roundf(fposmod(f.x + sin(_t * 1.3 + i) * 6.0, size.x))
-			draw_rect(Rect2(x, roundf(f.y), f.z, f.z), Color(1, 1, 1, 0.85))

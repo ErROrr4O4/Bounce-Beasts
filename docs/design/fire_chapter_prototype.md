@@ -202,14 +202,14 @@ the real game.
 |---|---|
 | Landscape 640×360 base, integer scale, `expand`; boot → chapter | `project.godot`, `scenes/boot/` |
 | Screen-wide arena: walls, lanes, march, launch power, sprite scale reshaped; values in data | `scenes/run/run.gd`, `systems/run_config.gd`, `data/run/` |
-| Strip the mobile run flow: pick-1-of-3 (`Phase.UPGRADE`, `_show_upgrades`), coins and `GameData.reward_run`, squad power from level/stars, 3-slot squad and `stage_team`, quit to the hub | `scenes/run/run.gd`, `systems/run_state.gd` |
+| Strip the mobile run flow (done 2026-12-07): one Emberhorn, no pick-1-of-3, coins, energy or squad; phone screens and events removed; mouse input; Windows and Linux presets; results with RETRY and TITLE | `scenes/run/run.gd`, `systems/run_state.gd` |
 | Ember Heart and ward (fence renamed), Heart HP | `scenes/run/run.gd`, `scenes/run/creature_ball.gd` |
 | Decimal damage and burn | `systems/run_state.gd`, `scenes/run/` |
 | Fire spread flag (off by default) | `systems/run_config.gd`, `scenes/run/run.gd` |
 | Auto-Launch with the home wait and drag-to-aim; aimed launches | `scenes/run/run.gd` |
 | Boss parks near the top with a gap; rage bar; Valor per HP share | `scenes/run/run.gd`, `data/` |
 | Corrupted fire elites (greybox aura on an existing monster) | `data/monsters/`, `scenes/run/` |
-| Fire chapter data: 15 waves + boss (extend `RunConfig`/`StageData`, no new duplicate type) | `data/stages/`, `data/waves/` |
+| Fire chapter data: 15 waves + boss (extend `RunConfig`; `StageData` went with the phone screens) | `data/run/`, `data/waves/` |
 | Tree data: one `TreeNodeData` per node; node effects applied to the run | `systems/tree_node_data.gd`, `data/tree/fire/*.tres` |
 | Valor, node levels, challenge progress, best wave; **save v3** with a v2→v3 migration that archives the mobile fields | `systems/game_data.gd`, `systems/save_game.gd` |
 | Results and tree screens | `scenes/chapter/` |

@@ -61,7 +61,7 @@ static func migrate(d: Dictionary) -> Dictionary:
 	return d
 
 
-## v2 (2026-12-05, docs/design/onboarding.md): Dewdrop and Sparkbug join through the story
+## v2 (2026-12-05, docs/history/mobile/onboarding.md): Dewdrop and Sparkbug join through the story
 ## instead of starting on loan, so a v1 player keeps all three starters, skips the tutorial and
 ## has seen the stories and guides.
 static func _v1_to_v2(d: Dictionary) -> void:

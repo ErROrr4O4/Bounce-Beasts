@@ -1,4 +1,4 @@
-## Shared builders for out-of-run screens (hub, pre-battle, results), in the STYLE.md look.
+## Shared builders for menus and overlays (pause, results), in the STYLE.md look.
 ## The project theme (assets/ui/theme.tres) covers the defaults; these add the variants.
 class_name UiKit
 extends RefCounted
@@ -18,8 +18,6 @@ const GOLD_DARK := Color("c9902e")
 const GREEN := Color("4f8a3c")       # confirm / level up
 const RED := Color("b03a2e")         # pull / danger
 const DANGER := RED
-## The active trim: wood all year, an event's skin (holly, snow) while it runs.
-static var skin: UiSkin
 const ICON_DIR := "res://assets/ui/icons/"
 const BUTTON_DIR := "res://assets/ui/buttons/"
 const PANEL_DIR := "res://assets/ui/panels/"
@@ -57,8 +55,6 @@ static func card() -> StyleBox:
 static func panel(kind: StringName) -> StyleBoxTexture:
 	var sb := StyleBoxTexture.new()
 	var path := PANEL_DIR + String(kind) + ".png"
-	if skin and skin.panel_dir != "" and ResourceLoader.exists(skin.panel_dir.path_join(String(kind) + ".png")):
-		path = skin.panel_dir.path_join(String(kind) + ".png")
 	sb.texture = load(path)
 	var m: int = {&"wood": 7, &"cream": 6, &"ribbon": 4, &"well": 7}.get(kind, 6)
 	sb.texture_margin_left = m
@@ -272,8 +268,7 @@ static func chip(icon_name: String, text: String, w := 108.0) -> Control:
 	return p
 
 
-## Title on a ribbon (event or skin colour), e.g. a page or banner name; w wide, or wider when
-## the text needs it.
+## Title on a ribbon, e.g. a page name; w wide, or wider when the text needs it.
 static func ribbon(text: String, w := 220.0) -> Control:
 	var l := label(text, 22, TEXT, 6)
 	w = maxf(w, ceilf(l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) + 28.0)
@@ -288,51 +283,5 @@ static func ribbon(text: String, w := 220.0) -> Control:
 	return p
 
 
-## The ribbon plate: the painted red one, or a flat box in an event skin's own ribbon colour.
 static func ribbon_box() -> StyleBox:
-	if skin and skin.ribbon != RED and not (skin.panel_dir != "" and ResourceLoader.exists(skin.panel_dir.path_join("ribbon.png"))):
-		return box(skin.ribbon, skin.ribbon.darkened(0.35), 3, 4)
 	return panel(&"ribbon")
-
-
-## Adds the active skin's trim (holly corners, snow cap) on top of a framed control.
-static func trim(target: Control) -> void:
-	if skin == null or (skin.corners == "none" and not skin.snow):
-		return
-	var t := _Trim.new()
-	t.skin = skin
-	t.name = "Trim"
-	target.add_child(t)
-
-
-## Holly sprigs on the top corners and a snow cap along the top edge, drawn in pixels.
-class _Trim extends Control:
-	var skin: UiSkin
-	var _holly: Texture2D   # loaded before the first draw: a texture loaded inside _draw shows white
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if skin.corners == "holly":
-			_holly = UiKit.icon("holly")
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		# Drawn on top of its panel by being its last child, never by z_index: a z_index would
-		# also lift it over popups and screens opened above the panel.
-		get_parent().move_child.call_deferred(self, -1)
-
-	func _draw() -> void:
-		var w := size.x
-		if skin.snow:
-			var x := 4.0
-			var i := 0
-			while x < w - 4.0:
-				var h := 3.0 + float((i * 7) % 3)
-				draw_rect(Rect2(x, -2, 6, h), Color("f4f7ff"))
-				draw_rect(Rect2(x, -2 + h, 6, 1), Color("b9c6dc"))
-				x += 6.0
-				i += 1
-		if skin.corners == "holly":
-			draw_texture(_holly, Vector2(-6, -12))
-			draw_set_transform(Vector2(w + 6, -12), 0.0, Vector2(-1, 1))   # mirrored on the right
-			draw_texture(_holly, Vector2.ZERO)
-			draw_set_transform(Vector2.ZERO)

@@ -16,8 +16,6 @@ extends Resource
 @export var edge: Color = Color("2f5a2a")
 ## Soft haze at the top where monsters enter.
 @export var haze: Color = Color(1, 1, 0.9, 0.3)
-## Painted arena floor, drawn 1:1 at the arena's top-left (cropped to the arena). Empty: the
+## Painted arena floor, tiled 1:1 from the arena's top-left. Empty: the
 ## greybox floor from the colours above.
 @export var background: Texture2D
-## Barricade drawn along the defence line (tiles across the arena); empty: a dashed line.
-@export var danger_art: Texture2D
