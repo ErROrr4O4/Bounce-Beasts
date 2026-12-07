@@ -134,6 +134,14 @@ func combo_tier_bonus(bounces: int) -> float:
 ## "fire_spread" modifier (Wildfire) is set; off by default.
 @export var fire_spread: bool = false
 
+@export_group("Valor")
+## Valor (fire_chapter_prototype.md §4): wave n starting pays valor_per_wave x valor_growth^(n-1);
+## the boss pays the next step up x boss_valor_mult, times the share of its HP taken. The same
+## numbers as tools/pacing/fire_chapter.json (a test checks).
+@export var valor_per_wave: float = 3.0
+@export var valor_growth: float = 1.18
+@export var boss_valor_mult: float = 4.0
+
 @export_group("Moving battle")
 ## The defence charges the corruption (world_look.md §2): the floor scrolls down at this speed
 ## (px/s, ground layer) and eases to a stop over travel_stop_time when the boss wave starts.

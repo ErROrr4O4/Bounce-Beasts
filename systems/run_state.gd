@@ -20,6 +20,8 @@ var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "dam
 ## Skill charge: monster hits since the skill last fired, kept between launches and waves
 ## (docs/design/skills.md).
 var charge := 0
+## Valor earned this attempt, a decimal (fire_chapter_prototype.md §4).
+var valor := 0.0
 
 
 ## beast: the CreatureData to play (normally creatures[cfg.beast]).
@@ -70,6 +72,19 @@ func compute_damage(combo: int, scale := 1.0) -> float:
 	var base := (beast.base_damage + beast.form_damage_bonus(form) + mod(&"damage_bonus")) * scale
 	var mult := (1.0 + combo * (config.combo_step + mod(&"combo_step_bonus"))) * config.combo_tier_bonus(combo)
 	return maxf(0.1, base * mult)
+
+
+## Valor wave n (1-based) pays when it starts. The boss wave pays none (its boss pays instead).
+func wave_valor(n: int) -> float:
+	if config.waves[n - 1].boss:
+		return 0.0
+	return config.valor_per_wave * pow(config.valor_growth, n - 1) * (1.0 + mod(&"valor")) * (1.0 + mod(&"wave_valor"))
+
+
+## Valor for taking all of the boss's HP (boss wave n); each hit pays its share.
+func boss_valor(n: int) -> float:
+	return config.valor_per_wave * pow(config.valor_growth, n - 1) * config.boss_valor_mult \
+		* (1.0 + mod(&"valor")) * (1.0 + mod(&"boss_valor"))
 
 
 func damage_player(amount: int) -> void:

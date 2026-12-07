@@ -1,6 +1,6 @@
 ## Autoload "GameData": loads the beasts from data/ at startup (adding one means adding a .tres
-## file, not editing code) and keeps the player's settings. Valor, the upgrade tree and chapter
-## progress join in step 4 (docs/design/fire_chapter_prototype.md), with save v3.
+## file, not editing code) and keeps the player's settings and each world's progress: Valor,
+## tree node levels, challenges met, best wave (save v3, docs/design/fire_chapter_prototype.md §4).
 extends Node
 
 const CREATURE_DIR := "res://data/creatures"
@@ -11,14 +11,18 @@ var creatures: Dictionary = {}  # StringName -> CreatureData
 ## Playtest switch: show the fps counter in runs ("-- fps" or "?fps"); players never see it.
 var show_fps := false
 
-## The PC save: its own file, so a phone save (user://save.json) stays untouched for the step 4
-## migration. Written atomically (SaveGame) after every change.
+## The PC save: its own file (a phone save, user://save.json, is never touched). Written
+## atomically (SaveGame) after every change.
 var save_path := "user://save_pc.json"
 ## False after loading a save from a newer game: nothing may overwrite it.
 var saving_enabled := true
 ## Why the last load or save failed ("" = fine).
 var save_error := ""
 var _loading := false
+## Progress per world id (String): see progress(). Saved.
+var worlds: Dictionary = {}
+## Kept from an older phone-era save, never read (save v3 migration).
+var _archive: Dictionary = {}
 
 ## Settings (saved).
 var sound_on := true:
@@ -94,8 +98,12 @@ func load_game() -> void:
 
 ## Everything that is saved, as plain data.
 func capture() -> Dictionary:
-	return {"version": SaveGame.VERSION, "saved_at": SaveGame.now(),
-		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing, "reduce_motion": reduce_motion}}
+	var d := {"version": SaveGame.VERSION, "saved_at": SaveGame.now(),
+		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing, "reduce_motion": reduce_motion},
+		"worlds": worlds.duplicate(true)}
+	if not _archive.is_empty():
+		d["mobile_archive"] = _archive
+	return d
 
 
 func apply(d: Dictionary) -> void:
@@ -105,7 +113,27 @@ func apply(d: Dictionary) -> void:
 	sound_on = bool(s.get("sound", true))
 	reduce_flashing = bool(s.get("reduce_flashing", false))
 	reduce_motion = bool(s.get("reduce_motion", false))
+	worlds = {}
+	var w: Dictionary = d.get("worlds", {})
+	for id: String in w:
+		var p := progress(id)
+		p.merge(w[id], true)
+		p.valor = float(p.valor)
+		for k: String in ["best_wave", "attempts", "wins"]:
+			p[k] = int(p[k])
+		for n: String in p.nodes:
+			p.nodes[n] = int(p.nodes[n])
+	_archive = d.get("mobile_archive", {})
 	_loading = was
+
+
+## One world's progress (created empty): valor (decimal), nodes {id: level}, challenges [ids],
+## best_wave, attempts, wins. Each world has its own Valor, so a new world starts at 0.
+func progress(world: StringName) -> Dictionary:
+	var id := String(world)
+	if not worlds.has(id):
+		worlds[id] = {"valor": 0.0, "nodes": {}, "challenges": [], "best_wave": 0, "attempts": 0, "wins": 0}
+	return worlds[id]
 
 
 ## Writes the save now (after every change). Failing keeps the game running and says why.

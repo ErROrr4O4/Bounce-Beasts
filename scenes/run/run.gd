@@ -69,6 +69,9 @@ var travel_speed_now := 0.0
 var _stop_t := -1.0
 ## Auto-Launch: seconds left of the home wait.
 var _auto_left := 0.0
+## Valor already added to the world's progress (the rest is banked by _bank()).
+var _banked := 0.0
+var _valor_label: Label
 
 var _balls: Node2D
 var _monsters: Node2D
@@ -122,6 +125,8 @@ func _ready() -> void:
 	_build_hud()
 	_auto_left = auto_wait()
 	state.wave_index = clampi(start_wave, 0, cfg.waves.size() - 1)
+	if banks_valor():
+		GameData.progress(biome.id).attempts += 1
 	_start_wave()
 
 
@@ -151,6 +156,8 @@ func _start_wave() -> void:
 	_spawn_queue = state.current_wave().spawn_order(state.rng)
 	wave_clear_pending = false
 	phase = Phase.PLAYING
+	state.valor += state.wave_valor(state.wave_index + 1)
+	_bank()
 	# The boss wave: the charge slows to a stop, the defence has reached the corruption's source.
 	if state.current_wave().boss and _stop_t < 0.0:
 		_stop_t = 0.0
@@ -569,7 +576,11 @@ func _damage(m: Enemy, dmg: float, combo: int, color := Color.WHITE) -> void:
 	if combo >= cfg.combo_tiers[0]:
 		c = Color(1, 0.9, 0.4)
 	_float_text(m.position + Vector2(randf_range(-6, 6), -m.radius), UiKit.num(dmg), c, 16 if dmg < 12.0 else 22)
+	var before := m.hp
 	m.take_damage(dmg)
+	if m.is_boss:  # the boss pays Valor per share of its HP taken; overkill pays nothing
+		state.valor += state.boss_valor(state.wave_index + 1) * (before - m.hp) / m.max_hp
+		_update_valor_label()
 
 
 # ---------------------------------------------------------------- loop
@@ -804,6 +815,29 @@ func _notification(what: int) -> void:
 	# The window lost focus (alt-tab, another app): pause the attempt.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		pause()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_bank()
+
+
+## Quit, restart or window close mid-attempt: the Valor earned so far is kept.
+func _exit_tree() -> void:
+	_bank()
+
+
+## Player attempts add their Valor to the world's progress; bot and showcase runs never do.
+func banks_valor() -> bool:
+	return not bot and not showcase
+
+
+## Adds the Valor not yet banked and the wave reached to the world's progress, and saves.
+func _bank() -> void:
+	if not banks_valor() or state == null:
+		return
+	var p := GameData.progress(biome.id)
+	p.valor += state.valor - _banked
+	_banked = state.valor
+	p.best_wave = maxi(p.best_wave, state.wave_index + 1)
+	GameData.save_now()
 
 
 # ---------------------------------------------------------------- game over
@@ -819,6 +853,10 @@ func _game_over(won: bool) -> void:
 	s.won = won
 	s.wave = state.wave_index + 1
 	s.time_s = snappedf(run_time, 0.1)
+	s.valor = snappedf(state.valor, 0.1)
+	if won and banks_valor():
+		GameData.progress(biome.id).wins += 1
+	_bank()
 	_log_run(s)
 	run_ended.emit(won, s)
 	if bot:
@@ -826,8 +864,8 @@ func _game_over(won: bool) -> void:
 	_show_results(won, s)
 
 
-## Results (prototype §4): the wave reached, the attempt's numbers, RETRY and TITLE. Valor,
-## best wave and the upgrade tree come with step 4.
+## Results (prototype §4): the wave reached, best wave, Valor, the attempt's numbers, RETRY and
+## TITLE. The upgrade tree button comes with the tree screen (step 4d).
 func _show_results(won: bool, s: Dictionary) -> void:
 	var box := _open_overlay("THE HEART HOLDS!" if won else "THE HEART FELL")
 	box.get_parent().name = "Results"
@@ -835,6 +873,11 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	wave.name = "WaveReached"
 	wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(wave)
+	var p := GameData.progress(biome.id)
+	var valor := UiKit.label("Valor +%s   Total %s   Best wave %d" % [UiKit.num(state.valor), UiKit.num(p.valor), p.best_wave], 16)
+	valor.name = "ValorLine"
+	valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(valor)
 	var line := UiKit.label("Time %d:%02d   Best combo x%d   Damage %d   Kills %d" % [
 			int(run_time) / 60, int(run_time) % 60, s.best_combo, roundi(s.damage), s.kills], 11)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -915,6 +958,12 @@ func _build_hud() -> void:
 	_combo.setup(cfg.feel, cfg)
 	_combo.position = arena.position + Vector2(6, 6)
 	_corner(Vector2.ZERO).add_child(_combo)
+	# The attempt's Valor, top right, left of the pause button.
+	_valor_label = _label(Vector2(view.x - 134, 4), 16)
+	_valor_label.name = "ValorLabel"
+	_valor_label.size = Vector2(104, 20)
+	_valor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_valor_label.add_theme_constant_override("outline_size", 4)
 	_debug_label = _label(Vector2(view.x - 90, 6), 11)
 	# Frame counter only in editor/debug runs, never in release builds or recorded clips.
 	_debug_label.visible = GameData.show_fps and not showcase
@@ -942,6 +991,11 @@ func _corner(pivot: Vector2) -> Control:
 	return c
 
 
+func _update_valor_label() -> void:
+	if _valor_label:
+		_valor_label.text = "Valor %s" % UiKit.num(state.valor)
+
+
 func _label(pos: Vector2, font_size: int, parent: Node = null) -> Label:
 	var l := Label.new()
 	l.position = pos
@@ -958,6 +1012,7 @@ func _refresh_hud() -> void:
 		return
 	_hp_bar.value = float(state.hp) / state.max_hp
 	_hp_bar.text = "%d / %d" % [state.hp, state.max_hp]
+	_update_valor_label()
 	_wave_label.text = "WAVE %d" % (state.wave_index + 1) if not state.current_wave().boss else "BOSS WAVE"
 
 

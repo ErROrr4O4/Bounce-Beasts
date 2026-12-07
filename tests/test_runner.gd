@@ -42,6 +42,8 @@ const TESTS := [
 	"test_elites",
 	"test_monsters_seek_heart",
 	"test_fire_roster",
+	"test_save_v3",
+	"test_valor",
 ]
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -196,7 +198,7 @@ func test_pc_layout() -> bool:
 	check(not ("_wave_bar" in run), "no wave progress meter")
 	var digits := RegEx.create_from_string("\\d")
 	for l in run._hud.find_children("*", "Label", true, false):
-		if l != run._wave_label and l.visible and not l.get_parent() is HudBar:
+		if l != run._wave_label and l != run._valor_label and l.visible and not l.get_parent() is HudBar:
 			check(digits.search((l as Label).text) == null, "no countdown or wave number in %s (%s)" % [l.name, (l as Label).text])
 	var bar: HudBar = run._hp_bar
 	check(bar.name == "HeartBar" and bar.get_global_rect().position.y > run.view.y * 0.8, "the Heart's HP sits bottom left")
@@ -871,8 +873,8 @@ func test_save_system() -> bool:
 	var path := "user://test_save_sys.json"
 	SaveGame.erase(path)
 	check(SaveGame.read(path).status == SaveGame.Status.NONE, "no file: a new player")
-	check(SaveGame.write_atomic(path, {"version": 1, "n": 7}) == OK, "a save is written")
-	SaveGame.write_atomic(path, {"version": 1, "n": 4})
+	check(SaveGame.write_atomic(path, {"version": SaveGame.VERSION, "n": 7}) == OK, "a save is written")
+	SaveGame.write_atomic(path, {"version": SaveGame.VERSION, "n": 4})
 	var r := SaveGame.read(path)
 	check(r.status == SaveGame.Status.OK and int(r.data.n) == 4 and r.data.version is int, "it loads back, version as a whole number")
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -1224,3 +1226,84 @@ func test_fire_roster() -> bool:
 	check(not m.is_crouching() and m._hop_t == 0.0, "a hit in the crouch cancels the leap")
 	run.free()
 	return true
+
+
+## Save v3 (fire_chapter_prototype.md §4): phone-era fields archived, Valor at 0, progress saved.
+func test_save_v3() -> bool:
+	var v2 := {"version": 2, "saved_at": 5, "settings": {"sound": false},
+		"beasts": {"ember_fox": {"level": 3}}, "stages": {"cleared": ["w1_1"]}}
+	var d := SaveGame.migrate(v2)
+	check(int(d.version) == 3 and d.settings.sound == false, "a v2 save loads as v3 with its settings")
+	check(d.has("mobile_archive") and d.mobile_archive.has("beasts") and d.mobile_archive.has("stages") \
+		and not d.has("beasts"), "the phone fields move into mobile_archive")
+	check(d.worlds.is_empty(), "and progress starts empty")
+	check(int(SaveGame.migrate({"version": 1}).version) == 3, "a v1 save migrates all the way")
+	var gd: Node = root.get_node("GameData")
+	gd.apply(d)
+	check(is_equal_approx(gd.progress(&"fire").valor, 0.0), "Valor starts at 0")
+	var p: Dictionary = gd.progress(&"fire")
+	p.valor = 12.5
+	p.nodes["b_horns"] = 2
+	p.challenges.append("c_boss")
+	p.best_wave = 7
+	gd.save_now()
+	gd.load_game()
+	var q: Dictionary = gd.progress(&"fire")
+	check(is_equal_approx(q.valor, 12.5) and q.nodes.b_horns == 2 and q.nodes.b_horns is int \
+		and q.challenges.has("c_boss") and q.best_wave == 7, "Valor, node levels, challenges and best wave save and load")
+	check(gd.capture().has("mobile_archive"), "the archive is kept on later saves")
+	check(is_equal_approx(gd.progress(&"earth").valor, 0.0), "each world has its own Valor")
+	gd.apply({})
+	gd.save_now()
+	return true
+
+
+## Valor (fire_chapter_prototype.md §4): per wave reached, the boss by HP share, banked on quit.
+func test_valor() -> bool:
+	var cfg := run2_cfg()
+	var sim: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/pacing/fire_chapter.json"))
+	check(is_equal_approx(cfg.valor_per_wave, sim.valor_per_wave) and is_equal_approx(cfg.valor_growth, sim.valor_growth) \
+		and is_equal_approx(cfg.boss_valor_mult, sim.boss_valor_mult), "Valor numbers match the pacing model")
+	var gd: Node = root.get_node("GameData")
+	gd.apply({})
+	var run: Node = await _empty_run()
+	check(is_equal_approx(run.state.valor, cfg.valor_per_wave), "wave 1 pays valor_per_wave")
+	check(is_equal_approx(gd.progress(&"fire").valor, cfg.valor_per_wave) and gd.progress(&"fire").attempts == 1,
+		"and it is banked at once; the attempt counts")
+	run.state.wave_index = 4
+	run._start_wave()
+	check(is_equal_approx(run.state.valor, cfg.valor_per_wave * (1.0 + pow(cfg.valor_growth, 4))), "wave 5 pays 3 x 1.18^4")
+	run.state.modifiers[&"valor"] = 0.5
+	run.state.modifiers[&"wave_valor"] = 1.0
+	check(is_equal_approx(run.state.wave_valor(5), cfg.valor_per_wave * pow(cfg.valor_growth, 4) * 3.0), "valor and wave_valor multiply")
+	var b := _boss_wave(cfg)
+	check(is_equal_approx(run.state.wave_valor(b + 1), 0.0), "the boss wave pays no wave Valor")
+	run.free()
+	var p: Dictionary = gd.progress(&"fire")
+	check(is_equal_approx(p.valor, cfg.valor_per_wave * (1.0 + pow(cfg.valor_growth, 4))) and p.best_wave == 5,
+		"quitting mid-attempt keeps the Valor earned and the wave reached")
+	gd.load_game()
+	check(is_equal_approx(gd.progress(&"fire").valor, p.valor), "and it is saved")
+	# The boss pays per share of its HP taken; overkill pays nothing more.
+	var boss_run: Node = await _run(3, b)
+	var before: float = boss_run.state.valor
+	var boss: Enemy = boss_run._spawn_monster(true)
+	boss_run._damage(boss, boss.max_hp * 0.5, 0)
+	var full: float = boss_run.state.boss_valor(b + 1)
+	check(is_equal_approx(boss_run.state.valor - before, full * 0.5), "half the boss's HP pays half its Valor")
+	boss_run._damage(boss, boss.max_hp * 3.0, 0)
+	check(is_equal_approx(boss_run.state.valor - before, full), "overkill pays no more")
+	check(is_equal_approx(full, cfg.valor_per_wave * pow(cfg.valor_growth, b) * cfg.boss_valor_mult), "boss Valor = 3 x 1.18^15 x 4")
+	boss_run.free()
+	# Bot runs never touch the player's progress.
+	gd.apply({})
+	var bot: Node = load(RUN_SCENE).instantiate()
+	bot.bot = true
+	root.add_child(bot)
+	await physics_frame
+	check(bot.state.valor > 0.0 and gd.progress(&"fire").valor == 0.0, "bot runs earn Valor but bank none")
+	bot.free()
+	gd.apply({})
+	gd.save_now()
+	return true
+

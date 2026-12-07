@@ -4,7 +4,7 @@ class_name SaveGame
 extends RefCounted
 
 ## Bump when the shape changes, and add a migration from the old version to MIGRATIONS.
-const VERSION := 2
+const VERSION := 3
 
 enum Status { OK, NONE, NEWER, CORRUPT }
 
@@ -54,6 +54,8 @@ static func migrate(d: Dictionary) -> Dictionary:
 		match v:
 			1:
 				_v1_to_v2(d)
+			2:
+				_v2_to_v3(d)
 			_:
 				pass
 		v += 1
@@ -77,6 +79,19 @@ static func _v1_to_v2(d: Dictionary) -> void:
 	stages["cleared"] = done
 	d["stages"] = stages
 	d["onboarding"] = {"stories": ["intro", "trapped", "brood"], "guides": ["level_up", "summon"]}
+
+
+## v3 (2026-12-07, fire_chapter_prototype.md §4): the PC incremental. Everything from the phone
+## game moves into "mobile_archive" (kept, never read); progress starts empty, Valor at 0.
+static func _v2_to_v3(d: Dictionary) -> void:
+	var archive := {}
+	for k: String in d.keys():
+		if k not in ["version", "saved_at", "settings"]:
+			archive[k] = d[k]
+			d.erase(k)
+	if not archive.is_empty():
+		d["mobile_archive"] = archive
+	d["worlds"] = {}
 
 
 ## Removes everything about one save from disk (RESET ALL).

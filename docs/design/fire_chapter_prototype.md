@@ -83,6 +83,24 @@ Steam features, new sound.
   cleared. Challenge timers stop while paused and between waves.
 - **Quitting mid-attempt** (pause → quit, or closing the window) keeps the Valor earned so
   far and any challenge met: a loss only ever costs time.
+- **Valor** (step 4b, the pacing model's numbers, `RunConfig` "Valor": `valor_per_wave` 3,
+  `valor_growth` 1.18, `boss_valor_mult` 4; a test keeps them equal to `fire_chapter.json`):
+  - Wave n starting pays `valor_per_wave × valor_growth^(n-1)`. The boss wave pays no wave
+    Valor; the boss pays `valor_per_wave × valor_growth^waves_before_boss × boss_valor_mult`
+    times the share of its HP taken, as the damage lands (overkill counts no more).
+  - Multipliers (tree modifiers): everything × (1 + `valor`); wave Valor also
+    × (1 + `wave_valor`), boss Valor × (1 + `boss_valor`).
+  - A decimal (`RunState.valor`), shown rounded with `UiKit.num`; the HUD shows the attempt's
+    Valor top right, left of the pause button.
+  - **Banked** into the world's progress when each wave starts, when the attempt ends, and when
+    the run leaves the tree (quit, restart, window close), then saved. Bot and showcase runs
+    bank nothing.
+- **Save v3** (`user://save_pc.json`): `settings` as before, plus
+  `worlds.<world id>` = `{valor, nodes: {id: level}, challenges: [ids], best_wave, attempts,
+  wins}` (Fire: `worlds.fire`). Each world has its own Valor, so a new world starts at 0. An
+  attempt counts when it starts; best wave updates with each wave reached. The v2→v3
+  migration moves every key except `version`, `saved_at` and `settings` into
+  `mobile_archive` and starts with no worlds (Valor 0).
 - **Results screen:** waves reached, best wave, Valor (counts up), challenges met. Buttons:
   Upgrade tree, Retry.
 - **Tree screen:** the Ember Heart in the centre, branches around it, all names visible.
@@ -215,12 +233,12 @@ the real game.
 | Decimal damage and burn (done 2026-12-07) | `systems/run_state.gd`, `scenes/run/` |
 | Fire spread flag (off by default) (done 2026-12-07) | `systems/run_config.gd`, `scenes/run/run.gd` |
 | Auto-Launch with the home wait and drag-to-aim; aimed launches (done 2026-12-07) | `scenes/run/run.gd` |
-| Boss parks near the top with a gap; rage bar (done 2026-12-07); Valor per HP share (step 4) | `scenes/run/run.gd`, `data/` |
+| Boss parks near the top with a gap; rage bar (done 2026-12-07); Valor per HP share (done 2026-12-07, step 4b) | `scenes/run/run.gd`, `data/` |
 | Corrupted fire elites (greybox aura on an existing monster) (done 2026-12-07; seen once the chapter has 6+ waves) | `data/monsters/`, `scenes/run/` |
 | World theme and the moving battle (`world_look.md`) (done 2026-12-07) | `systems/world_theme.gd`, `data/themes/`, `scenes/ui/ui_kit.gd`, `scenes/run/run.gd` |
 | Fire chapter data: 15 waves + boss (done 2026-12-07, step 4a; kinds in `monster_roster.md` §2) | `data/run/`, `data/waves/` |
 | Tree data: one `TreeNodeData` per node; node effects applied to the run | `systems/tree_node_data.gd`, `data/tree/fire/*.tres` |
-| Valor, node levels, challenge progress, best wave; **save v3** with a v2→v3 migration that archives the mobile fields | `systems/game_data.gd`, `systems/save_game.gd` |
+| Valor, node levels, challenge progress, best wave; **save v3** with a v2→v3 migration that archives the mobile fields (done 2026-12-07, step 4b; node buying and challenges are filled in 4c) | `systems/game_data.gd`, `systems/save_game.gd` |
 | Results and tree screens | `scenes/chapter/` |
 | Bot plays with node levels (`nodes=` argument) | `tests/bot_runs.gd` |
 | Tests (below) | `tests/test_runner.gd` |
