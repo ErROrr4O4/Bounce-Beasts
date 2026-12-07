@@ -21,6 +21,34 @@ In order of impact for small studios:
 5. **Press emails:** cheaper than ads, weaker than creators. Press early, streamers close to
    launch, in a casual tone.
 
+### Market check: what recent incremental and bounce games did (2026-12-07)
+
+Sales and wishlist numbers are third-party estimates, not the developers' own.
+
+| Game | Demo, devlog, trailer | Result |
+|---|---|---|
+| [BALL x PIT](https://www.gamesradar.com/games/roguelike/a-late-contender-for-my-favorite-roguelike-of-steam-next-fest-combines-vampire-survivors-with-an-arcade-classic-and-its-sticking-around-for-a-few-more-days) (Devolver; bounce roguelite with base upgrades, our closest neighbour) | Demo in June 2025 Next Fest (12th most-played); reveal trailer in Devolver's show | [About 67,500 wishlists in the fest, 88,800 total](https://gameworldobserver.com/2025/06/19/gamediscoverco-named-the-games-with-the-most-wishlists-following-the-june-2025s-steam-next-fest); [100,000 sold in 24 h, 300,000+ in 5 days](https://insider-gaming.com/ball-x-pit-reaches-a-major-sales-milestone-days-after-launch/) |
+| [Nodebuster](https://store.steampowered.com/app/3107330) ($2.99 incremental) | Release trailer; demo history unconfirmed | [About 338,000 copies, ~14,000 reviews at 97 %](https://raijin.gg/app/3107330/Nodebuster) |
+| Deadline: Afterlife Processing (incremental) | Demo in October 2026 Next Fest | [#15 by wishlists gained](https://newsletter.gamediscover.co/p/who-won-october-2026s-steam-next); ranks 11-30 gained about 30k-50k each |
+| [Most-followed upcoming incrementals](https://nextwishlist.com/tools/top-upcoming-games/incremental-and-idle) | Nearly all have a demo up | - |
+| Small developers | Devlogs around the demo ([Incremental Orbits](https://itch.io/devlog/1554301/steam-next-fest.amp), [Increlemental](https://gatatruko-studio.itch.io/increlemental/devlog/1819458/increlemental-demo-is-out-now)) | [0 to 10,000 wishlists in three weeks after a demo](https://greenpixels.itch.io/gamblers-table/devlog/945763/wishlists-0-to-10000-in-just-three-weeks-); [500 wishlists in two months, then Trending Free after the demo](https://howtomarketagame.com/2026/08/20/part-2-the-week-of-the-golden-age/) |
+
+Lessons:
+- **The demo is the big lever**; Next Fest is usually where it takes off. Devlogs build a
+  following but bring no spikes, and help only when they show how the game is made, not ads
+  ([guide](https://gamemaker8.com/business/indie-game-marketing-zero-budget-what-works-2026/)).
+- **Press is hard for incrementals** ([one developer: "an absolute nightmare"](https://itch.io/post/15791480)); streamers and short clips work better.
+- **A one-glance hook matters most**, and the trailer and capsule must promise the real game
+  ([MMO98 post-mortem](https://gamedevreport.beehiiv.com/p/lessons-from-a-hit-incremental-game-and-john-carmack-s-advice)); late-game depth matters even in a short game.
+
+For us:
+1. Upload the demo well before Next Fest, not on the day
+   ([Next Fest post-mortem](https://gamedeveloper.com/business/freerunners-steam-next-fest-postmortem)).
+2. Make the moving charge toward the corruption (`docs/design/world_look.md` §2) the one-glance hook.
+3. Keep the trailer and capsule from reading as a BALL x PIT clone: lead with the Heart, the
+   ward, the tree and the elemental worlds.
+4. Plan late-game depth (the six worlds and their trees).
+
 ## 2. From making to launch and after
 
 1. **Make it:** prototype → vertical slice (one world at final quality: the source of store
