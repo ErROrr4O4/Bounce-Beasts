@@ -18,8 +18,7 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | 14 | The boss's rage ends the attempt but pays no Valor per HP share yet | Valor on the results | Step 4 |
 | 15 | The Ember Ward is only a switch that draws the arc; its barrier (ward HP, monsters break it first) and the Rebound and Ember Ward nodes are not buyable yet | Tree data and the ward's barrier | Step 4 |
 | 16 | Monsters closing in on the Heart crowd the launcher at the end of a wave; untested for feel | Owner playtest; spacing or a push-back if it reads badly | Step 4 playtest |
-| 5 | UI wears the Fire theme, but as flat code-drawn panels and buttons; the wood textures remain for screens with no theme | Painted Fire panel and button art on `WorldTheme`; STYLE.md restyle (needs the owner's yes) | Art phase |
-| 6 | STYLE.md still describes the phone screens, the meadow worlds and the Gloom monsters (all dropped) | Rewrite for the PC look and the new monster designs | Art phase, with the owner |
+| 5 | UI wears the Fire theme, but as flat code-drawn panels and buttons; the wood textures remain for screens with no theme | Painted Fire panel and button art on `WorldTheme` (`STYLE.md` UI) | Art phase |
 | 7 | No Valor counter, upgrade tree or best-wave on results | Valor, tree screen and results with Valor | Step 4 |
 | 8 | One Emberhorn loses every attempt (bot: 0 % wins; median wave 8 of 15 in the Fire chapter, about 5 min per attempt): expected until the tree arrives | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
 | 11 | No music; sounds are the phone set | Fire music (licence open, business doc §6) | Phase 2 |
@@ -49,3 +48,4 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | A 5-wave Gloom test chapter; elites never appeared | The Fire chapter: 15 waves of five Fire kinds and the Cinder Tyrant; elites from wave 6 | 2026-12-07 |
 | Old meadow and Gloom monster designs reused (Fire stand-ins, the Shadow army, Earth from the meadow concept sheet) | All removed; every kind is a new design (`monster_roster.md`); old files deleted | 2026-12-07 |
 | No plan for which monsters attack each world | `docs/design/monster_roster.md`: kinds and variants for all six worlds | 2026-12-07 |
+| STYLE.md described the phone wood look, meadow worlds and Gloom monsters | Rewritten for the fantasy PC look: horned heroes from `concept_15`, element palettes per world, new corrupted monster designs | 2026-12-07 |

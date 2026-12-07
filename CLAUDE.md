@@ -58,7 +58,7 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
    - Before building from a new design doc, review it with the `egm` plugin (`egm-lite`; full
      `egm-review` only for big docs, it is costly).
    - Reference games give patterns only; never copy their art, icons, layout or names.
-5. Before any PixelLab call → read `STYLE.md` (locked) and check the budget (`get_balance`).
+5. Before any PixelLab call → read `STYLE.md` (locked, fantasy PC look) and check the budget (`get_balance`).
 6. Offline-first: no server.
 7. Commit `.uid` sidecar files; never commit `.godot/`, keystores or exports.
 8. **Concept check (owner, 2026-12-07).** After every change, check the game against the
