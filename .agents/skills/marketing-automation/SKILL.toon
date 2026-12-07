@@ -1,0 +1,19 @@
+N:marketing-automation
+D:Route broad product and growth marketing asks into one operating mode, one primary lane, and one reusable operator packet across launch planning, conversion surfaces, lifecycle/retention, acquisition/content, and measure
+G:marketing-automation business marketing cro copywriting seo analytics growth automation
+U[4]:
+  The user asks for broad marketing help and the right next packet is still ambiguous
+  A product, website, funnel, launch, onboarding flow, or pricing surface needs one structured marketing brief b
+  The request mixes strategy, surface choice, messaging, content, channels, and measurement
+  The user needs a reusable operator brief, not a pile of disconnected suggestions
+S[6]{n,action}:
+  1,objective and current bottleneck
+  2,audience / segment / funnel stage
+  3,surface; campaign; or lifecycle moment
+  4,available proof points or constraints
+  5,current KPI or best available proxy
+  6,who owns the next move
+R[3]:
+  the ask is really Steam wishlists / capsules / Next Fest / store visibility → steam-store-launch-ops
+  the ask is really execution slicing / backlog organization / milestone coordination → task-planning
+  the ask is already a narrow specialist workflow with a better dedicated skill

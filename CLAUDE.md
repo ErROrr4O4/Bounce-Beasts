@@ -1,6 +1,7 @@
 # Incremental Games Studio: project rules for Claude
 
-We make incremental (idle) games for Steam/PC. A mobile version may follow later.
+We make incremental (idle) games for Steam/PC. A mobile version may follow later. Studio name:
+**Tickbloom** (pending trademark checks, `docs/business/marketing_and_launch.md` §5).
 
 **Current game: Bounce Beasts**, a mobile bounce roguelite being turned into a Steam incremental
 (plan: `docs/design/incremental_pivot.md`, decided 2026-12-06). Lose, keep Valor, grow an upgrade
@@ -28,6 +29,9 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
 | `assets/` | Sprites, audio, fonts; source and licence of each in `assets/CREDITS.md`. |
 | `tests/test_runner.gd` | Headless tests; CI runs them on every push. |
 | `docs/design/` | Design docs, one per system. `docs/skills_archive_mobile/`: mobile skills parked for later. |
+| `docs/plan/roadmap.md` | Phases and gates; where every approved idea is scheduled. |
+| `docs/business/` | Marketing, Steam launch steps, business/tax/trademark how-to, music sources, AI-art cleanup. |
+| `docs/design/story_bible.md` | Story, its references and how we tell it. |
 
 ## Rules
 0. **Plan first (owner, 2026-12-06).** Before any change (code, data, docs, installs, generations),
@@ -44,7 +48,7 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
    - Incremental economy, generators, big numbers, offline progress, prestige → `godot-genre-idle-clicker`.
      Its scripts are LGPL-3: write our own code from its patterns; never copy its scripts into the game.
    - Steam builds, depots, branches → `steam-publish`. Store page, wishlists, demo, Next Fest →
-     `steam-store-launch-ops`.
+     `steam-store-launch-ops`. Press kit, trailer, GIFs, creator emails → `press-kit-trailer`.
    - Stages, waves, monsters, bosses, forms → `stage-wave-design`.
    - Hard bug → `diagnosing-bugs` (red test first). Editing skills or this file → `writing-for-agents`.
      Owner says "grill" → `grilling`.
@@ -59,5 +63,8 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
 - Whenever a task lacks a good skill, tell the owner and suggest one to add.
 - The fence bounce and charged skills (`docs/design/skills.md`) are built but untuned.
 - Next build: `docs/design/fire_chapter_prototype.md`; pacing check `python3 tools/pacing/chapter_sim.py`.
-- Open items: music licence (UI font Lilita One is OFL); Steam name check for "Bounce Beasts";
-  Steamworks account and app fee before any Steam upload.
+- Steam AI disclosure: yes (owner). PixelLab art goes through a cleanup pass toward hand-made
+  (`docs/business/marketing_and_launch.md` §7).
+- Open items: music licence (sources in the business doc §6; UI font Lilita One is OFL); Steam
+  name check for "Bounce Beasts"; Tickbloom trademark checks; Steamworks account and app fee
+  before any Steam upload.

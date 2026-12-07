@@ -63,6 +63,13 @@
       "source": "AlterLab-IEU/AlterLab_GameForge",
       "sourceType": "github"
     },
+    "game-marketing": {
+      "commit": "a5ec5e866daf4238bf8d9a089db4da8d816c5a96",
+      "computedHash": "ced71c1b3d5ddaf4f8eefdc6d6592444d91570cf761930295b4338d0f71b3817",
+      "skillPath": "skills/game-marketing/SKILL.md",
+      "source": "kjaylee/misskim-skills",
+      "sourceType": "github"
+    },
     "game-ui-ux": {
       "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
       "computedHash": "8c45b9607f5ce39f72171bee18b8ce6de73849e6e69dd96e6e4aa4975aded93f",
@@ -180,6 +187,13 @@
       "computedHash": "f150b2062dff70863a6efcbf51e2b574acee303aac7f7676e384980db5947b82",
       "skillPath": "skills/disciplines/level-design/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "marketing-automation": {
+      "commit": "0b7e57c276493378e27444c891ef3b016a948a10",
+      "computedHash": "f1e4cfa8878e4f734040ed01049b46b7c8976ae94173d3d07cf20f9aa65ea628",
+      "skillPath": ".agent-skills/marketing-automation/SKILL.md",
+      "source": "akillness/jeo-skills",
       "sourceType": "github"
     },
     "opengame": {
