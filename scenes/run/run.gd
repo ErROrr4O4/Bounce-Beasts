@@ -15,7 +15,6 @@ const RUN_LOG := "user://runs.log"
 ## Margin of the corner HUD from the screen edges.
 const SIDE := 8.0
 const BAR_W := 184.0
-const C_UI_TEXT := Color("fff4e0")
 
 ## Bot mode plays by itself (used by tests and balance checks).
 @export var bot := false
@@ -61,6 +60,13 @@ var _extra := 0
 var wave_clear_pending := false
 var _bot_wait := 0.0
 var _tiles: Array[Vector2i] = []
+## The moving battle (docs/design/world_look.md §2): pixels the ground layer has scrolled, its
+## speed now, and seconds into the boss-wave stop (-1 = still charging).
+var travel := 0.0
+var travel_speed_now := 0.0
+var _stop_t := -1.0
+## Auto-Launch: seconds left of the home wait.
+var _auto_left := 0.0
 
 var _balls: Node2D
 var _monsters: Node2D
@@ -68,6 +74,7 @@ var _fx: Node2D
 var _hud: CanvasLayer
 var _hp_bar: HudBar
 var _wave_label: Label
+var _rage_bar: HudBar
 var _combo: ComboBadge
 var _debug_label: Label
 var _overlay: Control
@@ -90,6 +97,7 @@ func _ready() -> void:
 	defend_y = launcher.y - cfg.ward_peak_above_launcher
 	ward = Ward.make(arena, defend_y, arena.end.y - cfg.ward_edge_from_bottom)
 	RenderingServer.set_default_clear_color(biome.edge)
+	UiKit.use(biome.theme)
 	for i in 60:
 		_tiles.append(Vector2i(state.rng.randi_range(0, 30), state.rng.randi_range(0, 50)))
 	_monsters = Node2D.new()
@@ -109,6 +117,7 @@ func _ready() -> void:
 	add_child(sfx)
 	_build_walls()
 	_build_hud()
+	_auto_left = auto_wait()
 	state.wave_index = clampi(start_wave, 0, cfg.waves.size() - 1)
 	_start_wave()
 
@@ -139,6 +148,9 @@ func _start_wave() -> void:
 	_spawn_queue = state.current_wave().spawn_order(state.rng)
 	wave_clear_pending = false
 	phase = Phase.PLAYING
+	# The boss wave: the charge slows to a stop, the defence has reached the corruption's source.
+	if state.current_wave().boss and _stop_t < 0.0:
+		_stop_t = 0.0
 	if _pause_button:
 		_pause_button.visible = not bot and not showcase
 	sfx.play(&"chime")
@@ -166,13 +178,23 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 		m.position = Vector2(arena.get_center().x if boss else state.rng.randf_range(arena.position.x + margin,
 				arena.end.x - margin), arena.position.y + r + 4.0)
 	var speed_mult := maxf(0.2, 1.0 + state.mod(&"monster_speed_bonus"))
+	# Corrupted elites: wave-queue spawns from elite_from_wave on (never pieces, summons or bosses;
+	# earlier waves draw no random number, so seeded runs before then are unchanged).
+	var elite := not boss and at == Vector2.INF and state.wave_index + 1 >= cfg.elite_from_wave \
+			and state.rng.randf() < cfg.elite_share
 	if boss:
-		m.setup(roundi(w.boss_hp * cfg.hp_scale * cfg.boss_hp_scale), w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
+		m.setup(w.boss_hp * cfg.hp_scale * cfg.boss_hp_scale, w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
+		m.park_y = arena.position.y + arena.size.y * cfg.boss_park
 	else:
-		m.setup(maxi(1, roundi(g.hp * cfg.hp_scale)), g.attack, r, g.speed * speed_mult, wob, false, defend_y, state.rng.randf() * TAU)
+		var hp := maxf(1.0, g.hp * cfg.hp_scale) * (cfg.elite_hp_mult if elite else 1.0)
+		var atk := roundi(g.attack * (cfg.elite_attack_mult if elite else 1.0))
+		m.setup(hp, atk, r, g.speed * speed_mult, wob, false, defend_y, state.rng.randf() * TAU)
+	m.is_elite = elite
+	if elite:
+		state.stats.elites += 1
 	m.ward = ward
 	m.art_scale = cfg.monster_size
-	var depth := cfg.boss_entrance_depth if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
+	var depth := cfg.boss_park if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
 	# Early waves march in calmly; the rush starts at rush_from_wave (bosses always park).
 	var rush := boss or state.wave_index + 1 >= cfg.rush_from_wave
 	m.rush_until_y = arena.position.y + arena.size.y * depth if at == Vector2.INF and rush else -INF
@@ -237,7 +259,7 @@ func _on_monster_died(m: Enemy) -> void:
 		_boss_ko()
 	elif not juice.is_stopped() and not quiet:
 		juice.hit_stop(f.kill_stop)
-	if m.burn_left > 0.0:  # is_burning() is false once dead
+	if m.burn_left > 0.0 and state.flag(&"fire_spread", cfg.fire_spread):  # is_burning() is false once dead
 		_spread_fire(m)
 	if look and look.split and phase == Phase.PLAYING:
 		state.stats.monster_splits += 1
@@ -301,7 +323,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif aiming:
 			aiming = false
 			_update_aim(event.position)
-			launch()
+			launch(true)
 		queue_redraw()
 	elif event is InputEventMouseMotion and aiming:
 		_update_aim(event.position)
@@ -322,12 +344,24 @@ func launch_speed() -> float:
 	return cfg.launch_speed * (1.0 + state.mod(&"launch_speed_bonus"))
 
 
-func launch() -> void:
+## Auto-Launch is on (the config's flag or the tree's "auto_launch" modifier).
+func auto_launch_on() -> bool:
+	return state.flag(&"auto_launch", cfg.auto_launch)
+
+
+## The home wait before an auto launch (the tree's Quick Return cuts it).
+func auto_wait() -> float:
+	return maxf(0.1, cfg.auto_wait - state.mod(&"auto_wait_cut"))
+
+
+## aimed: the player dragged this shot by hand (any manual launch, with or without Auto-Launch).
+func launch(aimed := false) -> void:
 	if phase != Phase.PLAYING or not beast_ready:
 		return
 	state.stats.shots += 1
 	beast_ready = false
 	var b := _spawn_ball(launcher, aim_dir)
+	b.aimed = aimed
 	b.skill_ready = state.skill_ready()
 	sfx.play(&"launch")
 	queue_redraw()
@@ -365,6 +399,8 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 	state.stats.monster_hits += 1
 	state.record_combo(ball.bounces)
 	ball.flash()
+	if ball.aimed:
+		state.stats.aimed_hits += 1
 	if ball.creature.on_hit_ability == &"burn" and not m.dead:
 		if not m.is_burning():
 			state.stats.burns += 1
@@ -376,7 +412,7 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 	if shield < 1.0:
 		state.stats.blocked += 1
 		Fx.ring(_fx, ball.position.lerp(m.position, 0.5), 8.0, Color(0.8, 0.8, 0.85), 0.15)
-		_damage(m, roundi(hit_damage(ball) * shield), 0, Color(0.7, 0.7, 0.75))
+		_damage(m, hit_damage(ball) * shield, 0, Color(0.7, 0.7, 0.75))
 	else:
 		_damage(m, hit_damage(ball), ball.bounces)
 	ball.monster_hits += 1
@@ -394,9 +430,10 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 	_show_combo(ball.bounces)
 
 
-## Damage of one hit: base, form and combo.
-func hit_damage(ball: CreatureBall) -> int:
-	return state.compute_damage(ball.bounces, ball.damage_scale)
+## Damage of one hit: base, form and combo; a hand-aimed launch adds the aim bonus.
+func hit_damage(ball: CreatureBall) -> float:
+	var d := state.compute_damage(ball.bounces, ball.damage_scale)
+	return d * (1.0 + state.mod(&"aim_bonus")) if ball.aimed else d
 
 
 ## Every monster hit adds 1 to the skill meter; with the meter full, this hit fires the skill
@@ -429,7 +466,7 @@ func _fire_skill(at: Vector2) -> void:
 		return
 	var c := state.beast
 	state.stats.skills += 1
-	var dmg := maxi(1, roundi(state.compute_damage(0) * state.skill("damage"))) if c.skill_params.has("damage") else 0
+	var dmg := maxf(0.1, state.compute_damage(0) * state.skill("damage")) if c.skill_params.has("damage") else 0.0
 	match c.skill:
 		&"flare_burst":
 			for m in _monsters_near(at, state.skill("radius")):
@@ -490,7 +527,7 @@ func _skill_moment(at: Vector2, col: Color) -> void:
 
 func _on_burn_tick(m: Enemy) -> void:
 	if phase == Phase.PLAYING:
-		_damage(m, cfg.burn_damage + int(state.mod(&"burn_damage_bonus")), 0, Color(1, 0.6, 0.25))
+		_damage(m, cfg.burn_damage + state.mod(&"burn_damage_bonus"), 0, Color(1, 0.6, 0.25))
 
 
 func _spread_fire(from: Enemy) -> void:
@@ -507,15 +544,17 @@ func _spread_fire(from: Enemy) -> void:
 			m.ignite(cfg.burn_time, cfg.burn_tick)
 
 
-func _damage(m: Enemy, dmg: int, combo: int, color := Color.WHITE) -> void:
+func _damage(m: Enemy, dmg: float, combo: int, color := Color.WHITE) -> void:
 	if not is_instance_valid(m) or m.dead:
 		return
-	dmg = maxi(1, roundi(dmg * m.damage_taken_mult()))
+	dmg *= m.damage_taken_mult()
+	if m.is_elite:
+		dmg *= 1.0 + state.mod(&"elite_damage")
 	state.stats.damage += dmg
 	var c := color
 	if combo >= cfg.combo_tiers[0]:
 		c = Color(1, 0.9, 0.4)
-	_float_text(m.position + Vector2(randf_range(-6, 6), -m.radius), str(dmg), c, 16 if dmg < 12 else 22)
+	_float_text(m.position + Vector2(randf_range(-6, 6), -m.radius), UiKit.num(dmg), c, 16 if dmg < 12.0 else 22)
 	m.take_damage(dmg)
 
 
@@ -539,9 +578,45 @@ func _physics_process(delta: float) -> void:
 		_cooldown -= delta
 		if _cooldown <= 0.0:
 			beast_ready = true
+			_auto_left = auto_wait()
+	if beast_ready and auto_launch_on() and not aiming and not bot:
+		_auto_step(delta)
+	for m in monsters():
+		if m.is_boss and m.parked_for >= cfg.boss_rage_time:
+			_boss_rage(m)
+			return
 	_combo.step(delta, run_time)
 	_update_aim_end()
 	queue_redraw()
+
+
+## Auto-Launch: count down the home wait (a press stops it: aiming is then true), then launch
+## at the monster nearest the launcher. With no monster on the field it keeps waiting.
+func _auto_step(delta: float) -> void:
+	_auto_left -= delta
+	if _auto_left > 0.0:
+		return
+	var best: Enemy = null
+	for m in monsters():
+		if best == null or m.position.distance_squared_to(launcher) < best.position.distance_squared_to(launcher):
+			best = m
+	if best == null:
+		return
+	var d := (best.position - launcher).normalized()
+	d.y = minf(d.y, -0.18)
+	aim_dir = d.normalized()
+	launch(false)
+
+
+## The boss's rage bar is full: it smashes the Heart and the attempt ends.
+func _boss_rage(m: Enemy) -> void:
+	state.damage_player(state.hp)
+	danger_flash = cfg.feel.danger_flash_time
+	juice.add_trauma(1.0)
+	sfx.play(&"leak")
+	Fx.ring(_fx, m.position, m.radius * 3.0, Color(1, 0.3, 0.3), 0.4)
+	_refresh_hud()
+	_game_over(false)
 
 
 ## Where the aim line first hits a wall or monster.
@@ -555,6 +630,8 @@ func _update_aim_end() -> void:
 func _process(delta: float) -> void:
 	anim_t += delta
 	_update_danger(delta)
+	_update_travel(delta)
+	_update_rage()
 	if _debug_label:
 		_debug_label.text = "fps %d" % Engine.get_frames_per_second()
 	if bot and phase == Phase.PLAYING:
@@ -562,6 +639,38 @@ func _process(delta: float) -> void:
 		if _bot_wait > 0.3:
 			_bot_wait = 0.0
 			_bot_turn()
+
+
+## The charge toward the corruption: the floor scrolls while playing and between waves, eases
+## to a stop in the boss wave, and moves at reduced_motion_share with reduce motion.
+func _update_travel(delta: float) -> void:
+	if phase != Phase.PLAYING or paused:
+		travel_speed_now = 0.0
+		return
+	var k := 1.0
+	if _stop_t >= 0.0:
+		_stop_t += delta
+		k = 1.0 - smoothstep(0.0, 1.0, _stop_t / maxf(cfg.travel_stop_time, 0.01))
+	var motion := cfg.feel.reduced_motion_share if GameData.reduce_motion else 1.0
+	travel_speed_now = cfg.travel_speed * k * motion
+	travel += travel_speed_now * delta
+
+
+## 0..1: how far into the boss wave's stop the charge is (the haze thickens with it).
+func boss_k() -> float:
+	return clampf(_stop_t / maxf(cfg.travel_stop_time, 0.01), 0.0, 1.0) if _stop_t >= 0.0 else 0.0
+
+
+func _update_rage() -> void:
+	if _rage_bar == null:
+		return
+	var boss: Enemy = null
+	for m in monsters():
+		if m.is_boss:
+			boss = m
+	_rage_bar.visible = boss != null and boss.parked_for >= 0.0 and phase == Phase.PLAYING
+	if _rage_bar.visible:
+		_rage_bar.value = boss.parked_for / maxf(cfg.boss_rage_time, 0.01)
 
 
 func _update_danger(delta: float) -> void:
@@ -608,6 +717,12 @@ func _show_pause_menu() -> void:
 	resume_b.pressed.connect(resume)
 	_esc_presses(resume_b)
 	box.add_child(resume_b)
+	var motion := _button(_motion_text(), 28)
+	motion.name = "Motion"
+	motion.pressed.connect(func() -> void:
+		GameData.reduce_motion = not GameData.reduce_motion
+		motion.text = _motion_text())
+	box.add_child(motion)
 	var restart := _button("Restart attempt", 28)
 	restart.pressed.connect(_confirm.bind("Restart this attempt?", "Restart", restart_run))
 	box.add_child(restart)
@@ -615,6 +730,10 @@ func _show_pause_menu() -> void:
 	quit.pressed.connect(_confirm.bind("Quit to the title?", "Quit", quit_to_menu))
 	box.add_child(quit)
 	resume_b.grab_focus.call_deferred()
+
+
+func _motion_text() -> String:
+	return "Motion: Reduced" if GameData.reduce_motion else "Motion: Full"
 
 
 ## Restart and Quit end the attempt, so they ask first. Esc or Cancel returns to the pause
@@ -703,7 +822,7 @@ func _show_results(won: bool, s: Dictionary) -> void:
 	wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(wave)
 	var line := UiKit.label("Time %d:%02d   Best combo x%d   Damage %d   Kills %d" % [
-			int(run_time) / 60, int(run_time) % 60, s.best_combo, s.damage, s.kills], 11)
+			int(run_time) / 60, int(run_time) % 60, s.best_combo, roundi(s.damage), s.kills], 11)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(line)
 	var retry := UiKit.button("RETRY", 32, UiKit.GREEN, 16)
@@ -752,7 +871,7 @@ func _build_hud() -> void:
 	_pause_button.pressed.connect(pause)
 	for x in [6, 11]:
 		var bar := ColorRect.new()
-		bar.color = C_UI_TEXT
+		bar.color = UiKit.tint(UiKit.TEXT)
 		bar.position = Vector2(x, 6)
 		bar.size = Vector2(3, 8)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -765,6 +884,13 @@ func _build_hud() -> void:
 	_wave_label.size = Vector2(140, 20)
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# The boss's rage, under the wave text while a parked boss lives.
+	_rage_bar = HudBar.make(120, UiKit.RED)
+	_rage_bar.name = "RageBar"
+	_rage_bar.badge_text = "!"
+	_rage_bar.position = Vector2(arena.get_center().x - 60, 22)
+	_rage_bar.visible = false
+	_hud.add_child(_rage_bar)
 	# The Heart's HP, bottom left, built at full size and shrunk into its corner.
 	_hp_bar = HudBar.make(BAR_W, UiKit.RED, "", UiKit.icon("heart"))
 	_hp_bar.name = "HeartBar"
@@ -796,7 +922,8 @@ func _label(pos: Vector2, font_size: int, parent: Node = null) -> Label:
 	var l := Label.new()
 	l.position = pos
 	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", C_UI_TEXT)
+	l.add_theme_color_override("font_color", UiKit.tint(UiKit.TEXT))
+	l.add_theme_color_override("font_outline_color", UiKit.tint(UiKit.OUTLINE))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(parent if parent else _hud).add_child(l)
 	return l
@@ -823,7 +950,7 @@ func _show_combo(combo: int) -> void:
 func _shout(text: String, time: float) -> void:
 	var l := UiKit.label(text, 33, UiKit.GOLD, 8)
 	l.name = "Shout"
-	l.add_theme_color_override("font_outline_color", UiKit.OUTLINE)
+	l.add_theme_color_override("font_outline_color", UiKit.tint(UiKit.OUTLINE))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(view.x, 44)
 	l.position = Vector2(0, arena.get_center().y - 44)
@@ -877,7 +1004,7 @@ func _open_overlay(title: String) -> VBoxContainer:
 	_overlay = Control.new()
 	_overlay.size = view
 	var dim := ColorRect.new()
-	dim.color = Color(UiKit.OUTLINE, 0.7)
+	dim.color = UiKit.tint(Color(UiKit.OUTLINE, 0.7))
 	dim.size = view
 	_overlay.add_child(dim)
 	var panel := PanelContainer.new()
@@ -913,20 +1040,62 @@ func _draw() -> void:
 	# Floor from the world's theme: painted art tiled at 1:1 if the world has it, else greybox.
 	if biome.background:
 		var tile := biome.background.get_size()
-		var y := arena.position.y
+		var y := arena.position.y - tile.y + fposmod(travel, tile.y)
 		while y < arena.end.y:
 			var x := arena.position.x
 			while x < arena.end.x:
-				var part := Vector2(minf(tile.x, arena.end.x - x), minf(tile.y, arena.end.y - y))
-				draw_texture_rect_region(biome.background, Rect2(Vector2(x, y), part), Rect2(Vector2.ZERO, part))
+				var top := maxf(y, arena.position.y)  # the first row starts above the arena: clip it
+				var part := Vector2(minf(tile.x, arena.end.x - x), minf(y + tile.y, arena.end.y) - top)
+				draw_texture_rect_region(biome.background, Rect2(Vector2(x, top), part), Rect2(Vector2(0, top - y), part))
 				x += tile.x
 			y += tile.y
 	else:
 		_draw_greybox_floor()
+	_draw_near_layer()
+	# The corruption haze at the top, where the monsters come from; thicker at the boss.
+	var hz := Color(biome.haze, minf(1.0, biome.haze.a * lerpf(1.0, cfg.feel.haze_boss_mult, boss_k())))
+	var depth := 90.0 * lerpf(1.0, cfg.feel.haze_boss_mult, boss_k() * 0.5)
 	draw_polygon(PackedVector2Array([arena.position, Vector2(arena.end.x, arena.position.y),
-			Vector2(arena.end.x, arena.position.y + 90), Vector2(arena.position.x, arena.position.y + 90)]),
-			PackedColorArray([biome.haze, biome.haze, Color(biome.haze, 0.0), Color(biome.haze, 0.0)]))
+			Vector2(arena.end.x, arena.position.y + depth), Vector2(arena.position.x, arena.position.y + depth)]),
+			PackedColorArray([hz, hz, Color(hz, 0.0), Color(hz, 0.0)]))
+	_draw_heart()
 	_draw_play()
+
+
+## Near layer of the moving battle: sparks and ash streaking down past the defence (hidden with
+## reduce motion).
+func _draw_near_layer() -> void:
+	if GameData.reduce_motion:
+		return
+	var f := cfg.feel
+	var off := travel * f.parallax_near
+	var streak := clampf(travel_speed_now * f.parallax_near * 0.12, 0.0, 8.0)
+	for i in f.near_sparks:
+		var x := arena.position.x + fposmod(i * 97.3, arena.size.x)
+		var y := arena.position.y + fposmod(i * 61.7 + off, arena.size.y)
+		var c := Color(biome.detail, 0.55 if i % 3 else 0.85)
+		draw_line(Vector2(x, y - streak - 1.0), Vector2(x, y), c, 1.0)
+
+
+## The Ember Heart under the launcher: a glowing crystal in the theme's main colour that pulses,
+## dims as the Heart loses HP and cracks below 60 %.
+func _draw_heart() -> void:
+	var r := cfg.heart_radius
+	var p := Vector2(launcher.x, minf(arena.end.y - r - 2.0, launcher.y + r + 6.0))
+	var share := float(state.hp) / maxf(1.0, state.max_hp)
+	var main := UiKit.tint(UiKit.GOLD)
+	var pulse := 0.5 + 0.5 * sin(anim_t * 3.0)
+	draw_circle(p, r * (1.6 + 0.2 * pulse), Color(main, (0.12 + 0.1 * pulse) * (0.4 + 0.6 * share)))
+	var pts := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * 0.75, 0), p + Vector2(0, r), p + Vector2(-r * 0.75, 0)])
+	draw_colored_polygon(pts, main.darkened(0.55 * (1.0 - share)))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 0.6), p + Vector2(r * 0.3, 0), p, p + Vector2(-r * 0.3, 0)]),
+			Color(1, 1, 0.85, 0.35 + 0.4 * pulse * share))
+	pts.append(pts[0])
+	draw_polyline(pts, UiKit.tint(UiKit.OUTLINE), 1.0)
+	if share < 0.6:
+		draw_line(p + Vector2(-2, -r * 0.7), p + Vector2(1, -1), UiKit.tint(UiKit.OUTLINE), 1.0)
+		if share < 0.3:
+			draw_line(p + Vector2(1, -1), p + Vector2(-1, r * 0.6), UiKit.tint(UiKit.OUTLINE), 1.0)
 
 
 ## The Heart's ward (monsters that cross it hurt the Heart): a red glow above it that rises and
@@ -955,17 +1124,29 @@ func _draw_danger_zone() -> void:
 		draw_circle(Vector2(x, ward.y_at(x)), 1.5, Color(1, 0.9, 0.6, 0.8 * shimmer))
 
 
+## The greybox floor of the moving battle: deep glowing seams (0.4x), then the ground tiles and
+## ember marks (1x), each scrolled down by the travel and wrapped.
 func _draw_greybox_floor() -> void:
 	draw_rect(arena, biome.floor)
 	var tile := biome.tile_size
+	var deep_off := travel * cfg.feel.parallax_deep
+	for i in 14:
+		var x := arena.position.x + fposmod(i * 131.0, arena.size.x)
+		var y := arena.position.y + fposmod(i * 47.0 + deep_off, arena.size.y + 40.0) - 20.0
+		draw_line(Vector2(x, y), Vector2(x + 14.0, y + 9.0), biome.deep, 2.0)
+		draw_line(Vector2(x + 14.0, y + 9.0), Vector2(x + 9.0, y + 22.0), biome.deep, 2.0)
+	var span := 52.0 * tile  # tile rows 0..50 plus a gap, wrapped
+	var off := fposmod(travel, span)
 	for t in _tiles:
-		var r := Rect2(arena.position + Vector2(t.x, t.y) * tile, Vector2(tile, tile)).intersection(arena)
+		var y := fposmod(t.y * tile + off, span)
+		var r := Rect2(arena.position + Vector2(t.x * tile, y), Vector2(tile, tile)).intersection(arena)
 		if r.has_area():
 			draw_rect(r, biome.floor_alt)
 	# Small marks (embers on the Fire floor) so the greybox floor has texture.
 	for i in _tiles.size():
 		var t := _tiles[i]
-		var p := arena.position + Vector2(t.x * 37 % int(arena.size.x), t.y * 53 % int(arena.size.y))
+		var p := arena.position + Vector2(t.x * 37 % int(arena.size.x),
+				fposmod(t.y * 53 % int(arena.size.y) + travel, arena.size.y))
 		if arena.has_point(p):
 			draw_line(p, p + Vector2(-2, -4), biome.detail, 1.0)
 			draw_line(p, p + Vector2(0, -5), biome.detail, 1.0)
@@ -975,7 +1156,7 @@ func _draw_greybox_floor() -> void:
 		while x < arena.end.x:
 			draw_line(Vector2(x, arena.position.y), Vector2(x, arena.end.y), biome.grid, 1.0)
 			x += tile
-		var y := arena.position.y
+		var y := arena.position.y + fposmod(travel, tile)
 		while y < arena.end.y:
 			draw_line(Vector2(arena.position.x, y), Vector2(arena.end.x, y), biome.grid, 1.0)
 			y += tile
@@ -1027,7 +1208,7 @@ func _draw_skill_meter() -> void:
 	if c.skill == &"":
 		return
 	var r := Rect2(launcher + Vector2(20, 4), Vector2(28, 3))
-	draw_rect(r.grow(1), Color(UiKit.OUTLINE, 0.85))
+	draw_rect(r.grow(1), UiKit.tint(Color(UiKit.OUTLINE, 0.85)))
 	var k := float(state.charge) / maxf(1.0, c.skill_charge)
-	var col := UiKit.GOLD.lerp(Color.WHITE, 0.2 + 0.2 * sin(anim_t * 10.0)) if state.skill_ready() else c.placeholder_color
+	var col := UiKit.tint(UiKit.GOLD).lerp(Color.WHITE, 0.2 + 0.2 * sin(anim_t * 10.0)) if state.skill_ready() else c.placeholder_color
 	draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * k), r.size.y)), col)

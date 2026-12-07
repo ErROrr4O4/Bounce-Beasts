@@ -117,3 +117,14 @@ extends Resource
 ## Monster-hit pitch rises this much per combo bounce, up to combo_pitch_max.
 @export var combo_pitch_step: float = 0.04
 @export var combo_pitch_max: float = 0.6
+
+@export_group("Moving battle")
+## Layer speeds as shares of RunConfig.travel_speed (docs/design/world_look.md §2).
+@export var parallax_deep: float = 0.4
+@export var parallax_near: float = 1.8
+## Sparks and ash streaking past on the near layer.
+@export var near_sparks: int = 26
+## The corruption haze at the top is this much stronger in the boss wave.
+@export var haze_boss_mult: float = 2.0
+## With reduce motion on, the floor moves at this share of its speed (near layer hidden).
+@export var reduced_motion_share: float = 0.25

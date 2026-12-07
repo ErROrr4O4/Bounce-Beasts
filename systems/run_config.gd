@@ -102,12 +102,42 @@ func combo_tier_bonus(bounces: int) -> float:
 ## early chapter is calm (owner, 2026-12-07). 0 = rush from the start.
 @export var rush_from_wave: int = 10
 @export var entrance_ease: float = 30.0
-## Bosses stop their entrance higher up (share of the arena height).
-@export var boss_entrance_depth: float = 0.15
+
+@export_group("Boss")
+## The boss rushes in to this line (share of the arena height) and parks there, leaving a gap
+## above it for wall bounces; it never marches to the ward (fire_chapter_prototype.md §3).
+@export var boss_park: float = 0.18
+## Seconds the boss may live after parking; then it smashes the Heart and the attempt ends.
+@export var boss_rage_time: float = 90.0
+
+@export_group("Corrupted elites")
+## From this wave (1-based) each wave-queue spawn is an elite with chance elite_share: a dark
+## aura, elite_hp_mult x HP and elite_attack_mult x attack. Split pieces, summons and bosses never.
+@export var elite_from_wave: int = 6
+@export_range(0.0, 1.0) var elite_share: float = 0.15
+@export var elite_hp_mult: float = 2.5
+@export var elite_attack_mult: float = 1.5
+
+@export_group("Heart and launching")
+## The Ember Heart drawn at the bottom centre under the launcher.
+@export var heart_radius: float = 9.0
+## Auto-Launch: home and ready, the beast waits auto_wait seconds, then launches at the monster
+## nearest the launcher. On if this flag or the tree's "auto_launch" modifier is set.
+@export var auto_launch: bool = false
+@export var auto_wait: float = 1.0
+## Burning monsters that die set their neighbours on fire. On if this flag or the tree's
+## "fire_spread" modifier (Wildfire) is set; off by default.
+@export var fire_spread: bool = false
+
+@export_group("Moving battle")
+## The defence charges the corruption (world_look.md §2): the floor scrolls down at this speed
+## (px/s, ground layer) and eases to a stop over travel_stop_time when the boss wave starts.
+@export var travel_speed: float = 28.0
+@export var travel_stop_time: float = 2.5
 
 @export_group("Abilities")
 ## Emberhorn sets monsters burning: burn_damage every burn_tick seconds for burn_time.
-@export var burn_damage: int = 1
+@export var burn_damage: float = 1.0
 @export var burn_tick: float = 0.5
 @export var burn_time: float = 3.0
 ## A burning monster that dies sets monsters within this radius on fire.

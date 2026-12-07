@@ -33,6 +33,13 @@ const TESTS := [
 	"test_wave_mix",
 	"test_monster_behaviours",
 	"test_text_fits_font",
+	"test_world_theme",
+	"test_moving_battle",
+	"test_decimal_damage",
+	"test_fire_spread_flag",
+	"test_auto_launch_and_aim",
+	"test_boss_park_and_rage",
+	"test_elites",
 ]
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -131,7 +138,7 @@ func test_damage_formula() -> bool:
 	var no_combo := r.compute_damage(0)
 	check(no_combo == c.base_damage + c.form_damage_bonus(r.form), "no combo = base damage")
 	check(r.compute_damage(10) > no_combo, "combo raises damage")
-	check(r.compute_damage(0, 0.1) >= 1, "damage is at least 1")
+	check(r.compute_damage(0, 0.001) >= 0.1, "damage is at least 0.1")
 	r.modifiers[&"damage_bonus"] = 1.0
 	check(r.compute_damage(0) == no_combo + 1, "a tree bonus adds to the base")
 	return true
@@ -795,9 +802,9 @@ func test_monster_behaviours() -> bool:
 	check(m.shield_factor(Vector2(290, 195)) == 1.0, "a hit from the side or above is full")
 	var b: CreatureBall = run._spawn_ball(Vector2(320, 222), Vector2.UP)
 	b.bounces = 0
-	var full: int = run.hit_damage(b)
+	var full: float = run.hit_damage(b)
 	run._on_hit_monster(b, m)
-	check(9999 - m.hp == maxi(1, roundi(full * 0.25)), "the run applies the shield (%d of %d)" % [9999 - m.hp, full])
+	check(is_equal_approx(9999 - m.hp, full * 0.25), "the run applies the shield (%s of %s)" % [9999 - m.hp, full])
 	b.free()
 	m.free()
 	var hop := MonsterData.new()
@@ -910,3 +917,207 @@ func _collect_files(dir: String, out: Array[String]) -> void:
 			out.append(dir.path_join(f))
 	for d in DirAccess.get_directories_at(dir):
 		_collect_files(dir.path_join(d), out)
+
+
+## Step 3 (docs/design/world_look.md §4) --------------------------------------------------------
+
+func _boss_wave(cfg: RunConfig) -> int:
+	for i in cfg.waves.size():
+		if cfg.waves[i].boss:
+			return i
+	return cfg.waves.size() - 1
+
+
+func test_world_theme() -> bool:
+	var t: WorldTheme = load("res://data/themes/fire.tres")
+	UiKit.use(t)
+	check(UiKit.tint(UiKit.WOOD) == t.neutral and UiKit.tint(UiKit.WOOD_DARK) == t.well_fill, "wood roles map to Fire")
+	check(UiKit.tint(UiKit.GREEN) == t.good and UiKit.tint(UiKit.RED) == t.bad, "green and red map to good and bad")
+	check(UiKit.tint(UiKit.OUTLINE) == t.panel_edge and UiKit.tint(UiKit.TEXT) == t.text, "outline and text map")
+	check(UiKit.tint(UiKit.INK) == t.card_text and UiKit.tint(UiKit.CREAM) == t.card_fill, "card roles map")
+	check(UiKit.tint(Color(UiKit.OUTLINE, 0.5)).a == 0.5, "tint keeps alpha")
+	var other := Color(0.12, 0.34, 0.56)
+	check(UiKit.tint(other) == other, "other colours pass through")
+	var l := UiKit.label("Hi")
+	check(l.get_theme_color("font_color") == t.text, "a label under Fire uses Fire text")
+	l.free()
+	var b := UiKit.button("Go")
+	var sb := b.get_theme_stylebox("normal")
+	check(sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color == t.neutral, "a button under Fire is a Fire plate")
+	b.free()
+	UiKit.use(null)
+	check(UiKit.tint(UiKit.WOOD) == UiKit.WOOD, "use(null) restores the wood look")
+	var run: Node = await _run(3)
+	check(UiKit.theme == t, "the run wears its world's theme")
+	run.pause()
+	check(run._overlay != null and UiKit.theme == t, "the pause menu opens under Fire")
+	run.resume()
+	run.free()
+	UiKit.use(null)
+	return true
+
+
+func test_moving_battle() -> bool:
+	var gd: Node = root.get_node("GameData")
+	var run: Node = await _run(3)
+	var cfg: RunConfig = run.cfg
+	var t0: float = run.travel
+	run._update_travel(1.0)
+	check(is_equal_approx(run.travel - t0, cfg.travel_speed), "the floor scrolls while playing (%.1f)" % (run.travel - t0))
+	run.paused = true
+	var t: float = run.travel
+	run._update_travel(1.0)
+	check(run.travel == t, "no scroll while paused")
+	run.paused = false
+	gd.reduce_motion = true
+	run._update_travel(1.0)
+	check(is_equal_approx(run.travel - t, cfg.travel_speed * cfg.feel.reduced_motion_share), "reduce motion slows the floor")
+	gd.load_game()
+	check(gd.reduce_motion, "reduce motion saves and loads")
+	gd.reduce_motion = false
+	run.free()
+	var boss: Node = await _run(3, _boss_wave(cfg))
+	for i in 600:
+		if boss._stop_t >= 0.0:
+			break
+		await physics_frame
+	check(boss._stop_t >= 0.0, "the boss wave starts the stop")
+	var steps := int((cfg.travel_stop_time + 0.5) / 0.1)
+	for i in steps:
+		boss._update_travel(0.1)
+	var t2: float = boss.travel
+	boss._update_travel(0.1)
+	check(boss.travel_speed_now == 0.0 and boss.travel == t2, "the charge stops within travel_stop_time + 0.5 s")
+	check(boss.boss_k() == 1.0, "the haze is at its boss strength")
+	boss.free()
+	return true
+
+
+func test_decimal_damage() -> bool:
+	var run: Node = await _empty_run()
+	var m := _monster_at(run, Vector2(320, 150))
+	m.max_hp = 10.0
+	m.hp = 10.0
+	run._damage(m, 2.5, 0)
+	check(is_equal_approx(m.hp, 7.5), "a 2.5 hit leaves 7.5 of 10 (%s)" % m.hp)
+	check(is_equal_approx(run.state.stats.damage, 2.5), "stats keep decimals")
+	check(UiKit.num(7.5) == "7.5" and UiKit.num(12.0) == "12" and UiKit.num(3.0) == "3", "num shows 7.5, 12, 3")
+	run.free()
+	return true
+
+
+func _burning_kill(on: bool) -> int:
+	var run: Node = await _empty_run()
+	if on:
+		run.state.modifiers[&"fire_spread"] = 1.0
+	var a := _monster_at(run, Vector2(320, 150))
+	var b := _monster_at(run, Vector2(330, 150))
+	a.ignite(3.0, 0.5)
+	a.take_damage(a.hp + 1.0)
+	await physics_frame
+	var n: int = run.state.stats.spreads
+	b.free()
+	run.free()
+	return n
+
+
+func test_fire_spread_flag() -> bool:
+	check(await _burning_kill(false) == 0, "fire does not spread with the flag off")
+	check(await _burning_kill(true) > 0, "fire spreads with fire_spread on")
+	return true
+
+
+func test_auto_launch_and_aim() -> bool:
+	var off: Node = await _run(3)
+	for i in 180:
+		await physics_frame
+	check(off.state.stats.shots == 0, "no launch without input when Auto-Launch is off")
+	off.free()
+	var on: Node = await _run(3)
+	on.state.modifiers[&"auto_launch"] = 1.0
+	for i in 180:
+		await physics_frame
+	check(on.state.stats.shots > 0, "Auto-Launch launches with no input")
+	on.free()
+	var run: Node = await _run(3)
+	run.state.modifiers[&"auto_launch"] = 1.0
+	run.state.modifiers[&"aim_bonus"] = 0.25
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = run.launcher + Vector2(30, -80)
+	run._unhandled_input(press)
+	for i in 120:
+		await physics_frame
+	check(run.state.stats.shots == 0, "a press stops the auto timer")
+	var release := press.duplicate()
+	release.pressed = false
+	run._unhandled_input(release)
+	check(run.state.stats.shots == 1, "the release launches by hand")
+	var ball: CreatureBall = run._balls.get_child(0)
+	check(ball.aimed, "a hand launch is aimed")
+	var plain: float = run.state.compute_damage(ball.bounces, ball.damage_scale)
+	check(is_equal_approx(run.hit_damage(ball), plain * 1.25), "an aimed hit deals x1.25 with aim_bonus 0.25")
+	run.free()
+	return true
+
+
+func test_boss_park_and_rage() -> bool:
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	var keep := cfg.boss_rage_time
+	cfg.boss_rage_time = 999.0
+	var run: Node = await _run(3, _boss_wave(cfg))
+	for m in run.monsters():
+		m.free()
+	run.spawned = 999
+	var boss: Enemy = run._spawn_monster(true)
+	boss.max_hp = 1e6
+	boss.hp = 1e6
+	for i in 240:
+		await physics_frame
+	check(boss.parked_for >= 0.0, "the boss reaches its park line")
+	var y := boss.position.y
+	for i in 300:
+		await physics_frame
+	check(absf(boss.position.y - y) < 0.5 and boss.position.y < run.defend_y - 40.0, "the boss stays parked for 5 s")
+	check(run._rage_bar.visible, "the rage bar shows")
+	cfg.boss_rage_time = boss.parked_for + 0.5
+	for i in 60:
+		await physics_frame
+	check(run.phase == run.Phase.GAME_OVER and run.state.is_dead(), "a full rage bar ends the attempt")
+	cfg.boss_rage_time = keep
+	run.free()
+	return true
+
+
+func test_elites() -> bool:
+	var run: Node = await _empty_run()
+	var cfg: RunConfig = run.cfg
+	# The prototype chapter has 5 waves (elites from wave 6 arrive with step 4's chapter data), so
+	# the test moves the start wave down for its rolls and restores it.
+	var keep := cfg.elite_from_wave
+	cfg.elite_from_wave = 2
+	run.state.wave_index = 0
+	var m: Enemy = run._spawn_monster(false)
+	check(not m.is_elite and run.state.stats.elites == 0, "no elite before elite_from_wave")
+	m.free()
+	run.state.wave_index = 1
+	run.state.rng.seed = 7
+	var hp_plain := -1.0
+	var hp_elite := -1.0
+	for i in 1000:
+		var e: Enemy = run._spawn_monster(false)
+		if e.is_elite:
+			hp_elite = e.max_hp
+		else:
+			hp_plain = e.max_hp
+		e.free()
+	var share: float = run.state.stats.elites / 1000.0
+	check(absf(share - cfg.elite_share) <= 0.03, "elites roll %.1f%% (share %.0f%%)" % [share * 100.0, cfg.elite_share * 100.0])
+	check(is_equal_approx(hp_elite, hp_plain * cfg.elite_hp_mult), "an elite has elite_hp_mult x the HP")
+	var piece: Enemy = run._spawn_monster(false, null, Vector2(320, 150))
+	check(not piece.is_elite, "split pieces and summons are never elite")
+	piece.free()
+	cfg.elite_from_wave = keep
+	run.free()
+	return true

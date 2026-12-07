@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WorldTheme" format=3]
+
+[ext_resource type="Script" path="res://systems/world_theme.gd" id="1_wt"]
+
+[resource]
+script = ExtResource("1_wt")
+id = &"fire"
+panel_fill = Color(0.113725, 0.0784314, 0.0862745, 1)
+panel_rim = Color(1, 0.478431, 0.164706, 1)
+panel_glow = Color(1, 0.42, 0.1, 0.35)
+panel_edge = Color(0.0392157, 0.0196078, 0.0235294, 1)
+well_fill = Color(0.0705882, 0.0470588, 0.0509804, 1)
+card_fill = Color(0.168627, 0.109804, 0.109804, 1)
+card_text = Color(0.964706, 0.85098, 0.721569, 1)
+ribbon_fill = Color(0.556863, 0.141176, 0.0705882, 1)
+rim_light = Color(1, 0.690196, 0.478431, 1)
+text = Color(0.984314, 0.913725, 0.839216, 1)
+accent = Color(1, 0.698039, 0.219608, 1)
+neutral = Color(0.231373, 0.14902, 0.141176, 1)
+main = Color(0.941176, 0.603922, 0.109804, 1)
+good = Color(0.788235, 0.376471, 0.121569, 1)
+bad = Color(0.619608, 0.121569, 0.164706, 1)

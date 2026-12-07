@@ -14,7 +14,7 @@ var max_hp: int
 var wave_index := 0
 ## Run-wide bonuses by name (the upgrade tree fills these, fire_chapter_prototype.md §5).
 var modifiers: Dictionary = {}  # StringName -> float
-var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0,
+var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0.0, "aimed_hits": 0, "elites": 0,
 	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0,
 	"monster_splits": 0, "summons": 0, "blocked": 0, "skills": 0}
 ## Skill charge: monster hits since the skill last fired, kept between launches and waves
@@ -44,6 +44,12 @@ func mod(key: StringName) -> float:
 	return modifiers.get(key, 0.0)
 
 
+## A rule the tree can switch on: the config's flag or a modifier above 0 ("fire_spread",
+## "auto_launch"); the shared run_config.tres is never edited.
+func flag(key: StringName, base: bool) -> bool:
+	return base or mod(key) > 0.0
+
+
 ## A skill number plus what the tree added to it ("skill.<key>").
 func skill(key: String) -> float:
 	return beast.skill_param(key) + mod(StringName("skill.%s" % key))
@@ -59,10 +65,11 @@ func art() -> CreatureArt:
 	return beast.art(form)
 
 
-func compute_damage(combo: int, scale := 1.0) -> int:
+## Damage of a hit, as a decimal (world_look.md §3): small % bonuses always count. At least 0.1.
+func compute_damage(combo: int, scale := 1.0) -> float:
 	var base := (beast.base_damage + beast.form_damage_bonus(form) + mod(&"damage_bonus")) * scale
 	var mult := (1.0 + combo * (config.combo_step + mod(&"combo_step_bonus"))) * config.combo_tier_bonus(combo)
-	return maxi(1, roundi(base * mult))
+	return maxf(0.1, base * mult)
 
 
 func damage_player(amount: int) -> void:

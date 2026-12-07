@@ -18,6 +18,9 @@ const GOLD_DARK := Color("c9902e")
 const GREEN := Color("4f8a3c")       # confirm / level up
 const RED := Color("b03a2e")         # pull / danger
 const DANGER := RED
+## The active world's UI look (docs/design/world_look.md §1); null = the wood look. The colour
+## constants above are role keys: tint() turns them into the theme's colours.
+static var theme: WorldTheme
 const ICON_DIR := "res://assets/ui/icons/"
 const BUTTON_DIR := "res://assets/ui/buttons/"
 const PANEL_DIR := "res://assets/ui/panels/"
@@ -26,9 +29,47 @@ const RARITY_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const RARITY_COLORS := [Color("a9bfae"), Color("5fa8f0"), Color("b07cf0"), Color("ffc93c")]
 
 
+## Sets the world's UI look for every screen built from now on; null restores wood.
+static func use(t: WorldTheme) -> void:
+	theme = t
+
+
+## The active theme's colour for a role constant (WOOD, GOLD, RED, OUTLINE, ...); any other
+## colour (a creature's, a rarity's) comes back unchanged, and so does everything without a theme.
+## Alpha is kept, so Color(UiKit.OUTLINE, 0.7) stays 70 %.
+static func tint(c: Color) -> Color:
+	if theme == null:
+		return c
+	var opaque := Color(c, 1.0)
+	var out := c
+	match opaque:
+		WOOD: out = theme.neutral
+		WOOD_DARK: out = theme.well_fill
+		WOOD_LIGHT, EDGE: out = theme.rim_light
+		GOLD: out = theme.accent
+		GOLD_DARK: out = theme.main
+		GREEN: out = theme.good
+		RED: out = theme.bad
+		OUTLINE: out = theme.panel_edge
+		TEXT: out = theme.text
+		CREAM, CREAM_DARK: out = theme.card_fill
+		INK: out = theme.card_text
+	return Color(out, c.a * out.a)
+
+
+## A damage or HP number: one decimal under 10 (no trailing .0), else rounded.
+static func num(x: float) -> String:
+	if absf(x) < 10.0:
+		var s := "%.1f" % x
+		return s.trim_suffix(".0")
+	return str(roundi(x))
+
+
 ## Chunky wood box: rim, thicker bottom edge for depth, dark outer edge.
 static func box(fill: Color, border: Color, width := 3, radius := 6) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
+	fill = tint(fill)
+	border = tint(border)
 	sb.bg_color = fill
 	sb.border_color = border
 	sb.set_border_width_all(width)
@@ -37,7 +78,7 @@ static func box(fill: Color, border: Color, width := 3, radius := 6) -> StyleBox
 		sb.draw_center = false
 	elif width > 0:
 		sb.border_width_bottom = width + 2
-		sb.shadow_color = OUTLINE
+		sb.shadow_color = tint(OUTLINE)
 		sb.shadow_size = 2
 	sb.set_corner_radius_all(radius)
 	sb.set_content_margin_all(6)
@@ -52,7 +93,9 @@ static func card() -> StyleBox:
 ## Painted panel art (assets/ui/panels/, PixelLab) as a 9-slice: wood (window board, its planks
 ## tiled), cream (parchment card), ribbon (red title plate), well (dark inset for counters and
 ## the battle HUD). Content margins match the old flat boxes so layouts don't move.
-static func panel(kind: StringName) -> StyleBoxTexture:
+static func panel(kind: StringName) -> StyleBox:
+	if theme:
+		return _theme_panel(kind)
 	var sb := StyleBoxTexture.new()
 	var path := PANEL_DIR + String(kind) + ".png"
 	sb.texture = load(path)
@@ -63,6 +106,21 @@ static func panel(kind: StringName) -> StyleBoxTexture:
 	sb.texture_margin_bottom = m
 	if kind == &"wood":
 		sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	sb.set_content_margin_all(6)
+	return sb
+
+
+## A panel in the world's look: its fill, an ember rim and a soft outer glow.
+static func _theme_panel(kind: StringName) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = {&"wood": theme.panel_fill, &"well": theme.well_fill, &"cream": theme.card_fill,
+			&"ribbon": theme.ribbon_fill}.get(kind, theme.panel_fill)
+	sb.border_color = theme.panel_rim if kind != &"well" else theme.panel_rim.darkened(0.45)
+	sb.set_border_width_all(2 if kind != &"cream" else 1)
+	sb.set_corner_radius_all(3)
+	if kind == &"wood":
+		sb.shadow_color = theme.panel_glow
+		sb.shadow_size = 6
 	sb.set_content_margin_all(6)
 	return sb
 
@@ -85,8 +143,10 @@ static func label(text: String, size := 16, color := TEXT, outline := 3) -> Labe
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_color", tint(color))
 	l.add_theme_constant_override("outline_size", outline)
+	if theme:
+		l.add_theme_color_override("font_outline_color", theme.panel_edge)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -94,7 +154,7 @@ static func label(text: String, size := 16, color := TEXT, outline := 3) -> Labe
 ## Big title text: gold, thick outline, drop shadow.
 static func title(text: String, size := 33) -> Label:
 	var l := label(text, size, GOLD, 10)
-	l.add_theme_color_override("font_shadow_color", Color(OUTLINE, 0.8))
+	l.add_theme_color_override("font_shadow_color", tint(Color(OUTLINE, 0.8)))
 	l.add_theme_constant_override("shadow_offset_y", 3)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
@@ -107,16 +167,21 @@ static func button(text: String, height := 48.0, fill := WOOD, size := 22) -> Bu
 	b.text = text
 	b.custom_minimum_size = Vector2(0, height)
 	b.add_theme_font_size_override("font_size", size)
+	if theme:
+		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(st, theme.text)
+		b.add_theme_color_override("font_outline_color", theme.panel_edge)
 	if plate(fill) != null:
 		_style_plate(b, fill)
 		return b
 	var border := fill.lightened(0.35) if fill != WOOD else EDGE
+	fill = tint(fill)
 	b.add_theme_stylebox_override("normal", box(fill, border, 3, 6))
 	b.add_theme_stylebox_override("hover", box(fill.lightened(0.1), border.lightened(0.2), 3, 6))
 	var pressed := box(fill.darkened(0.2), border, 3, 6)
 	pressed.content_margin_top = 7
 	b.add_theme_stylebox_override("pressed", pressed)
-	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, GOLD, 3, 6))
+	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, tint(GOLD), 3, 6))
 	return b
 
 
@@ -135,7 +200,9 @@ static func style_primary(b: Button) -> void:
 ## The painted button plate for a UI colour (assets/ui/buttons/, PixelLab), drawn as a 9-slice
 ## so any size keeps its rim, corners and bottom bevel; null for colours without a plate.
 ## state: normal, hover, pressed or disabled.
-static func plate(fill: Color, state := &"normal") -> StyleBoxTexture:
+static func plate(fill: Color, state := &"normal") -> StyleBox:
+	if theme:
+		return _theme_plate(fill, state)
 	var kind := ""
 	if fill == WOOD or fill == WOOD_DARK:
 		kind = "wood"
@@ -150,6 +217,43 @@ static func plate(fill: Color, state := &"normal") -> StyleBoxTexture:
 	if kind == "":
 		return null
 	return plate_tex(load(BUTTON_DIR + kind + ".png"), state)
+
+
+## A button plate in the world's look for a role colour (null for other colours): its role
+## fill, a light rim, a darker bottom bevel; same margins as the painted plates.
+static func _theme_plate(fill: Color, state: StringName) -> StyleBoxFlat:
+	var f: Color
+	match fill:
+		WOOD, WOOD_DARK, WOOD_LIGHT: f = theme.neutral
+		GOLD, GOLD_DARK: f = theme.main
+		GREEN: f = theme.good
+		RED: f = theme.bad
+		_: return null
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = f
+	sb.border_color = f.lightened(0.4) if f != theme.neutral else theme.panel_rim.darkened(0.25)
+	sb.set_border_width_all(2)
+	sb.border_width_bottom = 4
+	sb.set_corner_radius_all(3)
+	sb.shadow_color = theme.panel_edge
+	sb.shadow_size = 1
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 8
+	match state:
+		&"hover":
+			sb.bg_color = f.lightened(0.12)
+			sb.shadow_color = theme.panel_glow
+			sb.shadow_size = 4
+		&"pressed":
+			sb.bg_color = f.darkened(0.2)
+			sb.border_width_bottom = 2
+			sb.content_margin_top = 6
+			sb.content_margin_bottom = 5
+		&"disabled":
+			sb.bg_color = Color(f.darkened(0.4), 0.85)
+	return sb
 
 
 ## A painted plate (any 9-sliceable button art, 8 px rim, 11 px bottom bevel) in a button state.
@@ -179,7 +283,7 @@ static func plate_tex(tex: Texture2D, state := &"normal") -> StyleBoxTexture:
 static func _style_plate(b: Button, fill: Color) -> void:
 	for st in [&"normal", &"hover", &"pressed", &"disabled"]:
 		b.add_theme_stylebox_override(st, plate(fill, st))
-	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, Color("fff3a6"), 2, 8))
+	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, theme.accent if theme else Color("fff3a6"), 2, 8))
 
 
 ## A button on its own painted plate (the summon buttons), with an optional icon left of the text.

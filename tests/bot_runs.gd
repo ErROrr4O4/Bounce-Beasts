@@ -9,7 +9,8 @@ extends SceneTree
 const RUN_SCENE := "res://scenes/run/run.tscn"
 const CONFIG_PATH := "res://data/run/run_config.tres"
 ## Run stats that prove the beast's ability fired at least once in a batch.
-const ABILITY_STATS := {&"burn": ["burns", "spreads"]}
+## (Fire spread is off until the tree turns it on, docs/design/world_look.md §3.)
+const ABILITY_STATS := {&"burn": ["burns"]}
 const MAX_FRAMES_PER_RUN := 60 * 60 * 15  # 15 simulated minutes
 
 var results: Array[Dictionary] = []

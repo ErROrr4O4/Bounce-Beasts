@@ -26,6 +26,12 @@ var sound_on := true:
 		sound_on = v
 		AudioServer.set_bus_mute(0, not v)
 		save_now()
+## Reduce motion (saved): the moving battle floor slows and the streaking sparks hide
+## (docs/design/world_look.md §2).
+var reduce_motion := false:
+	set(v):
+		reduce_motion = v
+		save_now()
 ## Reduce flashing (saved): white flashes become a soft tint (WCAG 2.3.1).
 var reduce_flashing := false:
 	set(v):
@@ -89,7 +95,7 @@ func load_game() -> void:
 ## Everything that is saved, as plain data.
 func capture() -> Dictionary:
 	return {"version": SaveGame.VERSION, "saved_at": SaveGame.now(),
-		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing}}
+		"settings": {"sound": sound_on, "reduce_flashing": reduce_flashing, "reduce_motion": reduce_motion}}
 
 
 func apply(d: Dictionary) -> void:
@@ -98,6 +104,7 @@ func apply(d: Dictionary) -> void:
 	var s: Dictionary = d.get("settings", {})
 	sound_on = bool(s.get("sound", true))
 	reduce_flashing = bool(s.get("reduce_flashing", false))
+	reduce_motion = bool(s.get("reduce_motion", false))
 	_loading = was
 
 

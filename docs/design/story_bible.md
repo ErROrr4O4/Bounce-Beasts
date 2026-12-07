@@ -7,6 +7,9 @@ characters, names, plots or wording.
 
 - The **Shadow** is corrupt; its corruption spreads into the Fire, Earth, Water and Air worlds
   and turns their beasts into monsters that attack each world's **Elemental Heart**.
+- **Each battle is a charge** (owner, 2026-12-07): the hero carries its world's Heart toward the
+  source of the corruption, fighting through the monsters it sends; the boss waits where the
+  corruption springs from (`docs/design/world_look.md` §2).
 - The **Light**, through its beast **Aurelhorn**, guides the four heroes (Emberhorn, Terrahorn,
   Ripplehorn, Galehorn) against the Shadow.
 - Truth: the Light corrupted the Shadow and used the corruption, and the heroes, to steal

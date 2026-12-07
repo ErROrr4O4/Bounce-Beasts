@@ -79,7 +79,7 @@ func _burst(n: int) -> void:
 	for i in n:
 		var a := randf() * TAU
 		_sparks.append([Vector2(W / 2.0, H / 2.0) + Vector2(cos(a) * W * 0.4, sin(a) * H * 0.4),
-				Vector2(cos(a), sin(a)) * randf_range(30, 60), 0.45, _hot() if tier >= 2 else UiKit.GOLD, tier >= 3])
+				Vector2(cos(a), sin(a)) * randf_range(30, 60), 0.45, _hot() if tier >= 2 else UiKit.tint(UiKit.GOLD), tier >= 3])
 
 
 func _hot() -> Color:
@@ -90,8 +90,8 @@ func _hot() -> Color:
 
 func _text_color() -> Color:
 	match tier:
-		0: return UiKit.TEXT
-		1: return UiKit.GOLD
+		0: return UiKit.tint(UiKit.TEXT)
+		1: return UiKit.tint(UiKit.GOLD)
 		2: return FIRE[int(_t * 12.0) % FIRE.size()]
 		_: return Color.from_hsv(fposmod(_t * 0.8, 1.0) * 0.17, 0.7, 1.0)
 
@@ -107,21 +107,21 @@ func _draw() -> void:
 			var r := Rect2(Vector2.ZERO, size).grow(3 + i * 3)
 			draw_rect(r, Color(glow, glow.a / (i + 1)))
 	# Wood plate; gold rim from tier 1.
-	draw_rect(Rect2(Vector2.ZERO, size).grow(2), UiKit.OUTLINE)
-	draw_rect(Rect2(Vector2.ZERO, size).grow(1), UiKit.GOLD if tier >= 1 else UiKit.EDGE)
-	draw_rect(Rect2(Vector2.ZERO, size), UiKit.WOOD_DARK)
-	draw_rect(Rect2(0, 0, W, 2), UiKit.WOOD)
+	draw_rect(Rect2(Vector2.ZERO, size).grow(2), UiKit.tint(UiKit.OUTLINE))
+	draw_rect(Rect2(Vector2.ZERO, size).grow(1), UiKit.tint(UiKit.GOLD) if tier >= 1 else UiKit.tint(UiKit.EDGE))
+	draw_rect(Rect2(Vector2.ZERO, size), UiKit.tint(UiKit.WOOD_DARK))
+	draw_rect(Rect2(0, 0, W, 2), UiKit.tint(UiKit.WOOD))
 	var font := ThemeDB.fallback_font
 	var txt := "x%d BOUNCE" % combo
 	var base := Vector2(0, H - 7)
-	draw_string_outline(font, base, txt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, 6, UiKit.OUTLINE)
+	draw_string_outline(font, base, txt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, 6, UiKit.tint(UiKit.OUTLINE))
 	draw_string(font, base, txt, HORIZONTAL_ALIGNMENT_CENTER, W, 22, _text_color())
 	# Twinkles at the corners (tier 1+).
 	if tier >= 1:
 		for i in 2:
 			var on := fposmod(_t * 3.0 + i * 0.5, 1.0) < 0.5
 			if on:
-				_star(Vector2(4 if i == 0 else W - 4, 2 if i == 0 else H - 2), 3.0, UiKit.GOLD)
+				_star(Vector2(4 if i == 0 else W - 4, 2 if i == 0 else H - 2), 3.0, UiKit.tint(UiKit.GOLD))
 	for sp in _sparks:
 		var c: Color = sp[3]
 		c.a = clampf(sp[2] / 0.3, 0.0, 1.0)
@@ -133,7 +133,7 @@ func _draw() -> void:
 	if tier >= 0:
 		var tag := "x%s DAMAGE" % String.num(run_cfg.combo_tier_bonus(combo), 2)
 		var tp := Vector2(4, H + 16)
-		draw_string_outline(font, tp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, UiKit.OUTLINE)
+		draw_string_outline(font, tp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, UiKit.tint(UiKit.OUTLINE))
 		draw_string(font, tp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, _text_color())
 
 

@@ -33,6 +33,8 @@ var fence_y := INF
 var ward: Ward = null
 ## Its skill meter is full: the next monster hit fires the skill (glows in flight).
 var skill_ready := false
+## Launched by the player's own drag (not Auto-Launch or the bot): its hits get the aim bonus.
+var aimed := false
 var timeout := 9.0
 var min_vertical := 0.22
 

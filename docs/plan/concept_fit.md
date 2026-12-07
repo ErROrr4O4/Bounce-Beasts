@@ -13,14 +13,14 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 |---|---|---|---|
 | 1 | Title screen is the old phone painting and wooden logo (berries, wood sign) | New fantasy title painting and logo for PC | Art phase (phase 2) |
 | 2 | Emberhorn uses the old Ember Fox sprites; its forms "Blazehorn" and "Solhorn" are placeholder names | Final Emberhorn art and form names (PixelLab + cleanup) | Phase 2 |
-| 3 | Fire arena is a greybox floor; no Ember Heart drawn at the core | Fire arena art, Ember Heart sprite under the ward | Step 3 (Heart greybox), phase 2 (art) |
-| 4 | Monsters are the meadow Gloom set (Gloomlet, Murkbat, Shadebeetle, Gloom King) | Fire monsters and elites | Step 3 (elites greybox), phase 2 (art) |
-| 5 | UI is the phone wood-and-cream kit (buttons, panels) | Fantasy UI set; STYLE.md restyle (needs the owner's yes) | Art phase |
+| 3 | Fire arena, its moving layers and the Ember Heart are greybox shapes drawn in code | Painted Fire floor layers and an Ember Heart sprite (same code paths, `world_look.md` §2) | Phase 2 (art) |
+| 4 | Monsters are the meadow Gloom set (Gloomlet, Murkbat, Shadebeetle, Gloom King) | Fire monsters and elite art | Phase 2 (art) |
+| 13 | Corrupted elites are built but never appear: they start at wave 6 and the prototype chapter has 5 waves | The 15-wave Fire chapter data | Step 4 |
+| 14 | The boss's rage ends the attempt but pays no Valor per HP share yet | Valor on the results | Step 4 |
+| 5 | UI wears the Fire theme, but as flat code-drawn panels and buttons; the wood textures remain for screens with no theme | Painted Fire panel and button art on `WorldTheme`; STYLE.md restyle (needs the owner's yes) | Art phase |
 | 6 | STYLE.md still describes the phone screens (summon banners, hub) | Rewrite for the PC look | Art phase, with the owner |
 | 7 | No Valor counter, upgrade tree or best-wave on results | Valor, tree screen and results with Valor | Step 4 |
-| 8 | One Emberhorn loses every attempt on wave 3 (bot: 0 % wins, 20 runs): the waves were tuned for a 3-beast squad | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
-| 9 | Launch is manual every shot | Auto-launch option from the tree | Step 3 |
-| 10 | Damage is whole numbers | Decimal damage for the tree's small steps | Step 3 |
+| 8 | One Emberhorn loses every attempt on wave 3 (bot: 0 % wins, 20 runs, again after step 3): the waves were tuned for a 3-beast squad | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
 | 11 | No music; sounds are the phone set | Fire music (licence open, business doc §6) | Phase 2 |
 | 12 | `assets/ui/icons/` still holds a few phone upgrade icons (claws, momentum, snail, launch, gear) | Replace or drop when the tree icons are made | Step 4 |
 
@@ -36,3 +36,9 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | Phone screens (hub, summon, shop, quests, mail, login gift, pet, beast info, evolve, guides, comics) | Removed (kept on the `mobile` branch) | 2026-12-07 |
 | Touch input, Android back button, phone builds only | Mouse and Esc, touch emulation off, Windows and Linux builds | 2026-12-07 |
 | "Tap to start" | "Click to start" | 2026-12-07 |
+| Launch is manual every shot | Auto-Launch (flag or tree modifier), hand-aimed shots keep a bonus | 2026-12-07 |
+| Damage is whole numbers | Decimal damage (0.1 steps, shown as 7.5) | 2026-12-07 |
+| No Ember Heart at the core | Greybox Ember Heart under the launcher, dims and cracks with HP | 2026-12-07 |
+| Same wood UI in every world | `WorldTheme` per world; Fire theme on the title, battle, pause and results | 2026-12-07 |
+| The battle stands still | The defence charges: three scrolling layers and the corruption haze; stops at the boss; reduce-motion option | 2026-12-07 |
+| Boss marches to the ward like any monster | Boss parks near the top with a rage bar | 2026-12-07 |

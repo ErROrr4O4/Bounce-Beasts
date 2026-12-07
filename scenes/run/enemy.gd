@@ -8,13 +8,20 @@ signal burn_ticked(enemy: Enemy)
 ## A summoner's ring has charged: the run plants its summons now.
 signal summoned(enemy: Enemy)
 
-var hp := 6
-var max_hp := 6
+## Decimal HP (world_look.md §3): small damage bonuses always count.
+var hp := 6.0
+var max_hp := 6.0
 var attack := 3
 var radius := 13.0
 var speed := 20.0
 var wobble := 10.0
 var is_boss := false
+## A corrupted elite (dark violet aura, more HP and attack); the tree's Shadow Burner hits it harder.
+var is_elite := false
+## Bosses park: they stop at this y and never march on (INF = march to the ward).
+var park_y := INF
+## Seconds since the boss reached its park line (-1 = not parked yet); the run's rage bar reads it.
+var parked_for := -1.0
 var dead := false
 var defend_y := 500.0
 ## The Heart's arc-shaped ward; when set it replaces the flat defend_y line.
@@ -65,7 +72,7 @@ var _hop_left := 0.0
 var _summon_t := 0.0
 
 
-func setup(health: int, atk: int, r: float, spd: float, wob: float, boss: bool, line_y: float,
+func setup(health: float, atk: int, r: float, spd: float, wob: float, boss: bool, line_y: float,
 		phase: float) -> void:
 	hp = health
 	max_hp = health
@@ -213,15 +220,17 @@ func current_speed() -> float:
 
 
 ## Returns true if this hit killed it.
-func take_damage(amount: int) -> bool:
+func take_damage(amount: float) -> bool:
 	if dead:
 		return false
-	hp = maxi(0, hp - amount)
+	hp = maxf(0.0, hp - amount)
+	if hp < 0.001:
+		hp = 0.0
 	_flash = 0.1
 	_since_hit = 0.0
 	if hp > 0:
 		_squash()
-	if hp == 0:
+	if hp == 0.0:
 		_die()
 		died.emit(self)
 	return dead
@@ -266,6 +275,11 @@ func _physics_process(delta: float) -> void:
 	_pulled = false
 	if stun_left > 0.0:
 		stun_left = maxf(stun_left - delta, 0.0)
+	elif position.y >= park_y:
+		# Parked boss: wobbles in place and counts toward its rage.
+		position.y = park_y
+		parked_for = maxf(parked_for, 0.0) + delta
+		position.x = clampf(_base_x + sin(_t * 1.2 + _phase) * wobble, min_x + radius, max_x - radius)
 	else:
 		_march(delta)
 	var l := look()
@@ -328,6 +342,8 @@ func _draw() -> void:
 		var every := anim.blink_every * (0.8 + 0.4 * fposmod(_phase, 1.0))
 		blink = fposmod(_t + _phase, every) < anim.blink_time
 	_draw_telegraphs(l)
+	if is_elite:
+		_draw_corruption(hover)
 	if is_crouching():
 		breath *= Vector2(1.2, 0.8)
 	# A flat ellipse under the feet: shrinks a little as the body hovers up.
@@ -376,10 +392,23 @@ func _draw() -> void:
 		var w := radius * 2.0
 		var y := radius + 3.0
 		draw_rect(Rect2(-w / 2, y, w, 3), Color(0.08, 0.05, 0.1))
-		draw_rect(Rect2(-w / 2, y, w * float(hp) / max_hp, 3), Color(0.95, 0.35, 0.35))
+		draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 3), Color(0.95, 0.35, 0.35))
 	if is_boss:
-		draw_string(ThemeDB.fallback_font, Vector2(-radius, -radius - 6), str(hp), HORIZONTAL_ALIGNMENT_CENTER,
+		draw_string(ThemeDB.fallback_font, Vector2(-radius, -radius - 6), UiKit.num(hp), HORIZONTAL_ALIGNMENT_CENTER,
 				radius * 2.0, 11, Color.WHITE)
+
+
+## A corrupted elite: a pulsing dark violet aura with ember flecks rising off it (greybox).
+func _draw_corruption(hover: float) -> void:
+	var f := 0.6 + 0.4 * sin(_t * 5.0 + _phase)
+	var c := Vector2(0, hover)
+	draw_circle(c, radius + 6.0, Color(0.12, 0.02, 0.18, 0.35 * f))
+	draw_circle(c, radius + 3.0, Color(0.25, 0.05, 0.35, 0.45 * f))
+	draw_arc(c, radius + 5.0, 0.0, TAU, 24, Color(0.62, 0.2, 0.85, 0.7 * f), 1.5)
+	for k in 4:
+		var t := fposmod(_t * 0.9 + k * 0.25 + _phase, 1.0)
+		var x := sin(k * 2.4 + _phase) * radius * 0.8
+		draw_rect(Rect2(c + Vector2(x, -radius - t * 14.0), Vector2(2, 2)), Color(1.0, 0.5, 0.15, 1.0 - t))
 
 
 ## Hop landing marker and summon ring, on the ground (no squash, no hover).

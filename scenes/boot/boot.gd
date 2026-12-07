@@ -7,6 +7,8 @@ extends Control
 ## The PC build boots straight into the chapter (fire_chapter_prototype.md §2).
 const CHAPTER_SCENE := "res://scenes/run/run.tscn"
 const TITLE_PATH := "res://data/title/title.tres"
+## The title wears the first world's look until a world choice exists (world_look.md §1).
+const FIRST_THEME := "res://data/themes/fire.tres"
 
 var data: TitleData
 var t := 0.0
@@ -22,6 +24,7 @@ static func current_title() -> TitleData:
 
 
 func _ready() -> void:
+	UiKit.use(load(FIRST_THEME))
 	data = current_title()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var h := _height()
@@ -78,7 +81,7 @@ func start() -> void:
 	started = true
 	var fade := ColorRect.new()
 	fade.name = "Fade"
-	fade.color = Color(UiKit.OUTLINE, 0.0)
+	fade.color = UiKit.tint(Color(UiKit.OUTLINE, 0.0))
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fade)
