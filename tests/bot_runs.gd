@@ -4,6 +4,7 @@
 ## Try a boss HP multiplier without editing the config (RunConfig.boss_hp_scale for the batch):
 ##   ... --script res://tests/bot_runs.gd -- 100 boss_hp=0.5
 ## Play the beast in a later form: ... -- 100 form=2
+## Play with tree node levels (as chapter_sim.py prints them): ... -- 20 nodes=b_horns:3,h_hp:2
 extends SceneTree
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -15,6 +16,7 @@ const MAX_FRAMES_PER_RUN := 60 * 60 * 15  # 15 simulated minutes
 
 var results: Array[Dictionary] = []
 var failed_checks: Array[String] = []
+var nodes: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -27,6 +29,11 @@ func _initialize() -> void:
 		if a.begins_with("boss_hp="):
 			cfg.boss_hp_scale = float(a.trim_prefix("boss_hp="))
 			print("boss_hp_scale = %.2f" % cfg.boss_hp_scale)
+		elif a.begins_with("nodes="):
+			for pair in a.trim_prefix("nodes=").split(",", false):
+				var kv := pair.split(":")
+				nodes[kv[0]] = int(kv[1])
+			print("nodes ", nodes)
 		elif a.begins_with("form="):
 			cfg.beast_form = int(a.trim_prefix("form="))
 			print("form %d" % cfg.beast_form)
@@ -52,6 +59,7 @@ func _play(seed_value: int) -> Variant:
 	var run: Node = load(RUN_SCENE).instantiate()
 	run.bot = true
 	run.run_seed = seed_value
+	run.bot_nodes = nodes
 	var out := {"done": false, "stats": {}}
 	run.run_ended.connect(func(_won: bool, s: Dictionary) -> void:
 		out.done = true

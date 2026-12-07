@@ -25,6 +25,8 @@ const BAR_W := 184.0
 ## Bot runs without showcase skip effects, sound and hit-stop.
 var quiet := false
 @export var run_seed := 0
+## Bot only: node levels to play with ({id: level}, bot_runs.gd `nodes=`); the save is never read.
+var bot_nodes: Dictionary = {}
 
 var cfg: RunConfig
 var biome: BiomeData
@@ -108,6 +110,8 @@ func _ready() -> void:
 	if banks_valor():
 		state.apply_tree(tree.modifiers(GameData.progress(cfg.biome.id)))
 		_goals = tree.open_goals(GameData.progress(cfg.biome.id))
+	elif not bot_nodes.is_empty():
+		state.apply_tree(tree.modifiers({"nodes": bot_nodes}))
 	view = get_viewport_rect().size
 	arena = Rect2(cfg.arena_side, cfg.arena_top, view.x - cfg.arena_side * 2.0, view.y - cfg.arena_top - cfg.arena_bottom)
 	launcher = Vector2(arena.get_center().x, arena.end.y - cfg.launcher_from_bottom)

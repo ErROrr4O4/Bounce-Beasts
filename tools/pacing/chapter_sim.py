@@ -99,12 +99,19 @@ def shop(cfg, lv, wallet, best_wave):
         bought.append(best)
 
 
+# Attempts whose node levels the bot replays to compare with the model (prototype §7).
+CHECK_ATTEMPTS = (1, 5, 9)
+
+
 def run(cfg, max_attempts=60, quiet=False):
     lv = {k: 0 for k in cfg["nodes"]}
     wallet, minutes, best_wave = 0.0, 0.0, 0
     if not quiet:
         print(f"{'try':>3} {'wave':>9} {'min':>5} {'total':>6} {'valor':>6}  bought")
     for a in range(1, max_attempts + 1):
+        if not quiet and a in CHECK_ATTEMPTS:
+            # The levels this attempt plays with, ready for the bot: tests/bot_runs.gd -- 20 nodes=...
+            print(f"    attempt {a} plays with nodes=" + ",".join(f"{k}:{v}" for k, v in lv.items() if v))
         w, t, v, won = attempt(cfg, lv)
         best_wave = max(best_wave, w)
         minutes += (t + 20) / 60  # 20 s in the upgrade screen
