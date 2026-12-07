@@ -41,6 +41,10 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
    show the owner a short plan (what, why, files touched, cost) and wait for their yes. Once
    approved work is done and tested, commit and push it without asking. Read-only research and
    answering questions need no plan.
+   **Build exactly what the owner approved (owner, 2026-12-07).** Every extra (a feature,
+   option, layout change or shortcut they did not ask for) is a question first: list it, let
+   them pick, build only what they picked. A mockup they approved is the spec; follow its
+   layout.
 1. **Balance numbers live in data, never hard-coded.** A tuning number typed in a `.gd` file
    moves to a `.tres`.
 2. **Run the tests before every commit:** `godot --headless --path . --import` (once per fresh
