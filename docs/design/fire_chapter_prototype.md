@@ -75,7 +75,7 @@ Steam features, new sound.
   smashes the Heart and the attempt ends. Valor for the boss pays per share of its HP taken.
 - **Time limit** (owner, 2026-12-07: attempts ran long before the first death, so players
   met the tree too late). `RunConfig` "Timer" group:
-  - The attempt starts with `time_start` (15 s, owner 2026-12-07; was 60) on a timer that drains `time_drain` (1 s)
+  - The attempt starts with `time_start` (30 s, owner 2026-12-07; tried 60 and 15) on a timer that drains `time_drain` (1 s)
     per second of play: physics time while not paused, the whole attempt, boss included
     (the boss's rage bar stays; whichever ends first ends the attempt).
   - Every kill (pieces and summons too) adds `time_per_kill` (1 s); an elite kill adds
