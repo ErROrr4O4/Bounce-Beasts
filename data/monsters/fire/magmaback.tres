@@ -11,3 +11,4 @@ description = "A lava tortoise with a heavy cooled-rock shell. Slow, but hard to
 tip = "Magmabacks are tough: set them burning and keep your combo going."
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(0.55, 0.2, 0.1, 1)
+valor_share = 4.0

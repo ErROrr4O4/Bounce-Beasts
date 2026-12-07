@@ -83,18 +83,26 @@ Steam features, new sound.
   cleared. Challenge timers stop while paused and between waves.
 - **Quitting mid-attempt** (pause → quit, or closing the window) keeps the Valor earned so
   far and any challenge met: a loss only ever costs time.
-- **Valor** (step 4b, the pacing model's numbers, `RunConfig` "Valor": `valor_per_wave` 3,
-  `valor_growth` 1.18, `boss_valor_mult` 4; a test keeps them equal to `fire_chapter.json`):
-  - Wave n starting pays `valor_per_wave × valor_growth^(n-1)`. The boss wave pays no wave
-    Valor; the boss pays `valor_per_wave × valor_growth^waves_before_boss × boss_valor_mult`
-    times the share of its HP taken, as the damage lands (overkill counts no more).
-  - Multipliers (tree modifiers): everything × (1 + `valor`); wave Valor also
-    × (1 + `wave_valor`), boss Valor × (1 + `boss_valor`).
-  - A decimal (`RunState.valor`), shown rounded with `UiKit.num`; the HUD shows the attempt's
-    Valor top right, left of the pause button.
-  - **Banked** into the world's progress when each wave starts, when the attempt ends, and when
-    the run leaves the tree (quit, restart, window close), then saved. Bot and showcase runs
-    bank nothing.
+- **Valor comes from kills** (owner, 2026-12-07; `RunConfig` "Valor": `kill_valor` 1,
+  `wave_growth` 1.045):
+  - A kill in wave n pays `kill_valor × wave_growth^(n-1) × the kind's valor_share`, **at
+    least 1** (a wave-1 Cinderling pays exactly 1). `MonsterData.valor_share` is the kind's HP
+    share (Cinderling 1, Ashwing 0.8, Flarepup 1.2, Emberclump 1.6, Magmaback 4, Sparklet
+    0.25); an elite pays × `elite_hp_mult`. Pieces and summons pay like any kill.
+  - Waves themselves pay nothing; later waves pay more per kill and hold more and bigger
+    monsters (a full clear: about 8 in wave 1, 32 in wave 8, 95 in wave 15).
+  - A monster that reaches the Heart pays nothing.
+  - The boss pays `kill_valor × wave_growth^(n-1) × its valor_share` (Cinder Tyrant 100) times
+    the share of its HP taken, as the damage lands (overkill counts no more).
+  - Multipliers (tree modifiers): everything × (1 + `valor`); kills also × (1 + `kill_valor`),
+    the boss × (1 + `boss_valor`).
+  - A decimal (`RunState.valor`), shown with `UiKit.num`: a gold "+1" over each kill and the
+    attempt's total top right, left of the pause button.
+  - The pacing model holds each wave's full-clear Valor in `wave_valor` (a test keeps it equal
+    to the wave files) and costs are ×2.4 the first draft, so the first win stays on attempt 9.
+  - **Banked** into the world's progress every `valor_save_every` (5 s) while Valor is
+    waiting, when each wave starts, when the attempt ends, and when the run leaves the tree
+    (quit, restart, window close), then saved. Bot and showcase runs bank nothing.
 - **Save v3** (`user://save_pc.json`): `settings` as before, plus
   `worlds.<world id>` = `{valor, nodes: {id: level}, challenges: [ids], best_wave, attempts,
   wins}` (Fire: `worlds.fire`). Each world has its own Valor, so a new world starts at 0. An
@@ -119,81 +127,84 @@ other (Steady Aim needs Hunter's Eye and Auto-Launch).
 
 | Node | Does | Levels | First cost | Growth | Needs | Proto |
 |---|---|---|---|---|---|---|
-| Sharp Horns | +20% damage | 12 | 8 | ×1.38 | - | built |
-| Hot Hooves | burn deals +25% more | 6 | 15 | ×1.5 | Sharp Horns | built |
-| Lucky Horn | +5% chance of a double hit | 5 | 20 | ×1.55 | Sharp Horns | built |
-| Blazing Charge | the first launch of each wave hits x3 | 3 | 40 | ×1.8 | Lucky Horn | later |
-| Shadow Burner | +15% damage to corrupted elites | 5 | 35 | ×1.6 | Hot Hooves | built |
-| **Wildfire** ★ | burning monsters spread fire when they die (off until bought) | 1 | 90 | - | Hot Hooves | built |
-| **Evolve: Form 2** ★ | Emberhorn evolves (needs wave 12 reached) | 1 | 300 | - | Wildfire; wave 12 reached | built |
-| Magma Horns | Form 2: horns leave magma pools | 5 | 80 | ×1.6 | Evolve: Form 2 | later |
+| Sharp Horns | +20% damage | 12 | 19 | ×1.38 | - | built |
+| Hot Hooves | burn deals +25% more | 6 | 36 | ×1.5 | Sharp Horns | built |
+| Lucky Horn | +5% chance of a double hit | 5 | 48 | ×1.55 | Sharp Horns | built |
+| Blazing Charge | the first launch of each wave hits x3 | 3 | 96 | ×1.8 | Lucky Horn | later |
+| Shadow Burner | +15% damage to corrupted elites | 5 | 84 | ×1.6 | Hot Hooves | built |
+| **Wildfire** ★ | burning monsters spread fire when they die (off until bought) | 1 | 216 | - | Hot Hooves | built |
+| **Evolve: Form 2** ★ | Emberhorn evolves (needs wave 12 reached) | 1 | 720 | - | Wildfire; wave 12 reached | built |
+| Magma Horns | Form 2: horns leave magma pools | 5 | 192 | ×1.6 | Evolve: Form 2 | later |
 
 **Launch**
 
 | Node | Does | Levels | First cost | Growth | Needs | Proto |
 |---|---|---|---|---|---|---|
-| Strong Legs | +10% launch speed | 8 | 10 | ×1.45 | - | built |
-| **Auto-Launch** ★ | Emberhorn waits about 1 s at home, then launches at the closest monster; drag during the wait to aim it yourself | 1 | 25 | - | Strong Legs | built |
-| Quick Return | Auto-Launch waits 0.1 s less at home | 10 | 18 | ×1.5 | Auto-Launch | built |
-| Springy Hide | +6% speed after each bounce (resets each launch) | 5 | 22 | ×1.6 | Strong Legs | built |
-| Rebound | +1 bounce back up on the way home (off the ward when it is up) | 5 | 50 | ×2.2 | Strong Legs | built |
-| **Hunter's Eye** ★ | aimed launches (dragged by you) deal x1.25 | 1 | 30 | - | Strong Legs | built |
-| Keen Eye | +8% aim bonus | 5 | 25 | ×1.6 | Hunter's Eye | built |
-| Steady Aim | +10% of auto launches count as aimed | 4 | 40 | ×1.9 | Hunter's Eye, Auto-Launch | later |
-| Wall Runner | +5% damage per wall bounce | 5 | 30 | ×1.6 | Springy Hide | later |
-| **Twin Launch** ★ | every 5th launch fires two Emberhorn shots | 1 | 150 | - | Quick Return, Springy Hide | built |
-| Ember Trail | flying Emberhorn leaves a fire trail | 3 | 90 | ×1.8 | Twin Launch | later |
+| Strong Legs | +10% launch speed | 8 | 24 | ×1.45 | - | built |
+| **Auto-Launch** ★ | Emberhorn waits about 1 s at home, then launches at the closest monster; drag during the wait to aim it yourself | 1 | 60 | - | Strong Legs | built |
+| Quick Return | Auto-Launch waits 0.1 s less at home | 10 | 43 | ×1.5 | Auto-Launch | built |
+| Springy Hide | +6% speed after each bounce (resets each launch) | 5 | 53 | ×1.6 | Strong Legs | built |
+| Rebound | +1 bounce back up on the way home (off the ward when it is up) | 5 | 120 | ×2.2 | Strong Legs | built |
+| **Hunter's Eye** ★ | aimed launches (dragged by you) deal x1.25 | 1 | 72 | - | Strong Legs | built |
+| Keen Eye | +8% aim bonus | 5 | 60 | ×1.6 | Hunter's Eye | built |
+| Steady Aim | +10% of auto launches count as aimed | 4 | 96 | ×1.9 | Hunter's Eye, Auto-Launch | later |
+| Wall Runner | +5% damage per wall bounce | 5 | 72 | ×1.6 | Springy Hide | later |
+| **Twin Launch** ★ | every 5th launch fires two Emberhorn shots | 1 | 360 | - | Quick Return, Springy Hide | built |
+| Ember Trail | flying Emberhorn leaves a fire trail | 3 | 216 | ×1.8 | Twin Launch | later |
 
 **Heart**
 
 | Node | Does | Levels | First cost | Growth | Needs | Proto |
 |---|---|---|---|---|---|---|
-| Ember Heart | +20% Heart HP | 15 | 10 | ×1.42 | - | built |
-| **Ember Ward** ★ | a glowing arc over the Heart; monsters must break it (ward HP = 30% of Heart HP) before they reach the Heart | 1 | 45 | - | Ember Heart | built |
-| Thick Ward | +20% ward HP | 5 | 30 | ×1.6 | Ember Ward | built |
-| Ward Mend | a worn or broken ward regains 15% HP after each wave | 3 | 40 | ×1.8 | Ember Ward | later |
-| **Ward Pulse** ★ | when the ward breaks it pulses, pushing monsters near it back up (control limit applies) | 1 | 110 | - | Thick Ward | later |
-| Guiding Arc | bounces off the ward turn 10° toward the nearest monster | 3 | 60 | ×1.9 | Ember Ward, Rebound | later |
-| Heart Glow | the Heart heals 2% after each wave | 5 | 25 | ×1.6 | Ember Heart | built |
-| Heat Haze | monsters near the Heart are 5% slower | 5 | 30 | ×1.6 | Ember Heart | later |
-| Burning Ward | monsters clawing at the ward catch fire | 5 | 40 | ×1.6 | Ember Ward | later |
-| **Ward Flare** ★ | each bounce off the ward bursts into flame | 1 | 120 | - | Burning Ward, Rebound | later |
-| **Last Ember** ★ | once per attempt the Heart survives a breaking blow | 1 | 100 | - | Heart Glow | built |
-| Ember Roots | the Heart takes 20% less damage from bosses | 3 | 60 | ×1.8 | Heat Haze | later |
+| Ember Heart | +20% Heart HP | 15 | 24 | ×1.42 | - | built |
+| **Ember Ward** ★ | a glowing arc over the Heart; monsters must break it (ward HP = 30% of Heart HP) before they reach the Heart | 1 | 108 | - | Ember Heart | built |
+| Thick Ward | +20% ward HP | 5 | 72 | ×1.6 | Ember Ward | built |
+| Ward Mend | a worn or broken ward regains 15% HP after each wave | 3 | 96 | ×1.8 | Ember Ward | later |
+| **Ward Pulse** ★ | when the ward breaks it pulses, pushing monsters near it back up (control limit applies) | 1 | 264 | - | Thick Ward | later |
+| Guiding Arc | bounces off the ward turn 10° toward the nearest monster | 3 | 144 | ×1.9 | Ember Ward, Rebound | later |
+| Heart Glow | the Heart heals 2% after each wave | 5 | 60 | ×1.6 | Ember Heart | built |
+| Heat Haze | monsters near the Heart are 5% slower | 5 | 72 | ×1.6 | Ember Heart | later |
+| Burning Ward | monsters clawing at the ward catch fire | 5 | 96 | ×1.6 | Ember Ward | later |
+| **Ward Flare** ★ | each bounce off the ward bursts into flame | 1 | 288 | - | Burning Ward, Rebound | later |
+| **Last Ember** ★ | once per attempt the Heart survives a breaking blow | 1 | 240 | - | Heart Glow | built |
+| Ember Roots | the Heart takes 20% less damage from bosses | 3 | 144 | ×1.8 | Heat Haze | later |
 
 **Skill (Flare Burst)**
 
 | Node | Does | Levels | First cost | Growth | Needs | Proto |
 |---|---|---|---|---|---|---|
-| **Flare Burst** ★ | unlocks Emberhorn's skill | 1 | 20 | - | - | built |
-| Quick Spark | the skill needs 1 hit less to charge | 4 | 30 | ×1.9 | Flare Burst | later |
-| Bigger Flare | +20% skill damage | 8 | 20 | ×1.5 | Flare Burst | built |
-| Wide Flare | +15% skill radius | 3 | 40 | ×1.8 | Bigger Flare | later |
-| Afterglow | the skill leaves burning ground | 3 | 50 | ×1.8 | Wide Flare | later |
-| **Heart of Flame** ★ | the skill deals x2 to bosses | 1 | 110 | - | Bigger Flare | built |
-| **Overcharge** ★ | the meter can hold a second charge | 1 | 160 | - | Quick Spark | later |
+| **Flare Burst** ★ | unlocks Emberhorn's skill | 1 | 48 | - | - | built |
+| Quick Spark | the skill needs 1 hit less to charge | 4 | 72 | ×1.9 | Flare Burst | later |
+| Bigger Flare | +20% skill damage | 8 | 48 | ×1.5 | Flare Burst | built |
+| Wide Flare | +15% skill radius | 3 | 96 | ×1.8 | Bigger Flare | later |
+| Afterglow | the skill leaves burning ground | 3 | 120 | ×1.8 | Wide Flare | later |
+| **Heart of Flame** ★ | the skill deals x2 to bosses | 1 | 264 | - | Bigger Flare | built |
+| **Overcharge** ★ | the meter can hold a second charge | 1 | 384 | - | Quick Spark | later |
 
 **Valor**
 
 | Node | Does | Levels | First cost | Growth | Needs | Proto |
 |---|---|---|---|---|---|---|
-| Valor | +15% Valor | 10 | 20 | ×1.55 | - | built |
-| Brave Waves | +8% Valor from waves | 5 | 25 | ×1.6 | Valor | built |
-| Lucky Embers | 5% of kills drop double Valor | 5 | 30 | ×1.7 | Valor | later |
-| Boss Bounty | +25% Valor from boss damage | 4 | 40 | ×1.8 | Brave Waves | later |
-| **New Record** ★ | passing your best wave pays x3 for that wave | 1 | 70 | - | Brave Waves | later |
-| **Ember Market** ★ | every Fire node costs 10% less | 1 | 200 | - | Lucky Embers | later |
+| Valor | +15% Valor | 10 | 48 | ×1.55 | - | built |
+| Brave Waves | +8% Valor from kills | 5 | 60 | ×1.6 | Valor | built |
+| Lucky Embers | 5% of kills drop double Valor | 5 | 72 | ×1.7 | Valor | later |
+| Boss Bounty | +25% Valor from boss damage | 4 | 96 | ×1.8 | Brave Waves | later |
+| **New Record** ★ | passing your best wave pays x3 for that wave | 1 | 168 | - | Brave Waves | later |
+| **Ember Market** ★ | every Fire node costs 10% less | 1 | 480 | - | Lucky Embers | later |
+
+First costs are ×2.4 the first draft since kills pay Valor (2026-12-07): the first win stays
+on attempt 9.
 
 **Challenges (goal first, then buy)**
 
 | Node | Does | Levels | First cost | Growth | Needs | Proto |
 |---|---|---|---|---|---|---|
-| Untouched | reach wave 8 with no Heart damage → +10% damage | 1 | 40 | - | - | built |
-| Sharpshooter | 20 aimed hits in one attempt → +15% aim bonus | 1 | 40 | - | Hunter's Eye | built |
-| Ricochet | one launch with 10 bounces → +10% damage | 1 | 50 | - | Springy Hide | built |
-| Flare Master | 5 skills in one attempt → +8% damage | 1 | 60 | - | Flare Burst | later |
-| Face the Boss | reach the chapter boss → +20% Valor | 1 | 60 | - | - | built |
-| Swift | clear waves 1-10 in under 3 minutes → +10% launch rate | 1 | 80 | - | Auto-Launch | built |
+| Untouched | reach wave 8 with no Heart damage → +10% damage | 1 | 96 | - | - | built |
+| Sharpshooter | 20 aimed hits in one attempt → +15% aim bonus | 1 | 96 | - | Hunter's Eye | built |
+| Ricochet | one launch with 10 bounces → +10% damage | 1 | 120 | - | Springy Hide | built |
+| Flare Master | 5 skills in one attempt → +8% damage | 1 | 144 | - | Flare Burst | later |
+| Face the Boss | reach the chapter boss → +20% Valor | 1 | 144 | - | - | built |
+| Swift | clear waves 1-10 in under 3 minutes → +10% launch rate | 1 | 192 | - | Auto-Launch | built |
 
 The data is `tools/pacing/fire_chapter.json`; the game's `.tres` tree data must match it
 (a test checks).
@@ -205,20 +216,20 @@ Auto-Launch as soon as it opens):
 
 ```
 try      wave   min  total  valor  bought
-  1         9   3.4    3.7     57  b_horns, b_horns, h_hp, b_horns, l_legs
-  2        11   3.8    7.9     86  l_auto, l_eye, s_flare, h_hp
-  3        13   4.3   12.5    127  b_horns, l_rate, b_horns, h_hp, b_burn, l_legs
-  4        15   4.9   17.7    183  c_sharp, l_rate, l_keen, b_horns, v_gain, h_hp
-  5      boss   5.5   23.5    259  b_wild, b_burn, l_rate, l_rebound, h_arc, l_legs
-  6      boss   5.1   29.0    283  l_keen, l_bounce, b_horns, v_gain, h_hp, l_rate, b_crit
-  7      boss   4.9   34.2    340  b_evolve, b_burn, s_power
-  8      boss   4.5   39.1    399  l_twin, c_swift, l_keen, l_legs, h_hp
-  9 BOSS DOWN   4.1   43.5    425  b_horns, v_waves, c_untouched, c_brave, l_bounce, l_rate, v_gain, c_ricochet
-nodes owned at the end: 24 of 50; levels: {'b_horns': 8, 'b_burn': 3, 'b_crit': 1, 'b_wild': 1, 'b_evolve': 1, 'l_legs': 4, 'l_auto': 1, 'l_rate': 5, 'l_bounce': 2, 'l_rebound': 1, 'l_eye': 1, 'l_keen': 3, 'l_twin': 1, 'h_hp': 6, 'h_arc': 1, 's_flare': 1, 's_power': 1, 'v_gain': 3, 'v_waves': 1, 'c_untouched': 1, 'c_sharp': 1, 'c_ricochet': 1, 'c_brave': 1, 'c_swift': 1}
-first win: attempt 9, 43 min  (target 6-12 attempts, 35-70 min) -> OK
+  1         9   3.4    3.7    113  b_horns, b_horns, h_hp, b_horns
+  2        11   3.8    7.9    176  s_flare, b_horns, h_hp, l_legs
+  3        13   4.4   12.7    236  l_auto, l_eye, l_rate, b_horns
+  4        14   4.5   17.5    311  h_hp, b_burn, c_sharp, l_rate, l_legs, v_gain
+  5      boss   5.6   23.5    494  l_keen, b_horns, h_hp, b_wild, b_burn
+  6      boss   5.3   29.1    600  l_rate, l_rebound, h_arc, l_legs, l_keen, l_bounce, v_gain
+  7      boss   5.0   34.5    765  b_evolve, b_crit
+  8      boss   4.6   39.4    914  b_horns, h_hp, l_rate, l_twin, b_burn, l_legs
+  9 BOSS DOWN   4.3   44.1   1015  c_swift, l_keen, b_horns, h_hp, v_waves, c_untouched, c_brave, s_power
+nodes owned at the end: 23 of 50; levels: {'b_horns': 8, 'b_burn': 3, 'b_crit': 1, 'b_wild': 1, 'b_evolve': 1, 'l_legs': 4, 'l_auto': 1, 'l_rate': 4, 'l_bounce': 1, 'l_rebound': 1, 'l_eye': 1, 'l_keen': 3, 'l_twin': 1, 'h_hp': 6, 'h_arc': 1, 's_flare': 1, 's_power': 1, 'v_gain': 2, 'v_waves': 1, 'c_untouched': 1, 'c_sharp': 1, 'c_brave': 1, 'c_swift': 1}
+first win: attempt 9, 44 min  (target 6-12 attempts, 35-70 min) -> OK
 ```
 
-First win on attempt 9 after about 43 minutes, attempts of 3.4-5.5 minutes (targets: 6-12
+First win on attempt 9 after about 44 minutes, attempts of 3.4-5.6 minutes (targets: 6-12
 attempts, 35-70 min, 3-5 min each). The model is rough: the bot check below compares it with
 the real game.
 

@@ -1258,30 +1258,54 @@ func test_save_v3() -> bool:
 	return true
 
 
-## Valor (fire_chapter_prototype.md §4): per wave reached, the boss by HP share, banked on quit.
+## Valor (fire_chapter_prototype.md §4): kills pay, at least 1, more each wave; the boss by HP
+## share; nothing for waves or leaks; banked on quit.
 func test_valor() -> bool:
 	var cfg := run2_cfg()
 	var sim: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/pacing/fire_chapter.json"))
-	check(is_equal_approx(cfg.valor_per_wave, sim.valor_per_wave) and is_equal_approx(cfg.valor_growth, sim.valor_growth) \
-		and is_equal_approx(cfg.boss_valor_mult, sim.boss_valor_mult), "Valor numbers match the pacing model")
+	check(is_equal_approx(cfg.kill_valor, sim.kill_valor) and is_equal_approx(cfg.wave_growth, sim.wave_growth),
+		"kill Valor numbers match the pacing model")
+	var b := _boss_wave(cfg)
+	check(is_equal_approx(cfg.waves[b].boss_monster.valor_share, sim.boss_valor_share), "boss Valor share matches the pacing model")
+	# The model's full-clear Valor per wave equals the wave files (pieces included, elites not).
+	var probe := RunState.new(cfg, null, 1)
+	for i in b:
+		var full := 0.0
+		for g in cfg.waves[i].groups():
+			full += g.count * probe.kill_valor(g.monster, i + 1)
+			if g.monster.split:
+				full += g.count * g.monster.split.count * probe.kill_valor(g.monster.split.monster, i + 1)
+		check(absf(full - float(sim.wave_valor[i])) < 0.05, "wave %d full-clear Valor %.2f matches the model (%.2f)" % [i + 1, full, sim.wave_valor[i]])
+	var cinder: MonsterData = load("res://data/monsters/fire/cinderling.tres")
+	var ash: MonsterData = load("res://data/monsters/fire/ashwing.tres")
+	var magma: MonsterData = load("res://data/monsters/fire/magmaback.tres")
+	check(is_equal_approx(probe.kill_valor(cinder, 1), 1.0), "a wave-1 Cinderling pays exactly 1")
+	check(is_equal_approx(probe.kill_valor(ash, 1), 1.0), "no kill pays under 1")
+	check(probe.kill_valor(cinder, 10) > probe.kill_valor(cinder, 1), "later waves pay more per kill")
+	check(is_equal_approx(probe.kill_valor(magma, 5), 4.0 * pow(cfg.wave_growth, 4)), "a Magmaback pays its share x 1.045^(n-1)")
+	check(is_equal_approx(probe.kill_valor(cinder, 6, true), cfg.elite_hp_mult * pow(cfg.wave_growth, 5)), "an elite pays x elite_hp_mult")
+	probe.modifiers[&"valor"] = 0.5
+	probe.modifiers[&"kill_valor"] = 1.0
+	check(is_equal_approx(probe.kill_valor(cinder, 1), 3.0), "valor and kill_valor multiply after the floor")
 	var gd: Node = root.get_node("GameData")
 	gd.apply({})
 	var run: Node = await _empty_run()
-	check(is_equal_approx(run.state.valor, cfg.valor_per_wave), "wave 1 pays valor_per_wave")
-	check(is_equal_approx(gd.progress(&"fire").valor, cfg.valor_per_wave) and gd.progress(&"fire").attempts == 1,
-		"and it is banked at once; the attempt counts")
+	check(is_equal_approx(run.state.valor, 0.0) and gd.progress(&"fire").attempts == 1, "starting a wave pays nothing; the attempt counts")
+	var m := _monster_at(run, run.arena.get_center())
+	m.take_damage(m.max_hp * 2.0)
+	await physics_frame
+	check(is_equal_approx(run.state.valor, run.state.kill_valor(m.art as MonsterData, 1, m.is_elite)), "a kill pays Valor")
+	var kept: float = run.state.valor
+	var leak := _monster_at(run, run.heart_pos)
+	run._on_monster_reached(leak)
+	check(is_equal_approx(run.state.valor, kept), "a monster that reaches the Heart pays nothing")
 	run.state.wave_index = 4
 	run._start_wave()
-	check(is_equal_approx(run.state.valor, cfg.valor_per_wave * (1.0 + pow(cfg.valor_growth, 4))), "wave 5 pays 3 x 1.18^4")
-	run.state.modifiers[&"valor"] = 0.5
-	run.state.modifiers[&"wave_valor"] = 1.0
-	check(is_equal_approx(run.state.wave_valor(5), cfg.valor_per_wave * pow(cfg.valor_growth, 4) * 3.0), "valor and wave_valor multiply")
-	var b := _boss_wave(cfg)
-	check(is_equal_approx(run.state.wave_valor(b + 1), 0.0), "the boss wave pays no wave Valor")
+	check(is_equal_approx(gd.progress(&"fire").valor, kept), "Valor is banked when a wave starts")
+	run.state.valor += 2.0
 	run.free()
 	var p: Dictionary = gd.progress(&"fire")
-	check(is_equal_approx(p.valor, cfg.valor_per_wave * (1.0 + pow(cfg.valor_growth, 4))) and p.best_wave == 5,
-		"quitting mid-attempt keeps the Valor earned and the wave reached")
+	check(is_equal_approx(p.valor, kept + 2.0) and p.best_wave == 5, "quitting mid-attempt keeps the Valor earned and the wave reached")
 	gd.load_game()
 	check(is_equal_approx(gd.progress(&"fire").valor, p.valor), "and it is saved")
 	# The boss pays per share of its HP taken; overkill pays nothing more.
@@ -1289,11 +1313,12 @@ func test_valor() -> bool:
 	var before: float = boss_run.state.valor
 	var boss: Enemy = boss_run._spawn_monster(true)
 	boss_run._damage(boss, boss.max_hp * 0.5, 0)
-	var full: float = boss_run.state.boss_valor(b + 1)
-	check(is_equal_approx(boss_run.state.valor - before, full * 0.5), "half the boss's HP pays half its Valor")
+	var full_boss: float = boss_run.state.boss_valor(boss.art as MonsterData, b + 1)
+	check(is_equal_approx(boss_run.state.valor - before, full_boss * 0.5), "half the boss's HP pays half its Valor")
 	boss_run._damage(boss, boss.max_hp * 3.0, 0)
-	check(is_equal_approx(boss_run.state.valor - before, full), "overkill pays no more")
-	check(is_equal_approx(full, cfg.valor_per_wave * pow(cfg.valor_growth, b) * cfg.boss_valor_mult), "boss Valor = 3 x 1.18^15 x 4")
+	await physics_frame
+	check(is_equal_approx(boss_run.state.valor - before, full_boss), "overkill and the boss's death pay no more")
+	check(is_equal_approx(full_boss, 100.0 * pow(cfg.wave_growth, b)), "boss Valor = 100 x 1.045^15")
 	boss_run.free()
 	# Bot runs never touch the player's progress.
 	gd.apply({})
@@ -1301,9 +1326,11 @@ func test_valor() -> bool:
 	bot.bot = true
 	root.add_child(bot)
 	await physics_frame
-	check(bot.state.valor > 0.0 and gd.progress(&"fire").valor == 0.0, "bot runs earn Valor but bank none")
+	var bm := _monster_at(bot, bot.arena.get_center())
+	bm.take_damage(bm.max_hp * 2.0)
+	await physics_frame
 	bot.free()
+	check(gd.progress(&"fire").valor == 0.0, "bot runs bank no Valor")
 	gd.apply({})
 	gd.save_now()
 	return true
-

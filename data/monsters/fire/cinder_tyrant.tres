@@ -23,6 +23,7 @@ description = "The corrupted lord of the Fire world's beasts, burning violet at 
 tip = "The Cinder Tyrant calls Cinderlings: clear them, then bounce off the top wall to hit it from behind."
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(0.6, 0.15, 0.3, 1)
+valor_share = 100.0
 summon = SubResource("Summon")
 summon_every = 8.0
 summon_warning = 1.0

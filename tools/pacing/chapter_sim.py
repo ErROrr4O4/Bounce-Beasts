@@ -5,7 +5,9 @@ Model (rough on purpose; the bot in tests/ checks the real physics later):
 - Each wave gives `wave_time` seconds before monsters reach the Elemental Heart. Damage dealt
   is dps * time; the wave HP left over leaks and hurts the Heart.
 - The attempt ends when the Heart breaks, or at the boss if it outlives `boss_time`.
-- Every wave reached and boss damage pay Valor. After each attempt a greedy player buys the
+- Kills pay Valor: a fully cleared wave pays `wave_valor[w]` (the wave's kills, computed from
+  the wave files; a test keeps them in step), a partly cleared one its share; boss damage pays
+  its share of `kill_valor x wave_growth^waves x boss_valor_share`. After each attempt a greedy player buys the
   upgrade-tree node with the best gain per Valor, among nodes whose requirements are owned and
   whose gate wave (challenges, evolve) was reached.
 - Before Auto-Launch the player aims every launch but launches slower (`manual_rate`); after
@@ -43,7 +45,7 @@ def attempt(cfg, lv):
         whp = cfg["wave_hp"] * cfg["wave_hp_growth"] ** (w - 1)
         dealt = dps * cfg["wave_time"]
         t += max(cfg["min_clear_time"], min(cfg["wave_time"], whp / dps))
-        valor += cfg["valor_per_wave"] * cfg["valor_growth"] ** (w - 1) * vmult
+        valor += cfg["wave_valor"][w - 1] * min(1.0, dealt / whp) * vmult
         if dealt < whp:
             hp -= (whp - dealt) / whp * cfg["leak_damage"]
             if hp <= 0:
@@ -51,7 +53,7 @@ def attempt(cfg, lv):
     boss = cfg["wave_hp"] * cfg["wave_hp_growth"] ** cfg["waves"] * cfg["boss_hp_mult"]
     t += min(cfg["boss_time"], boss / boss_dps)
     share = min(1.0, boss_dps * cfg["boss_time"] / boss)  # boss damage pays Valor too
-    valor += cfg["valor_per_wave"] * cfg["valor_growth"] ** cfg["waves"] * cfg["boss_valor_mult"] * share * vmult
+    valor += cfg["kill_valor"] * cfg["wave_growth"] ** cfg["waves"] * cfg["boss_valor_share"] * share * vmult
     return cfg["waves"] + 1, t, valor, share >= 1.0
 
 

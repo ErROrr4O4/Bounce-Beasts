@@ -23,4 +23,5 @@ description = "A cluster of embers held together by corruption. It bursts when i
 tip = "Emberclumps burst into Sparklets: keep bouncing to finish the pieces."
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(0.9, 0.18, 0.12, 1)
+valor_share = 1.6
 split = SubResource("Split")

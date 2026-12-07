@@ -135,12 +135,13 @@ func combo_tier_bonus(bounces: int) -> float:
 @export var fire_spread: bool = false
 
 @export_group("Valor")
-## Valor (fire_chapter_prototype.md §4): wave n starting pays valor_per_wave x valor_growth^(n-1);
-## the boss pays the next step up x boss_valor_mult, times the share of its HP taken. The same
-## numbers as tools/pacing/fire_chapter.json (a test checks).
-@export var valor_per_wave: float = 3.0
-@export var valor_growth: float = 1.18
-@export var boss_valor_mult: float = 4.0
+## Valor comes from kills (fire_chapter_prototype.md §4): a kill in wave n pays
+## kill_valor x wave_growth^(n-1) x its MonsterData.valor_share, at least 1; the boss pays the
+## same by the share of its HP taken. The same numbers as tools/pacing/fire_chapter.json.
+@export var kill_valor: float = 1.0
+@export var wave_growth: float = 1.045
+## Seconds between saves while earned Valor waits to be banked (quit and close bank at once).
+@export var valor_save_every: float = 5.0
 
 @export_group("Moving battle")
 ## The defence charges the corruption (world_look.md §2): the floor scrolls down at this speed

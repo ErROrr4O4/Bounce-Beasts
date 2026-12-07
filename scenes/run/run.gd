@@ -71,6 +71,7 @@ var _stop_t := -1.0
 var _auto_left := 0.0
 ## Valor already added to the world's progress (the rest is banked by _bank()).
 var _banked := 0.0
+var _bank_t := 0.0
 var _valor_label: Label
 
 var _balls: Node2D
@@ -156,7 +157,6 @@ func _start_wave() -> void:
 	_spawn_queue = state.current_wave().spawn_order(state.rng)
 	wave_clear_pending = false
 	phase = Phase.PLAYING
-	state.valor += state.wave_valor(state.wave_index + 1)
 	_bank()
 	# The boss wave: the charge slows to a stop, the defence has reached the corruption's source.
 	if state.current_wave().boss and _stop_t < 0.0:
@@ -259,6 +259,12 @@ func monsters() -> Array[Enemy]:
 func _on_monster_died(m: Enemy) -> void:
 	resolved += 1
 	state.stats.kills += 1
+	if not m.is_boss:  # kills pay Valor (the boss paid per hit)
+		var v := state.kill_valor(m.art as MonsterData, state.wave_index + 1, m.is_elite)
+		state.valor += v
+		_update_valor_label()
+		if not quiet:
+			_float_text(m.position + Vector2(0, -m.radius - 8), "+%s" % UiKit.num(v), UiKit.tint(UiKit.GOLD), 11)
 	var f := cfg.feel
 	juice.sparks(m.position, f.kill_sparks, Color(1, 0.6, 0.2))
 	var look := m.art as MonsterData
@@ -579,7 +585,7 @@ func _damage(m: Enemy, dmg: float, combo: int, color := Color.WHITE) -> void:
 	var before := m.hp
 	m.take_damage(dmg)
 	if m.is_boss:  # the boss pays Valor per share of its HP taken; overkill pays nothing
-		state.valor += state.boss_valor(state.wave_index + 1) * (before - m.hp) / m.max_hp
+		state.valor += state.boss_valor(m.art as MonsterData, state.wave_index + 1) * (before - m.hp) / m.max_hp
 		_update_valor_label()
 
 
@@ -657,6 +663,11 @@ func _process(delta: float) -> void:
 	_update_danger(delta)
 	_update_travel(delta)
 	_update_rage()
+	_bank_t += delta
+	if _bank_t >= cfg.valor_save_every:
+		_bank_t = 0.0
+		if state.valor > _banked:
+			_bank()
 	if _debug_label:
 		_debug_label.text = "fps %d" % Engine.get_frames_per_second()
 	if bot and phase == Phase.PLAYING:

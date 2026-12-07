@@ -48,4 +48,4 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | Old meadow and Gloom monster designs reused (Fire stand-ins, the Shadow army, Earth from the meadow concept sheet) | All removed; every kind is a new design (`monster_roster.md`); old files deleted | 2026-12-07 |
 | No plan for which monsters attack each world | `docs/design/monster_roster.md`: kinds and variants for all six worlds | 2026-12-07 |
 | STYLE.md described the phone wood look, meadow worlds and Gloom monsters | Rewritten for the fantasy PC look: horned heroes from `concept_15`, element palettes per world, new corrupted monster designs | 2026-12-07 |
-| No Valor, best wave or saved progress; the boss paid nothing | Valor per wave reached and per share of boss HP, banked on quit; HUD and results show it; save v3 keeps Valor, nodes, challenges and best wave per world | 2026-12-07 |
+| No Valor, best wave or saved progress; the boss paid nothing | Valor from kills (at least +1, more each wave) and per share of boss HP, banked on quit; HUD and results show it; save v3 keeps Valor, nodes, challenges and best wave per world | 2026-12-07 |

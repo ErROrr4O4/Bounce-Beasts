@@ -11,3 +11,4 @@ description = "An ash bat that flutters wide from side to side."
 tip = "Ashwings flutter sideways: bank shots off the walls to catch them."
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(0.45, 0.4, 0.42, 1)
+valor_share = 0.8

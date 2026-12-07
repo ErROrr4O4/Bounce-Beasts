@@ -11,6 +11,7 @@ description = "A jumpy salamander. It crouches, then leaps toward the Heart."
 tip = "Flarepups crouch before they leap: hit one while it crouches to stop the jump."
 death_fx = ExtResource("3_fx")
 placeholder_color = Color(1.0, 0.55, 0.15, 1)
+valor_share = 1.2
 hop_every = 3.5
 hop_distance = 46.0
 hop_warning = 0.8

@@ -13,6 +13,11 @@ extends CreatureArt
 ## Greybox body colour while there is no sprite.
 @export var placeholder_color: Color = Color(0.36, 0.27, 0.38)
 
+## Valor a kill pays, as a share: RunConfig.kill_valor x wave_growth^(wave-1) x this, at
+## least 1 (fire_chapter_prototype.md §4). Its HP share in the wave mix; a boss pays this by
+## the share of its HP taken.
+@export var valor_share: float = 1.0
+
 @export_group("Behaviour")
 ## Splitter: bursts into these pieces when it dies (null = no split). count = pieces.
 @export var split: WaveGroup

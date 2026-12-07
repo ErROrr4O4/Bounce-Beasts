@@ -74,17 +74,17 @@ func compute_damage(combo: int, scale := 1.0) -> float:
 	return maxf(0.1, base * mult)
 
 
-## Valor wave n (1-based) pays when it starts. The boss wave pays none (its boss pays instead).
-func wave_valor(n: int) -> float:
-	if config.waves[n - 1].boss:
-		return 0.0
-	return config.valor_per_wave * pow(config.valor_growth, n - 1) * (1.0 + mod(&"valor")) * (1.0 + mod(&"wave_valor"))
+## Valor a kill of this kind pays in wave n (1-based): at least 1 before the tree's multipliers.
+func kill_valor(kind: MonsterData, n: int, elite := false) -> float:
+	var share := (kind.valor_share if kind else 1.0) * (config.elite_hp_mult if elite else 1.0)
+	var v := maxf(1.0, config.kill_valor * pow(config.wave_growth, n - 1) * share)
+	return v * (1.0 + mod(&"valor")) * (1.0 + mod(&"kill_valor"))
 
 
-## Valor for taking all of the boss's HP (boss wave n); each hit pays its share.
-func boss_valor(n: int) -> float:
-	return config.valor_per_wave * pow(config.valor_growth, n - 1) * config.boss_valor_mult \
-		* (1.0 + mod(&"valor")) * (1.0 + mod(&"boss_valor"))
+## Valor for taking all of a boss's HP in wave n; each hit pays its share.
+func boss_valor(kind: MonsterData, n: int) -> float:
+	var share := kind.valor_share if kind else 1.0
+	return config.kill_valor * pow(config.wave_growth, n - 1) * share * (1.0 + mod(&"valor")) * (1.0 + mod(&"boss_valor"))
 
 
 func damage_player(amount: int) -> void:
