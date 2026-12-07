@@ -95,8 +95,8 @@ extends Resource
 @export var blink_time: float = 0.12
 
 @export_group("Danger zone")
-## The barricade on the defence line and a red glow above it. The glow starts to rise when the
-## lowest monster is danger_warn px above the line and is full when it reaches it.
+## The red glow around the Ember Heart (and the ward arc when the tree adds it). It rises when the
+## closest monster is danger_warn px from the Ember Heart and is full when it touches it.
 @export var danger_warn: float = 140.0
 @export var danger_glow_height: float = 72.0
 @export var danger_alpha_idle: float = 0.2

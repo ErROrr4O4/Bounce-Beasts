@@ -17,10 +17,12 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | 4 | Monsters are the meadow Gloom set (Gloomlet, Murkbat, Shadebeetle, Gloom King) | Fire monsters and elite art | Phase 2 (art) |
 | 13 | Corrupted elites are built but never appear: they start at wave 6 and the prototype chapter has 5 waves | The 15-wave Fire chapter data | Step 4 |
 | 14 | The boss's rage ends the attempt but pays no Valor per HP share yet | Valor on the results | Step 4 |
+| 15 | The Ember Ward is only a switch that draws the arc; its barrier (ward HP, monsters break it first) and the Rebound and Ember Ward nodes are not buyable yet | Tree data and the ward's barrier | Step 4 |
+| 16 | Monsters closing in on the Heart crowd the launcher at the end of a wave; untested for feel | Owner playtest; spacing or a push-back if it reads badly | Step 4 playtest |
 | 5 | UI wears the Fire theme, but as flat code-drawn panels and buttons; the wood textures remain for screens with no theme | Painted Fire panel and button art on `WorldTheme`; STYLE.md restyle (needs the owner's yes) | Art phase |
 | 6 | STYLE.md still describes the phone screens (summon banners, hub) | Rewrite for the PC look | Art phase, with the owner |
 | 7 | No Valor counter, upgrade tree or best-wave on results | Valor, tree screen and results with Valor | Step 4 |
-| 8 | One Emberhorn loses every attempt on wave 3 (bot: 0 % wins, 20 runs, again after step 3): the waves were tuned for a 3-beast squad | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
+| 8 | One Emberhorn loses every attempt on wave 3-4 (bot: 0 % wins, 20 runs; 5 reached wave 4 once monsters sought the Heart): the waves were tuned for a 3-beast squad | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
 | 11 | No music; sounds are the phone set | Fire music (licence open, business doc §6) | Phase 2 |
 | 12 | `assets/ui/icons/` still holds a few phone upgrade icons (claws, momentum, snail, launch, gear) | Replace or drop when the tree icons are made | Step 4 |
 
@@ -42,3 +44,6 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | Same wood UI in every world | `WorldTheme` per world; Fire theme on the title, battle, pause and results | 2026-12-07 |
 | The battle stands still | The defence charges: three scrolling layers and the corruption haze; stops at the boss; reduce-motion option | 2026-12-07 |
 | Boss marches to the ward like any monster | Boss parks near the top with a rage bar | 2026-12-07 |
+| Monsters march to a line instead of attacking the Heart | Monsters head for the Ember Heart and hurt it on touch | 2026-12-07 |
+| Free ward arc and bounce from the start (nothing left to earn) | Both off; Rebound and Ember Ward become separate tree nodes | 2026-12-07 |
+| Heart HP bar covered the arc's end | Bar placed right of where the arc meets the bottom | 2026-12-07 |

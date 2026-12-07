@@ -84,16 +84,19 @@ art phase (roadmap phase 2) without changing the code paths below.
 
 The tree (step 4) changes these through `RunState.modifiers`, never by editing the shared
 `run_config.tres`. Modifier keys named now: `fire_spread` (> 0 turns it on), `auto_launch`
-(> 0 turns it on), `auto_wait_cut` (seconds off the wait), `aim_bonus` (share), `elite_damage`.
+(> 0 turns it on), `auto_wait_cut` (seconds off the wait), `aim_bonus` (share), `elite_damage`,
+`bounces` (Rebound: extra home bounces), `ward` (> 0: Ember Ward puts the arc up).
 
 | Rule | Data (default) | Notes |
 |---|---|---|
 | Ember Heart at the bottom centre, under the launcher | `RunConfig.heart_radius` (9) | Greybox: a glowing crystal in the theme's `main`; pulses; dims and cracks as HP falls |
+| Monsters seek the Heart (owner, 2026-12-07) | - | Each monster's march point heads straight for the Heart (`Enemy.heart_pos`); its wobble shrinks over the last 60 px; touching it (`radius + heart_radius`) hurts the Heart. The red danger glow sits around the Heart and grows as the closest monster nears (`FeelConfig.danger_warn`) |
+| No ward, no home bounce at the start (owner, 2026-12-07) | `RunConfig.ward_on` (false), `home_bounces` (0) | Two separate tree nodes: Ember Ward (`ward`) draws the arc (its barrier effect is built with the tree, step 4); Rebound (`bounces`) adds bounces back up, off a flat line above the launcher or off the arc when it is up. The Heart bar sits right of where the arc meets the bottom |
 | Decimal damage | - | Float: `RunState.compute_damage` (at least 0.1), `Enemy.hp`/`max_hp`, `take_damage(float)`, `RunConfig.burn_damage` (1.0), skill damage, `stats.damage`. Heart HP and monster `attack` stay whole numbers. Shown with `UiKit.num(x)`: one decimal under 10 (`"%.1f"`, a trailing `.0` dropped), else rounded; used by floating numbers and the results |
 | Fire spread | `RunConfig.fire_spread` (false) | On if the flag or `mod("fire_spread") > 0` |
 | Auto-Launch | `RunConfig.auto_launch` (false), `auto_wait` (1.0 s) | On if the flag or `mod("auto_launch") > 0`. Home and ready, it waits `max(0.1, auto_wait - mod("auto_wait_cut"))`, then launches at the monster nearest the launcher. No monster: it keeps waiting. A press during the wait stops the timer; the release launches by hand |
 | Aimed launches | `mod("aim_bonus")` (0) | Every launch the player drags by hand is aimed, with or without Auto-Launch. Its hits deal x(1 + aim_bonus) and count in `stats.aimed_hits` |
-| Boss parks | `RunConfig.boss_park` (0.18 of the arena height; replaces `boss_entrance_depth`) | The boss rushes in to that line and stops there (wobbling in place), leaving a gap above it; it never marches to the ward |
+| Boss parks | `RunConfig.boss_park` (0.18 of the arena height; replaces `boss_entrance_depth`) | The boss rushes in to that line and stops there (wobbling in place), leaving a gap above it; it never marches to the Heart |
 | Rage bar | `RunConfig.boss_rage_time` (90 s) | Starts when the boss reaches its park line; counts physics time (stops on pause); full: the boss smashes the Heart, defeat. A thin bar under the wave text in `bad` |
 | Corrupted elites | `RunConfig.elite_from_wave` (6), `elite_share` (0.15), `elite_hp_mult` (2.5), `elite_attack_mult` (1.5) | `Enemy.is_elite`. Rolled with the run's RNG for wave-queue spawns from that wave on (never split pieces, summons or bosses; earlier waves draw nothing, so today's seeded runs are unchanged). Drawn with a dark violet aura and ember flecks |
 

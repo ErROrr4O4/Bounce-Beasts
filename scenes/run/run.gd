@@ -35,6 +35,8 @@ var launcher := Vector2.ZERO
 var defend_y := 0.0
 ## The Heart's ward (systems/ward.gd); defend_y is its peak, above the core.
 var ward: Ward
+## The Ember Heart, under the launcher: monsters head for it.
+var heart_pos := Vector2.ZERO
 ## 0..1: how close the closest monster is to the ward (drives the red glow).
 var danger := 0.0
 ## Seconds left of the red flash after a monster broke through.
@@ -96,6 +98,7 @@ func _ready() -> void:
 	launcher = Vector2(arena.get_center().x, arena.end.y - cfg.launcher_from_bottom)
 	defend_y = launcher.y - cfg.ward_peak_above_launcher
 	ward = Ward.make(arena, defend_y, arena.end.y - cfg.ward_edge_from_bottom)
+	heart_pos = Vector2(launcher.x, minf(arena.end.y - cfg.heart_radius - 2.0, launcher.y + cfg.heart_radius + 6.0))
 	RenderingServer.set_default_clear_color(biome.edge)
 	UiKit.use(biome.theme)
 	for i in 60:
@@ -173,7 +176,7 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 	var m := Enemy.new()
 	var margin := r + wob + 4.0
 	if at != Vector2.INF:
-		m.position = Vector2(clampf(at.x, arena.position.x + r, arena.end.x - r), clampf(at.y, arena.position.y + r, ward.y_at(at.x) - r))
+		m.position = Vector2(clampf(at.x, arena.position.x + r, arena.end.x - r), clampf(at.y, arena.position.y + r, heart_pos.y - cfg.heart_radius - r * 2.0))
 	else:
 		m.position = Vector2(arena.get_center().x if boss else state.rng.randf_range(arena.position.x + margin,
 				arena.end.x - margin), arena.position.y + r + 4.0)
@@ -192,7 +195,8 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 	m.is_elite = elite
 	if elite:
 		state.stats.elites += 1
-	m.ward = ward
+	m.heart_pos = heart_pos
+	m.heart_reach = cfg.heart_radius
 	m.art_scale = cfg.monster_size
 	var depth := cfg.boss_park if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
 	# Early waves march in calmly; the rush starts at rush_from_wave (bosses always park).
@@ -267,7 +271,7 @@ func _on_monster_died(m: Enemy) -> void:
 	_check_wave_clear()
 
 
-## A monster crossed the ward: it hurts the Heart.
+## A monster reached the Heart: it hurts it.
 func _on_monster_reached(m: Enemy) -> void:
 	if m.dead:
 		return
@@ -278,7 +282,7 @@ func _on_monster_reached(m: Enemy) -> void:
 	danger_flash = cfg.feel.danger_flash_time
 	juice.add_trauma(cfg.feel.leak_trauma)
 	sfx.play(&"leak")
-	_float_text(Vector2(m.position.x, ward.y_at(m.position.x)), "-%d" % m.attack, Color(1, 0.35, 0.35), 22)
+	_float_text(m.position, "-%d" % m.attack, Color(1, 0.35, 0.35), 22)
 	Fx.ring(_fx, m.position, m.radius * 2.0, Color(1, 0.3, 0.3), 0.3)
 	_refresh_hud()
 	# A boss that breaks through ends the attempt (owner 2026-12-04): it must be beaten.
@@ -344,6 +348,16 @@ func launch_speed() -> float:
 	return cfg.launch_speed * (1.0 + state.mod(&"launch_speed_bonus"))
 
 
+## The ward arc over the Heart is up (the config's flag or the tree's "ward" modifier).
+func ward_on() -> bool:
+	return state.flag(&"ward", cfg.ward_on)
+
+
+## Bounces back up on the way home (the config plus the tree's "bounces").
+func home_bounces() -> int:
+	return cfg.home_bounces + int(state.mod(&"bounces"))
+
+
 ## Auto-Launch is on (the config's flag or the tree's "auto_launch" modifier).
 func auto_launch_on() -> bool:
 	return state.flag(&"auto_launch", cfg.auto_launch)
@@ -375,9 +389,9 @@ func _spawn_ball(pos: Vector2, dir: Vector2) -> CreatureBall:
 	b.art = state.art()
 	b.trail = c.trail_for(state.form)
 	b.art_scale = c.form_radius_scale(state.form)   # a little bigger each form
-	b.fence_left = cfg.fence_bounces
+	b.fence_left = home_bounces()
 	b.fence_y = defend_y
-	b.ward = ward
+	b.ward = ward if ward_on() else null
 	b.launch(dir)
 	b.hit_monster.connect(_on_hit_monster)
 	b.hit_wall.connect(_on_hit_wall)
@@ -675,10 +689,10 @@ func _update_rage() -> void:
 
 func _update_danger(delta: float) -> void:
 	danger_flash = maxf(danger_flash - delta, 0.0)
-	# Danger from the monster closest to the ward (its gap to the arc right below it).
+	# Danger from the monster closest to the Heart.
 	var gap := INF
 	for m in monsters():
-		gap = minf(gap, ward.y_at(m.position.x) - m.position.y - m.radius)
+		gap = minf(gap, m.position.distance_to(heart_pos) - m.radius - cfg.heart_radius)
 	danger = clampf(1.0 - gap / cfg.feel.danger_warn, 0.0, 1.0) if gap < INF else 0.0
 	queue_redraw()
 
@@ -894,7 +908,7 @@ func _build_hud() -> void:
 	# The Heart's HP, bottom left, built at full size and shrunk into its corner.
 	_hp_bar = HudBar.make(BAR_W, UiKit.RED, "", UiKit.icon("heart"))
 	_hp_bar.name = "HeartBar"
-	_hp_bar.position = Vector2(SIDE, view.y - 30.0)
+	_hp_bar.position = Vector2(_hp_bar_x(view.y - 30.0), view.y - 30.0)
 	_corner(Vector2(0, view.y)).add_child(_hp_bar)
 	# Combo badge, top left; its own pops animate its scale, so the shrink sits on a holder.
 	_combo = ComboBadge.new()
@@ -905,6 +919,16 @@ func _build_hud() -> void:
 	# Frame counter only in editor/debug runs, never in release builds or recorded clips.
 	_debug_label.visible = GameData.show_fps and not showcase
 	_debug_label.modulate = Color(1, 1, 1, 0.4)
+
+
+## The HP bar's x (unscaled): the first spot right of SIDE where the ward arc passes above the
+## bar's top, so the bar never covers it when the Ember Ward is up.
+func _hp_bar_x(y: float) -> float:
+	var top := view.y - (view.y - y) * cfg.hud_scale  # on screen, after the corner shrink
+	var x := SIDE * cfg.hud_scale
+	while x < arena.get_center().x and ward.y_at(x) > top - 2.0:
+		x += 1.0
+	return maxf(SIDE, x / cfg.hud_scale)
 
 
 ## A full-screen holder that shrinks its children (RunConfig.hud_scale) toward one corner.
@@ -1058,6 +1082,7 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([arena.position, Vector2(arena.end.x, arena.position.y),
 			Vector2(arena.end.x, arena.position.y + depth), Vector2(arena.position.x, arena.position.y + depth)]),
 			PackedColorArray([hz, hz, Color(hz, 0.0), Color(hz, 0.0)]))
+	_draw_danger_zone()
 	_draw_heart()
 	_draw_play()
 
@@ -1081,7 +1106,7 @@ func _draw_near_layer() -> void:
 ## dims as the Heart loses HP and cracks below 60 %.
 func _draw_heart() -> void:
 	var r := cfg.heart_radius
-	var p := Vector2(launcher.x, minf(arena.end.y - r - 2.0, launcher.y + r + 6.0))
+	var p := heart_pos
 	var share := float(state.hp) / maxf(1.0, state.max_hp)
 	var main := UiKit.tint(UiKit.GOLD)
 	var pulse := 0.5 + 0.5 * sin(anim_t * 3.0)
@@ -1098,9 +1123,9 @@ func _draw_heart() -> void:
 			draw_line(p + Vector2(1, -1), p + Vector2(-1, r * 0.6), UiKit.tint(UiKit.OUTLINE), 1.0)
 
 
-## The Heart's ward (monsters that cross it hurt the Heart): a red glow above it that rises and
-## pulses as the closest monster nears, then the ward itself, a glowing magic arc over the core
-## that flashes red when a monster breaks through. Tuning: data/run/feel.tres "Danger zone".
+## The danger around the Ember Heart: a red glow that grows and pulses as the closest monster
+## nears and flashes when one reaches the Heart. With the Ember Ward up (tree), the ward's
+## glowing arc over the Heart too. Tuning: data/run/feel.tres "Danger zone".
 func _draw_danger_zone() -> void:
 	var f := cfg.feel
 	var flash := clampf(danger_flash / f.danger_flash_time, 0.0, 1.0) if f.danger_flash_time > 0.0 else 0.0
@@ -1108,11 +1133,13 @@ func _draw_danger_zone() -> void:
 	var a := lerpf(f.danger_alpha_idle, f.danger_alpha_max, danger * (0.6 + 0.4 * pulse))
 	a = maxf(a, f.danger_alpha_max * flash)
 	var red := Color(0.95, 0.2, 0.15)
+	# Soft disc: rings from the glow's edge in to the Heart, each a little stronger.
+	var outer := cfg.heart_radius + f.danger_glow_height * (0.5 + 0.5 * danger)
+	for i in 6:
+		draw_circle(heart_pos, lerpf(outer, cfg.heart_radius, i / 6.0), Color(red, a / 4.0))
+	if not ward_on():
+		return
 	var low := ward.points(48)
-	var high := ward.points(48, f.danger_glow_height)
-	for i in low.size() - 1:
-		draw_polygon(PackedVector2Array([high[i], high[i + 1], low[i + 1], low[i]]),
-				PackedColorArray([Color(red, 0.0), Color(red, 0.0), Color(red, a), Color(red, a)]))
 	var col := cfg.ward_color.lerp(red, flash)
 	var shimmer := 0.75 + 0.25 * sin(anim_t * 2.0)
 	draw_polyline(low, Color(col, 0.25 * shimmer), cfg.ward_width * 4.0, true)
@@ -1163,7 +1190,6 @@ func _draw_greybox_floor() -> void:
 
 
 func _draw_play() -> void:
-	_draw_danger_zone()
 	if phase != Phase.PLAYING:
 		return
 	_draw_skill_meter()

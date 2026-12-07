@@ -1,17 +1,21 @@
-# Fence bounce and charged skills
+# Home bounce and charged skills
 
 Status: **building** (owner, 2026-12-05). Owner's choices: small passive + big skill, the
 charge keeps between launches and waves, the fence counts as a wall, code-made skill effects
 now (with the beasts' existing ability poses), PixelLab skill art later.
 
-## 1. Fence bounce
+## 1. Home bounce (Rebound) and the ward
 
-- A launched beast that comes back down to the barricade (the fence on the defence line) the
-  first time bounces off it and flies up again. The second time it comes down, it goes home.
+- **Off at the start (owner, 2026-12-07):** the beast flies straight home after a shot. The
+  tree's **Rebound** node adds bounces back up (each level +1), and **Ember Ward** puts the arc
+  over the Heart; they are separate nodes (`fire_chapter_prototype.md`, Launch and Heart).
+- With bounces left, a beast coming back down bounces off the ward arc (when it is up) or off a
+  flat line just above the launcher, and flies up again; with none left it goes home.
 - The fence bounce is a wall bounce: wall abilities (Sparkbug's zap, Hootlet's flash,
   Zipwing's tailwind), the combo count and wall upgrades all trigger on it.
 - Split droplets and bubbles bounce off it too. Sleigh followers retrace their leader's path.
-- Data: `RunConfig.fence_bounces` (1). A recalled beast (shot timeout) flies straight home.
+- Data: `RunConfig.home_bounces` (0) + modifier `bounces`; `RunConfig.ward_on` (false) +
+  modifier `ward`. A recalled beast (shot timeout) flies straight home.
 
 ## 2. Charged skills
 

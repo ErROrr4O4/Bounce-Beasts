@@ -25,7 +25,7 @@ var monster_hits := 0
 ## Bounces this launch; drives the combo damage multiplier.
 var bounces := 0
 var home := Vector2.ZERO
-## Fence bounces left (RunConfig.fence_bounces): coming down past fence_y bounces it back up
+## Home bounces left (RunConfig.home_bounces + the tree's "bounces"): coming down past fence_y bounces it back up
 ## (a wall bounce) instead of going home. docs/design/skills.md
 var fence_left := 0
 var fence_y := INF

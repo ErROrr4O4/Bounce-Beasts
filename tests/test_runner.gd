@@ -40,6 +40,7 @@ const TESTS := [
 	"test_auto_launch_and_aim",
 	"test_boss_park_and_rage",
 	"test_elites",
+	"test_monsters_seek_heart",
 ]
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -360,16 +361,16 @@ func test_danger_zone() -> bool:
 	var run: Node = await _empty_run(3)
 	run._process(0.016)
 	check(run.danger == 0.0, "no glow with no monsters (%.2f)" % run.danger)
-	var m: Enemy = run._spawn_monster(false, null, Vector2(320, run.defend_y - run.cfg.feel.danger_warn - 80))
+	var m: Enemy = run._spawn_monster(false, null, Vector2(320, run.heart_pos.y - run.cfg.feel.danger_warn - 80))
 	await process_frame
 	run._process(0.016)
-	check(run.danger == 0.0, "a far monster leaves the ward calm (%.2f)" % run.danger)
-	m.position.y = run.ward.y_at(m.position.x) - m.radius - 1.0
+	check(run.danger == 0.0, "a far monster leaves the Heart calm (%.2f)" % run.danger)
+	m.position = run.heart_pos + Vector2(0, -(m.radius + run.cfg.heart_radius + 1.0))
 	run._process(0.016)
-	check(run.danger > 0.85, "a monster at the ward makes it glow (%.2f)" % run.danger)
+	check(run.danger > 0.85, "a monster at the Heart makes it glow (%.2f)" % run.danger)
 	var hp: int = run.state.hp
 	run._on_monster_reached(m)
-	check(run.danger_flash > 0.0 and run.state.hp == hp - m.attack, "a monster breaking through flashes the ward and hurts the Heart")
+	check(run.danger_flash > 0.0 and run.state.hp == hp - m.attack, "a monster reaching the Heart flashes and hurts it")
 	check(run._hp_bar.value < 1.0, "the Heart bar drops")
 	run._process(run.cfg.feel.danger_flash_time + 0.1)
 	check(run.danger_flash == 0.0, "the flash fades")
@@ -589,26 +590,35 @@ func test_evolution_forms() -> bool:
 	return true
 
 
-## docs/design/skills.md 1: a beast coming down bounces off the ward once (a wall bounce),
-## then goes home the next time it comes down.
+## docs/design/skills.md 1: no home bounce and no ward arc until the tree adds them (two
+## separate nodes); with "bounces" 2 the beast bounces back up twice (wall bounces), then goes home.
 func test_fence_bounce() -> bool:
 	var run: Node = await _empty_run()
-	check(run.cfg.fence_bounces == 1, "one ward bounce per launch")
+	check(run.cfg.home_bounces == 0 and not run.cfg.ward_on, "no bounce and no arc by default")
+	var b0: CreatureBall = run._spawn_ball(Vector2(320, run.defend_y - 30), Vector2(0.3, 1).normalized())
+	check(b0.fence_left == 0 and b0.ward == null and not run.ward_on(), "a default launch has neither")
+	b0.free()
+	run.state.modifiers[&"bounces"] = 2.0
 	var b: CreatureBall = run._spawn_ball(Vector2(320, run.defend_y - 30), Vector2(0.3, 1).normalized())
-	check(b.fence_left == 1 and b.ward == run.ward, "a launched beast carries its ward bounce")
-	var bounced := false
+	check(b.fence_left == 2 and b.ward == null, "Rebound adds bounces without the arc")
+	var ups := 0
+	var going_up := false
 	var home := false
-	for i in 400:
+	for i in 900:
 		await physics_frame
 		if not is_instance_valid(b):
 			home = true
 			break
-		if b.velocity.y < 0.0 and not bounced:
-			bounced = true
-			check(b.wall_bounces == 1 and b.fence_left == 0, "the ward bounce counts as a wall bounce (%d)" % b.wall_bounces)
-			check(b.position.y <= run.ward.y_at(b.position.x) + 0.5, "it turns at the ward arc (%s)" % b.position)
-	check(bounced, "it bounced off the ward")
-	check(home, "the second time down it goes home")
+		if b.velocity.y < 0.0 and not going_up and b.position.y > run.defend_y - 4.0:
+			ups += 1
+			check(b.position.y <= run.defend_y + 0.5, "it turns at the bounce line (%s)" % b.position)
+		going_up = b.velocity.y < 0.0
+	check(ups == 2, "it bounced back up twice (%d)" % ups)
+	check(home, "then it goes home")
+	run.state.modifiers[&"ward"] = 1.0
+	var w: CreatureBall = run._spawn_ball(Vector2(320, run.defend_y - 30), Vector2(0.3, 1).normalized())
+	check(run.ward_on() and w.ward == run.ward, "Ember Ward puts the arc up, and bounces use it")
+	w.free()
 	run.free()
 	return true
 
@@ -1119,5 +1129,33 @@ func test_elites() -> bool:
 	check(not piece.is_elite, "split pieces and summons are never elite")
 	piece.free()
 	cfg.elite_from_wave = keep
+	run.free()
+	return true
+
+
+## Monsters head for the Ember Heart and hurt it on touching it; the HP bar clears the ward arc.
+func test_monsters_seek_heart() -> bool:
+	var run: Node = await _empty_run()
+	var m: Enemy = run._spawn_monster(false, null, Vector2(80, 60))
+	var d0: float = m.position.distance_to(run.heart_pos)
+	var hp: int = run.state.hp
+	var closer := true
+	var last := d0
+	for i in 1800:
+		await physics_frame
+		if m.dead or not is_instance_valid(m):
+			break
+		var d: float = m.position.distance_to(run.heart_pos)
+		if d > last + 3.0:
+			closer = false
+		last = d
+	check(closer, "a monster keeps closing in on the Heart")
+	check(run.state.hp < hp and run.state.stats.leaks == 1, "touching the Heart hurts it")
+	var bar: Control = run._hp_bar
+	var r: Rect2 = bar.get_global_transform() * Rect2(Vector2.ZERO, bar.size)  # after the corner shrink
+	for x in range(int(r.position.x), int(r.end.x)):
+		if run.ward.y_at(x) > r.position.y and run.ward.y_at(x) < r.end.y:
+			check(false, "the HP bar covers the ward arc at x %d" % x)
+			break
 	run.free()
 	return true

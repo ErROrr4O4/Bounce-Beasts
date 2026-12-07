@@ -18,14 +18,15 @@ var wobble := 10.0
 var is_boss := false
 ## A corrupted elite (dark violet aura, more HP and attack); the tree's Shadow Burner hits it harder.
 var is_elite := false
-## Bosses park: they stop at this y and never march on (INF = march to the ward).
+## Bosses park: they stop at this y and never march on (INF = march to the Heart).
 var park_y := INF
 ## Seconds since the boss reached its park line (-1 = not parked yet); the run's rage bar reads it.
 var parked_for := -1.0
 var dead := false
 var defend_y := 500.0
-## The Heart's arc-shaped ward; when set it replaces the flat defend_y line.
-var ward: Ward = null
+## Monsters head for the Ember Heart and hurt it on touching it (reach = the Heart's radius).
+var heart_pos := Vector2(INF, INF)
+var heart_reach := 0.0
 ## Draw scale of the sprite (RunConfig.monster_size); the radius is already scaled.
 var art_scale := 1.0
 var burn_left := 0.0
@@ -294,7 +295,10 @@ func _physics_process(delta: float) -> void:
 		if _tick >= burn_tick:
 			_tick = 0.0
 			burn_ticked.emit(self)
-	if position.y >= (ward.y_at(position.x) if ward else defend_y):
+	if heart_pos.x < INF:
+		if position.distance_to(heart_pos) <= radius + heart_reach:
+			reached_line.emit(self)
+	elif position.y >= defend_y:
 		reached_line.emit(self)
 
 
@@ -303,7 +307,7 @@ func _march(delta: float) -> void:
 	if _hop_left > 0.0:
 		var step := minf(_hop_left, l.hop_distance / maxf(l.hop_time, 0.01) * delta)
 		_hop_left -= step
-		position.y += step
+		_advance(step)
 		return
 	if l and l.hop_every > 0.0:
 		_hop_t += delta
@@ -313,8 +317,22 @@ func _march(delta: float) -> void:
 			return
 		if is_crouching():
 			return
-	position.y += current_speed() * delta
-	position.x = clampf(_base_x + sin(_t * 2.2 + _phase) * wobble, min_x + radius, max_x - radius)
+	_advance(current_speed() * delta)
+
+
+## Moves the march point step pixels toward the Heart (straight down when there is none); the body
+## wobbles sideways around it.
+func _advance(step: float) -> void:
+	var dir := Vector2.DOWN
+	if heart_pos.x < INF:
+		var to := heart_pos - Vector2(_base_x, position.y)
+		if to.length() > 0.5:
+			dir = to.normalized()
+	_base_x += dir.x * step
+	position.y += dir.y * step
+	# The wobble shrinks near the Heart so monsters close in on it.
+	var w := wobble * clampf((heart_pos.y - position.y) / 60.0, 0.0, 1.0) if heart_pos.x < INF else wobble
+	position.x = clampf(_base_x + sin(_t * 2.2 + _phase) * w, min_x + radius, max_x - radius)
 
 
 func _process(delta: float) -> void:

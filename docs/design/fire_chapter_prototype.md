@@ -45,8 +45,8 @@ Steam features, new sound.
   is off).
 - **The ward** (`systems/ward.gd`): an arc over the core shaped like a parenthesis lying on its
   side, highest above the Heart and curving down to the side walls, drawn in code as a glowing
-  magic barrier. Monsters crossing the arc hurt the Heart; beasts bounce off it along its
-  curve. Its peak and ends are in `RunConfig` (Layout).
+  magic barrier. **Not there at the start (owner, 2026-12-07):** the Ember Ward node puts it
+  up. Its peak and ends are in `RunConfig` (Layout).
 - **Monsters:** drawn at `RunConfig.monster_size` (0.75 for now; the Fire art is drawn at its
   final size). They march in calmly; the fast rush-in starts at `rush_from_wave` (10).
 - **Fantasy look (art phase):** magic, not modern or holiday: runes, glowing wards, crystals,
@@ -54,10 +54,13 @@ Steam features, new sound.
 
 ## 3. One attempt
 
-- **The Ember Heart** sits at the bottom centre. A glowing **ward** spans the defence line: the
-  beast bounces off it on the way home (today's fence bounce, renamed, same rules, counts as a
-  wall bounce). A monster that reaches the ward deals its `attack` to the Heart. Heart HP 0:
-  defeat.
+- **The Ember Heart** sits at the bottom centre, under the launcher. **Monsters head for it**
+  (owner, 2026-12-07) and a monster that touches it deals its `attack` to the Heart. Heart HP 0:
+  defeat. At the start there is **no ward and no bounce home**: the beast flies straight home
+  after a shot. Two separate tree nodes add them: **Rebound** (Launch: +1 bounce back up per
+  level, a wall bounce; off a flat line above the launcher, or off the arc when it is up) and
+  **Ember Ward** (Heart: the arc). Code: `RunConfig.home_bounces` (0) + modifier `bounces`,
+  `RunConfig.ward_on` (false) + modifier `ward`.
 - **Launching:** before Auto-Launch the player drags to aim every shot, as today. With
   **Auto-Launch**, Emberhorn waits about 1 s at home (data; Quick Return shortens it), then
   launches at the closest monster. **Dragging during that wait aims the shot yourself: that
@@ -115,6 +118,7 @@ other (Steady Aim needs Hunter's Eye and Auto-Launch).
 | **Auto-Launch** ★ | Emberhorn waits about 1 s at home, then launches at the closest monster; drag during the wait to aim it yourself | 1 | 25 | - | Strong Legs | built |
 | Quick Return | Auto-Launch waits 0.1 s less at home | 10 | 18 | ×1.5 | Auto-Launch | built |
 | Springy Hide | +6% speed after each bounce (resets each launch) | 5 | 22 | ×1.6 | Strong Legs | built |
+| Rebound | +1 bounce back up on the way home (off the ward when it is up) | 5 | 50 | ×2.2 | Strong Legs | built |
 | **Hunter's Eye** ★ | aimed launches (dragged by you) deal x1.25 | 1 | 30 | - | Strong Legs | built |
 | Keen Eye | +8% aim bonus | 5 | 25 | ×1.6 | Hunter's Eye | built |
 | Steady Aim | +10% of auto launches count as aimed | 4 | 40 | ×1.9 | Hunter's Eye, Auto-Launch | later |
@@ -127,11 +131,15 @@ other (Steady Aim needs Hunter's Eye and Auto-Launch).
 | Node | Does | Levels | First cost | Growth | Needs | Proto |
 |---|---|---|---|---|---|---|
 | Ember Heart | +20% Heart HP | 15 | 10 | ×1.42 | - | built |
-| Ward Bounce | +1 bounce off the ward before going home | 3 | 50 | ×2.6 | Ember Heart | built |
+| **Ember Ward** ★ | a glowing arc over the Heart; monsters must break it (ward HP = 30% of Heart HP) before they reach the Heart | 1 | 45 | - | Ember Heart | built |
+| Thick Ward | +20% ward HP | 5 | 30 | ×1.6 | Ember Ward | built |
+| Ward Mend | a worn or broken ward regains 15% HP after each wave | 3 | 40 | ×1.8 | Ember Ward | later |
+| **Ward Pulse** ★ | when the ward breaks it pulses, pushing monsters near it back up (control limit applies) | 1 | 110 | - | Thick Ward | later |
+| Guiding Arc | bounces off the ward turn 10° toward the nearest monster | 3 | 60 | ×1.9 | Ember Ward, Rebound | later |
 | Heart Glow | the Heart heals 2% after each wave | 5 | 25 | ×1.6 | Ember Heart | built |
 | Heat Haze | monsters near the Heart are 5% slower | 5 | 30 | ×1.6 | Ember Heart | later |
-| Burning Ward | monsters that touch the ward catch fire | 5 | 40 | ×1.6 | Ward Bounce | later |
-| **Ward Flare** ★ | each ward bounce bursts into flame | 1 | 120 | - | Burning Ward | later |
+| Burning Ward | monsters clawing at the ward catch fire | 5 | 40 | ×1.6 | Ember Ward | later |
+| **Ward Flare** ★ | each bounce off the ward bursts into flame | 1 | 120 | - | Burning Ward, Rebound | later |
 | **Last Ember** ★ | once per attempt the Heart survives a breaking blow | 1 | 100 | - | Heart Glow | built |
 | Ember Roots | the Heart takes 20% less damage from bosses | 3 | 60 | ×1.8 | Heat Haze | later |
 
@@ -183,12 +191,12 @@ try      wave   min  total  valor  bought
   2        11   3.8    7.9     86  l_auto, l_eye, s_flare, h_hp
   3        13   4.3   12.5    127  b_horns, l_rate, b_horns, h_hp, b_burn, l_legs
   4        15   4.9   17.7    183  c_sharp, l_rate, l_keen, b_horns, v_gain, h_hp
-  5      boss   5.5   23.5    259  b_wild, b_burn, l_rate, h_ward, l_legs, l_keen
-  6      boss   5.1   29.0    287  h_hp, l_bounce, b_horns, v_gain, l_rate, b_crit, b_burn, v_waves
-  7      boss   4.9   34.2    365  b_evolve, h_hp
-  8      boss   4.5   39.0    421  l_twin, c_swift, l_legs, l_keen, b_horns, s_power
-  9 BOSS DOWN   4.0   43.3    451  c_untouched, c_brave, l_bounce, l_rate, v_gain, h_glow, h_last, c_ricochet
-nodes owned at the end: 25 of 45; levels: {'b_horns': 8, 'b_burn': 3, 'b_crit': 1, 'b_wild': 1, 'b_evolve': 1, 'l_legs': 4, 'l_auto': 1, 'l_rate': 5, 'l_bounce': 2, 'l_eye': 1, 'l_keen': 3, 'l_twin': 1, 'h_hp': 6, 'h_ward': 1, 'h_glow': 1, 'h_last': 1, 's_flare': 1, 's_power': 1, 'v_gain': 3, 'v_waves': 1, 'c_untouched': 1, 'c_sharp': 1, 'c_ricochet': 1, 'c_brave': 1, 'c_swift': 1}
+  5      boss   5.5   23.5    259  b_wild, b_burn, l_rate, l_rebound, h_arc, l_legs
+  6      boss   5.1   29.0    283  l_keen, l_bounce, b_horns, v_gain, h_hp, l_rate, b_crit
+  7      boss   4.9   34.2    340  b_evolve, b_burn, s_power
+  8      boss   4.5   39.1    399  l_twin, c_swift, l_keen, l_legs, h_hp
+  9 BOSS DOWN   4.1   43.5    425  b_horns, v_waves, c_untouched, c_brave, l_bounce, l_rate, v_gain, c_ricochet
+nodes owned at the end: 24 of 50; levels: {'b_horns': 8, 'b_burn': 3, 'b_crit': 1, 'b_wild': 1, 'b_evolve': 1, 'l_legs': 4, 'l_auto': 1, 'l_rate': 5, 'l_bounce': 2, 'l_rebound': 1, 'l_eye': 1, 'l_keen': 3, 'l_twin': 1, 'h_hp': 6, 'h_arc': 1, 's_flare': 1, 's_power': 1, 'v_gain': 3, 'v_waves': 1, 'c_untouched': 1, 'c_sharp': 1, 'c_ricochet': 1, 'c_brave': 1, 'c_swift': 1}
 first win: attempt 9, 43 min  (target 6-12 attempts, 35-70 min) -> OK
 ```
 

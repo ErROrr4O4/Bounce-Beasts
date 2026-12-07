@@ -202,6 +202,21 @@
    "text": "+6% speed after each bounce (resets each launch)",
    "built": true
   },
+  "l_rebound": {
+   "name": "Rebound",
+   "branch": "launch",
+   "max": 5,
+   "cost": 50,
+   "growth": 2.2,
+   "kind": "dps_add",
+   "effect": 0.2,
+   "requires": [
+    "l_legs"
+   ],
+   "gate_wave": 0,
+   "text": "+1 bounce back up on the way home (off the ward when it is up)",
+   "built": true
+  },
   "l_eye": {
    "name": "Hunter's Eye",
    "branch": "launch",
@@ -307,20 +322,81 @@
    "text": "+20% Heart HP",
    "built": true
   },
-  "h_ward": {
-   "name": "Ward Bounce",
+  "h_arc": {
+   "name": "Ember Ward",
    "branch": "heart",
-   "max": 3,
-   "cost": 50,
-   "growth": 2.6,
-   "kind": "dps_add",
-   "effect": 0.2,
+   "max": 1,
+   "cost": 45,
+   "growth": 1.0,
+   "kind": "hp_add",
+   "effect": 0.25,
    "requires": [
     "h_hp"
    ],
    "gate_wave": 0,
-   "text": "+1 bounce off the ward before going home",
+   "text": "KEYSTONE: a glowing arc over the Heart; monsters must break it (ward HP = 30% of Heart HP) before they reach the Heart",
    "built": true
+  },
+  "h_thick": {
+   "name": "Thick Ward",
+   "branch": "heart",
+   "max": 5,
+   "cost": 30,
+   "growth": 1.6,
+   "kind": "hp_add",
+   "effect": 0.05,
+   "requires": [
+    "h_arc"
+   ],
+   "gate_wave": 0,
+   "text": "+20% ward HP",
+   "built": true
+  },
+  "h_mend": {
+   "name": "Ward Mend",
+   "branch": "heart",
+   "max": 3,
+   "cost": 40,
+   "growth": 1.8,
+   "kind": "hp_add",
+   "effect": 0.04,
+   "requires": [
+    "h_arc"
+   ],
+   "gate_wave": 0,
+   "text": "a broken or worn ward regains 15% HP after each wave",
+   "built": false
+  },
+  "h_pulse": {
+   "name": "Ward Pulse",
+   "branch": "heart",
+   "max": 1,
+   "cost": 110,
+   "growth": 1.0,
+   "kind": "hp_mult",
+   "effect": 0.1,
+   "requires": [
+    "h_thick"
+   ],
+   "gate_wave": 0,
+   "text": "KEYSTONE: when the ward breaks it pulses, pushing every monster near it back up (control limit applies)",
+   "built": false
+  },
+  "h_aim": {
+   "name": "Guiding Arc",
+   "branch": "heart",
+   "max": 3,
+   "cost": 60,
+   "growth": 1.9,
+   "kind": "dps_add",
+   "effect": 0.06,
+   "requires": [
+    "h_arc",
+    "l_rebound"
+   ],
+   "gate_wave": 0,
+   "text": "bounces off the ward turn 10° toward the nearest monster",
+   "built": false
   },
   "h_glow": {
    "name": "Heart Glow",
@@ -361,10 +437,10 @@
    "kind": "dps_add",
    "effect": 0.05,
    "requires": [
-    "h_ward"
+    "h_arc"
    ],
    "gate_wave": 0,
-   "text": "monsters that touch the ward catch fire",
+   "text": "monsters clawing at the ward catch fire",
    "built": false
   },
   "h_flare": {
@@ -376,10 +452,11 @@
    "kind": "dps_mult",
    "effect": 0.1,
    "requires": [
-    "h_thorns"
+    "h_thorns",
+    "l_rebound"
    ],
    "gate_wave": 0,
-   "text": "KEYSTONE: each ward bounce bursts into flame",
+   "text": "KEYSTONE: each bounce off the ward bursts into flame",
    "built": false
   },
   "h_last": {

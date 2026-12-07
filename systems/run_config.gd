@@ -54,9 +54,10 @@ extends Resource
 ## Stops near-horizontal bounces from ping-ponging forever (0..1 share of speed).
 @export_range(0.05, 0.6) var min_vertical: float = 0.22
 
-## Times a launched beast bounces off the fence on the way down before it goes home (a wall
-## bounce). docs/design/skills.md
-@export var fence_bounces: int = 1
+## Times a launched beast bounces back up on its way home (a wall bounce), off the ward arc when
+## it is up, else off a flat line just above the launcher. 0 until the tree's Rebound node adds
+## more (modifier "bounces"). docs/design/skills.md §1
+@export var home_bounces: int = 0
 
 @export_group("Skills")
 ## The skill moment (docs/design/skills.md): a hit-stop, the beast's ability pose drawn big
@@ -121,6 +122,10 @@ func combo_tier_bonus(bounces: int) -> float:
 @export_group("Heart and launching")
 ## The Ember Heart drawn at the bottom centre under the launcher.
 @export var heart_radius: float = 9.0
+## Monsters head for the Heart and hurt it on touching it (world_look.md §3).
+## The ward arc over the Heart: off until the tree's Ember Ward node (modifier "ward"); what it
+## does beyond being drawn is designed with the tree (fire_chapter_prototype.md, arc branch).
+@export var ward_on: bool = false
 ## Auto-Launch: home and ready, the beast waits auto_wait seconds, then launches at the monster
 ## nearest the launcher. On if this flag or the tree's "auto_launch" modifier is set.
 @export var auto_launch: bool = false
