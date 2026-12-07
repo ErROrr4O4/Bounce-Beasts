@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
+[ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
+[ext_resource type="Script" path="res://systems/wave_group.gd" id="4_wg"]
+[ext_resource type="Resource" path="res://data/monsters/fire/sparklet.tres" id="5_piece"]
+
+[sub_resource type="Resource" id="Split"]
+script = ExtResource("4_wg")
+monster = ExtResource("5_piece")
+count = 3
+hp = 25
+attack = 1
+speed = 24.0
+radius = 7.0
+wobble = 6.0
+
+[resource]
+script = ExtResource("1_md")
+id = &"emberclump"
+display_name = "Emberclump"
+description = "A cluster of embers held together by corruption. It bursts when it falls."
+tip = "Emberclumps burst into Sparklets: keep bouncing to finish the pieces."
+death_fx = ExtResource("3_fx")
+placeholder_color = Color(0.9, 0.18, 0.12, 1)
+split = SubResource("Split")

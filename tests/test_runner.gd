@@ -41,6 +41,7 @@ const TESTS := [
 	"test_boss_park_and_rage",
 	"test_elites",
 	"test_monsters_seek_heart",
+	"test_fire_roster",
 ]
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -338,7 +339,7 @@ func test_flight_look() -> bool:
 	await create_timer(f.boss_ko_slowmo + 0.1, true, false, true).timeout
 	check(is_equal_approx(Engine.time_scale, 1.0), "time comes back to normal after the KO")
 	run.free()
-	var run2: Node = await _run(3, 4)
+	var run2: Node = await _run(3, _boss_wave(run2_cfg()))
 	var boss: Enemy = null
 	for i in 900:
 		for mm in run2.monsters():
@@ -535,10 +536,14 @@ func test_monster_art() -> bool:
 			i += 1
 		for e in list:
 			var m: MonsterData = e[0]
-			check(m != null and m.sprite != null, "%s has monster art" % w.display_name)
+			check(m != null, "%s has a monster look" % w.display_name)
 			if m == null or seen.has([m, e[1]]):
 				continue
 			seen[[m, e[1]]] = true
+			# Greybox kinds (no sprite until the Fire art, concept_fit #4) draw their own colour.
+			if m.sprite == null:
+				check(m.placeholder_color.a > 0.0 and m.tip != "", "%s is a greybox body with a tip" % m.display_name)
+				continue
 			check(m.has_anim(&"idle") and m.has_anim(&"hit"), "%s has idle and hit poses" % m.display_name)
 			var width := m.anim_frame(&"idle", 0.0).get_size().x
 			check(width >= e[1] * 1.5 and width <= e[1] * 4.0, "%s (%d px) fits radius %d" % [m.display_name, width, e[1]])
@@ -931,6 +936,10 @@ func _collect_files(dir: String, out: Array[String]) -> void:
 
 ## Step 3 (docs/design/world_look.md §4) --------------------------------------------------------
 
+func run2_cfg() -> RunConfig:
+	return load("res://data/run/run_config.tres")
+
+
 func _boss_wave(cfg: RunConfig) -> int:
 	for i in cfg.waves.size():
 		if cfg.waves[i].boss:
@@ -1157,5 +1166,52 @@ func test_monsters_seek_heart() -> bool:
 		if run.ward.y_at(x) > r.position.y and run.ward.y_at(x) < r.end.y:
 			check(false, "the HP bar covers the ward arc at x %d" % x)
 			break
+	run.free()
+	return true
+
+
+## docs/design/monster_roster.md §2: the Fire chapter's waves and kinds.
+func test_fire_roster() -> bool:
+	var cfg: RunConfig = load("res://data/run/run_config.tres")
+	check(cfg.waves.size() == 16 and cfg.waves[15].boss, "15 waves, then the boss wave")
+	for i in 15:
+		check(not cfg.waves[i].boss, "wave %d is not a boss wave" % (i + 1))
+	var first := {"cinderling": 1, "ashwing": 3, "magmaback": 5, "flarepup": 7, "emberclump": 9}
+	for id: String in first:
+		var seen_at := 0
+		for i in 15:
+			for g in cfg.waves[i].groups():
+				if seen_at == 0 and g.monster.id == StringName(id):
+					seen_at = i + 1
+		check(seen_at == first[id], "%s first comes in wave %d (%d)" % [id, first[id], seen_at])
+		var w: WaveData = cfg.waves[first[id] - 1]
+		var leads := w.groups().filter(func(g: WaveGroup) -> bool: return g.lead)
+		if id != "cinderling":  # wave 1 needs no lead: it is all Cinderlings
+			check(leads.size() > 0 and leads[0].monster.id == StringName(id), "%s walks in first as a lead group" % id)
+	var hp1 := 0.0
+	var hp15 := 0.0
+	for g in cfg.waves[0].groups():
+		hp1 += g.hp * g.count
+	for g in cfg.waves[14].groups():
+		hp15 += g.hp * g.count
+	check(hp15 > hp1 * 10.0, "waves grow tougher (%d -> %d HP)" % [hp1, hp15])
+	var pup: MonsterData = load("res://data/monsters/fire/flarepup.tres")
+	check(pup.hop_every > 0.0 and pup.hop_warning > 0.0, "Flarepup hops after a crouch")
+	var clump: MonsterData = load("res://data/monsters/fire/emberclump.tres")
+	check(clump.split != null and clump.split.count == 3 and clump.split.monster.id == &"sparklet", "Emberclump bursts into 3 Sparklets")
+	var tyrant: MonsterData = cfg.waves[15].boss_monster
+	check(tyrant.id == &"cinder_tyrant" and tyrant.summon != null and tyrant.summon.monster.id == &"cinderling" \
+			and tyrant.summon_every > 0.0, "the Cinder Tyrant summons Cinderlings")
+	check(cfg.elite_from_wave == 6, "elites start in wave 6, inside the chapter")
+	# A hit during the crouch cancels the leap.
+	var run: Node = await _empty_run()
+	var m: Enemy = _monster_at(run, Vector2(320, 120))
+	m.art = pup
+	m.max_hp = 999.0
+	m.hp = 999.0
+	m._hop_t = pup.hop_every - pup.hop_warning * 0.5
+	check(m.is_crouching(), "the Flarepup crouches before its leap")
+	m.take_damage(1.0)
+	check(not m.is_crouching() and m._hop_t == 0.0, "a hit in the crouch cancels the leap")
 	run.free()
 	return true

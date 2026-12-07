@@ -231,6 +231,9 @@ func take_damage(amount: float) -> bool:
 	_since_hit = 0.0
 	if hp > 0:
 		_squash()
+		# A hopper hit while it crouches loses its leap (monster_roster.md §2, Flarepup).
+		if is_crouching():
+			_cancel_hop()
 	if hp == 0.0:
 		_die()
 		died.emit(self)

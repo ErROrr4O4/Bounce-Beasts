@@ -4,20 +4,30 @@
 [ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
 [ext_resource type="Resource" path="res://data/biomes/fire.tres" id="1_fire"]
 [ext_resource type="Resource" path="res://data/run/feel.tres" id="1_feel"]
-[ext_resource type="Resource" path="res://data/waves/wave_1.tres" id="2_wave_1"]
-[ext_resource type="Resource" path="res://data/waves/wave_2.tres" id="3_wave_2"]
-[ext_resource type="Resource" path="res://data/waves/wave_3.tres" id="4_wave_3"]
-[ext_resource type="Resource" path="res://data/waves/wave_4.tres" id="5_wave_4"]
-[ext_resource type="Resource" path="res://data/waves/wave_5.tres" id="6_wave_5"]
 [ext_resource type="Resource" path="res://data/fx/burning.tres" id="fx_burning"]
 [ext_resource type="Resource" path="res://data/fx/flame_burst.tres" id="fx_flame_burst"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_01.tres" id="w01"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_02.tres" id="w02"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_03.tres" id="w03"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_04.tres" id="w04"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_05.tres" id="w05"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_06.tres" id="w06"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_07.tres" id="w07"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_08.tres" id="w08"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_09.tres" id="w09"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_10.tres" id="w10"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_11.tres" id="w11"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_12.tres" id="w12"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_13.tres" id="w13"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_14.tres" id="w14"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_15.tres" id="w15"]
+[ext_resource type="Resource" path="res://data/waves/fire/wave_16.tres" id="w16"]
 
 [resource]
 script = ExtResource("1_rc")
-boss_hp_scale = 0.72
 biome = ExtResource("1_fire")
 feel = ExtResource("1_feel")
-waves = Array[ExtResource("1_wd")]([ExtResource("2_wave_1"), ExtResource("3_wave_2"), ExtResource("4_wave_3"), ExtResource("5_wave_4"), ExtResource("6_wave_5")])
+waves = Array[ExtResource("1_wd")]([ExtResource("w01"), ExtResource("w02"), ExtResource("w03"), ExtResource("w04"), ExtResource("w05"), ExtResource("w06"), ExtResource("w07"), ExtResource("w08"), ExtResource("w09"), ExtResource("w10"), ExtResource("w11"), ExtResource("w12"), ExtResource("w13"), ExtResource("w14"), ExtResource("w15"), ExtResource("w16")])
 burn_fx = ExtResource("fx_burning")
 spread_fx = ExtResource("fx_flame_burst")
 control_limit = 2.0

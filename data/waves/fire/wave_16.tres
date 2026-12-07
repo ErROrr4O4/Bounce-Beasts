@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
+[ext_resource type="Script" path="res://systems/wave_group.gd" id="2_wg"]
+[ext_resource type="Resource" path="res://data/monsters/fire/ashwing.tres" id="m_ashwing"]
+[ext_resource type="Resource" path="res://data/monsters/fire/cinder_tyrant.tres" id="m_cinder_tyrant"]
+
+[sub_resource type="Resource" id="G0"]
+script = ExtResource("2_wg")
+monster = ExtResource("m_ashwing")
+count = 6
+hp = 132
+attack = 2
+speed = 19.0
+radius = 12.0
+wobble = 26.0
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Boss Wave"
+monster_count = 0
+spawn_interval = 1.2
+boss = true
+boss_hp = 7302
+boss_attack = 20
+boss_speed = 8.0
+boss_radius = 30.0
+boss_monster = ExtResource("m_cinder_tyrant")
+mix = Array[ExtResource("2_wg")]([SubResource("G0")])

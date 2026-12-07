@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
+[ext_resource type="Script" path="res://systems/wave_group.gd" id="2_wg"]
+[ext_resource type="Resource" path="res://data/monsters/fire/ashwing.tres" id="m_ashwing"]
+[ext_resource type="Resource" path="res://data/monsters/fire/cinderling.tres" id="m_cinderling"]
+[ext_resource type="Resource" path="res://data/monsters/fire/emberclump.tres" id="m_emberclump"]
+[ext_resource type="Resource" path="res://data/monsters/fire/flarepup.tres" id="m_flarepup"]
+[ext_resource type="Resource" path="res://data/monsters/fire/magmaback.tres" id="m_magmaback"]
+
+[sub_resource type="Resource" id="G0"]
+script = ExtResource("2_wg")
+monster = ExtResource("m_cinderling")
+count = 10
+hp = 60
+attack = 3
+speed = 14.0
+radius = 13.0
+wobble = 10.0
+
+[sub_resource type="Resource" id="G1"]
+script = ExtResource("2_wg")
+monster = ExtResource("m_ashwing")
+count = 7
+hp = 48
+attack = 2
+speed = 19.0
+radius = 12.0
+wobble = 26.0
+
+[sub_resource type="Resource" id="G2"]
+script = ExtResource("2_wg")
+monster = ExtResource("m_magmaback")
+count = 4
+hp = 240
+attack = 7
+speed = 9.0
+radius = 17.0
+wobble = 4.0
+
+[sub_resource type="Resource" id="G3"]
+script = ExtResource("2_wg")
+monster = ExtResource("m_flarepup")
+count = 4
+hp = 72
+attack = 4
+speed = 11.0
+radius = 12.0
+wobble = 6.0
+
+[sub_resource type="Resource" id="G4"]
+script = ExtResource("2_wg")
+monster = ExtResource("m_emberclump")
+count = 3
+hp = 96
+attack = 4
+speed = 12.0
+radius = 15.0
+wobble = 6.0
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Wave 14"
+monster_count = 0
+spawn_interval = 0.8
+mix = Array[ExtResource("2_wg")]([SubResource("G0"), SubResource("G1"), SubResource("G2"), SubResource("G3"), SubResource("G4")])

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://systems/wave_data.gd" id="1_wd"]
+[ext_resource type="Script" path="res://systems/wave_group.gd" id="2_wg"]
+[ext_resource type="Resource" path="res://data/monsters/fire/cinderling.tres" id="m_cinderling"]
+
+[sub_resource type="Resource" id="G0"]
+script = ExtResource("2_wg")
+monster = ExtResource("m_cinderling")
+count = 11
+hp = 12
+attack = 3
+speed = 14.0
+radius = 13.0
+wobble = 10.0
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Wave 2"
+monster_count = 0
+spawn_interval = 1.25
+mix = Array[ExtResource("2_wg")]([SubResource("G0")])

@@ -218,7 +218,7 @@ the real game.
 | Boss parks near the top with a gap; rage bar (done 2026-12-07); Valor per HP share (step 4) | `scenes/run/run.gd`, `data/` |
 | Corrupted fire elites (greybox aura on an existing monster) (done 2026-12-07; seen once the chapter has 6+ waves) | `data/monsters/`, `scenes/run/` |
 | World theme and the moving battle (`world_look.md`) (done 2026-12-07) | `systems/world_theme.gd`, `data/themes/`, `scenes/ui/ui_kit.gd`, `scenes/run/run.gd` |
-| Fire chapter data: 15 waves + boss (extend `RunConfig`; `StageData` went with the phone screens) | `data/run/`, `data/waves/` |
+| Fire chapter data: 15 waves + boss (done 2026-12-07, step 4a; kinds in `monster_roster.md` §2) | `data/run/`, `data/waves/` |
 | Tree data: one `TreeNodeData` per node; node effects applied to the run | `systems/tree_node_data.gd`, `data/tree/fire/*.tres` |
 | Valor, node levels, challenge progress, best wave; **save v3** with a v2→v3 migration that archives the mobile fields | `systems/game_data.gd`, `systems/save_game.gd` |
 | Results and tree screens | `scenes/chapter/` |

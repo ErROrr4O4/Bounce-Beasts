@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://systems/monster_data.gd" id="1_md"]
+[ext_resource type="Resource" path="res://data/fx/gloom_poof.tres" id="3_fx"]
+
+[resource]
+script = ExtResource("1_md")
+id = &"sparklet"
+display_name = "Sparklet"
+description = "A tiny, quick ember from a burst Emberclump."
+tip = "Sparklets are fast but fragile: a long bounce chain clears them."
+death_fx = ExtResource("3_fx")
+placeholder_color = Color(1.0, 0.85, 0.3, 1)
