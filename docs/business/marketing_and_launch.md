@@ -122,12 +122,17 @@ inconsistent outline colour and light direction between sprites, mixed pixel siz
 Plan: an art audit of the current sprites, then a cleanup pipeline (grid snap → palette lock to
 `STYLE.md` → orphan/banding check → a hand pass in the workbench) run on every new sprite.
 
-## 8. Marketing skills in this project
+## 8. Skills in this project for marketing, music and art
 
 - `steam-store-launch-ops`: store page, wishlists, demo, Next Fest.
 - `steam-publish`: builds and releases.
 - `press-kit-trailer` (ours): press kit, trailer, GIFs, creator emails.
+- `game-marketer` (claudskills.com, owner upload): positioning, store pages, trailer briefs,
+  community and launch comms. Only its main file: the reference and template files it links
+  to were not included, and its mobile/web3 parts do not apply to us.
+- `game-marketing` (playdrop, owner paste): a short "is it ready to promote" gate.
 - `marketing-automation` (akillness): broad marketing planning.
-- `game-marketing` (kjaylee): Korean, for Telegram Mini App games; not a fit for Steam.
-- Not installed: `game-marketer` (claudskills.com is blocked from cloud sessions) and
-  playdrop's `game-marketing` (its GitHub repo refused access; it may be private or moved).
+- `music-gen` (sirruf, MIT): compose music as MIDI and render it with a SoundFont.
+- `music-skill` (KaleLjl, no licence file): analyse and edit MIDI, render with FluidSynth.
+- Not installed yet (blocked by the session's safety check, owner to allow): `pxl-cleanup`
+  (pip, MIT) and the `pixel-art-studio` skill.
