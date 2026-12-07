@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"h_kindle"
+display_name = "Kindling"
+branch = &"heart"
+text = "+0.2 s more per kill"
+max_level = 5
+cost = 60.0
+growth = 1.7
+requires = Array[StringName]([&"h_fuse"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"kill_time_bonus": 0.2}
+pos = Vector2(-197, 320)

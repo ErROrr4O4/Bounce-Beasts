@@ -33,3 +33,4 @@ spread_fx = ExtResource("fx_flame_burst")
 control_limit = 2.0
 control_immunity = 2.0
 control_decay = 0.5
+time_start = 15.0

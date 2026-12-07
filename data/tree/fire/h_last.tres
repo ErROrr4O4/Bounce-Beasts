@@ -16,4 +16,4 @@ needs_wave = 0
 keystone = true
 built = true
 effects = {&"last_ember": 1.0}
-pos = Vector2(-93, 358)
+pos = Vector2(-64, 364)

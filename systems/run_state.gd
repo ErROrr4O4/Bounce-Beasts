@@ -16,7 +16,7 @@ var wave_index := 0
 var modifiers: Dictionary = {}  # StringName -> float
 var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0.0, "aimed_hits": 0, "elites": 0,
 	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0,
-	"monster_splits": 0, "summons": 0, "blocked": 0, "skills": 0, "twins": 0}
+	"monster_splits": 0, "summons": 0, "blocked": 0, "skills": 0, "twins": 0, "time_up": false}
 ## Skill charge: monster hits since the skill last fired, kept between launches and waves
 ## (docs/design/skills.md).
 var charge := 0
@@ -30,6 +30,8 @@ var luck := RandomNumberGenerator.new()
 var challenge_time := 0.0
 ## Last Ember (tree) already saved the Heart this attempt.
 var last_ember_used := false
+## Seconds left on the attempt's timer (RunConfig "Timer").
+var time_left := 0.0
 
 
 ## beast: the CreatureData to play (normally creatures[cfg.beast]).
@@ -41,6 +43,7 @@ func _init(cfg: RunConfig, beast_data: CreatureData, seed_value: int = 0) -> voi
 	form = clampi(cfg.beast_form, 1, 3)
 	max_hp = cfg.player_max_hp
 	hp = max_hp
+	time_left = cfg.time_start
 
 
 ## The upgrade tree's modifiers for this attempt (UpgradeTree.modifiers): the form (Evolve) and
@@ -50,6 +53,26 @@ func apply_tree(mods: Dictionary) -> void:
 	form = clampi(config.beast_form + int(mod(&"form")), 1, 3)
 	max_hp = maxi(1, roundi(config.player_max_hp * (1.0 + mod(&"heart_hp_pct"))))
 	hp = max_hp
+	time_left = config.time_start + mod(&"time_bonus")
+
+
+## The most the timer holds (Long Fuse adds to it).
+func time_cap() -> float:
+	return config.time_max + mod(&"time_bonus")
+
+
+## A kill's seconds back on the timer (Kindling's kill_time_bonus adds to it, elites too), capped.
+func add_kill_time(elite: bool) -> void:
+	var t := (config.time_per_elite if elite else config.time_per_kill) + mod(&"kill_time_bonus")
+	time_left = minf(time_left + t, time_cap())
+
+
+## Drains the timer; true when it has just run out.
+func tick_time(delta: float) -> bool:
+	if time_left <= 0.0:
+		return false
+	time_left = maxf(time_left - config.time_drain * delta, 0.0)
+	return time_left <= 0.0
 
 
 func current_wave() -> WaveData:

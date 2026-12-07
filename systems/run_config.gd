@@ -143,6 +143,17 @@ func combo_tier_bonus(bounces: int) -> float:
 ## Seconds between saves while earned Valor waits to be banked (quit and close bank at once).
 @export var valor_save_every: float = 5.0
 
+@export_group("Timer")
+## The attempt's time limit (fire_chapter_prototype.md §3 "Time limit"): starts at time_start
+## seconds, drains time_drain per second, each kill adds time_per_kill (an elite
+## time_per_elite), never above time_max. At 0 every monster rushes the Heart over rush_time.
+@export var time_start: float = 60.0
+@export var time_max: float = 90.0
+@export var time_drain: float = 1.0
+@export var time_per_kill: float = 1.0
+@export var time_per_elite: float = 2.0
+@export var rush_time: float = 1.5
+
 @export_group("Tree")
 ## The beast's skill works without the tree's Flare Burst node (tests; players need the node).
 @export var skill_unlocked: bool = false

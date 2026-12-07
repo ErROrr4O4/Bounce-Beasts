@@ -73,6 +73,33 @@ Steam features, new sound.
   and the top wall so the beast can bounce off the wall and hit it from behind. It does not
   march. A visible **rage bar** fills over the boss time (data); when it is full the boss
   smashes the Heart and the attempt ends. Valor for the boss pays per share of its HP taken.
+- **Time limit** (owner, 2026-12-07: attempts ran long before the first death, so players
+  met the tree too late). `RunConfig` "Timer" group:
+  - The attempt starts with `time_start` (15 s, owner 2026-12-07; was 60) on a timer that drains `time_drain` (1 s)
+    per second of play: physics time while not paused, the whole attempt, boss included
+    (the boss's rage bar stays; whichever ends first ends the attempt).
+  - Every kill (pieces and summons too) adds `time_per_kill` (1 s); an elite kill adds
+    `time_per_elite` (2 s) instead. The timer never holds more than `time_max` (90 s).
+  - Tree: `time_bonus` (Long Fuse) adds its seconds to both the start and the most it holds;
+    `kill_time_bonus` (Kindling) adds to every kill's seconds (elites too). Logic:
+    `RunState.time_left`, `time_cap()`, `add_kill_time(elite)`, `tick_time(delta)`.
+  - Order in a physics step: the boss's rage first, then the drain. The timer stops once the
+    last wave is cleared (the win is pending). Kills count only while playing.
+  - **Time's up:** at 0 the run enters `Phase.RUSH`: the shout "TIME'S UP" shows, time scale
+    resets to 1, balls are removed, every monster stops its own processing and moves in a
+    straight line to the Heart over `rush_time` (1.5 s, through the ward; arrivals deal no
+    damage and count no leaks). Spawns, splits, summons, launches, wave changes and pause stop
+    (they all need `Phase.PLAYING`). With no monster on the field the rush still lasts
+    `rush_time`. Then one final blow breaks the Heart (Last Ember does not save it) and the
+    results open titled "TIME'S UP". Valor and challenges are kept as in any loss.
+    `stats.time_up` is true (false otherwise).
+  - HUD: a bar top right, under the attempt's Valor, in the theme's `main` colour, filled
+    `time_left / time_cap()`, with `ceili(time_left)` seconds on it. Bot and showcase runs use
+    the timer too.
+  - The pacing model: `wave_kills` (kills in a full clear of each wave, pieces included; a
+    test keeps it equal to the wave files) refill the timer as the share of the wave is
+    killed; the attempt ends when the time runs out. `fire_chapter.json` holds `wave_kills`,
+    `time_start`, `time_max`, `time_per_kill` (`test_time_limit` checks them against the game).
 - **Fire spread is off by default** (a `RunConfig` flag); the Wildfire keystone turns it on.
 - **Damage becomes decimal** inside the game (shown rounded), so small % nodes always count.
 
@@ -128,7 +155,7 @@ without asking first.
 - **Layout:** the world's Heart in the centre, the six branches around it (Challenges up,
   Launch upper right, Valor lower right, Heart down, Skill lower left, Beast upper left).
   Each node's place is `TreeNodeData.pos` (offset from the Heart in screen pixels at zoom 1),
-  written by `make_tree.py`: each branch gets a 58° sector centred on its angle (0° right,
+  written by `make_tree.py`: each branch gets a 58° sector (Heart 70°) centred on its angle (0° right,
   90° down: Challenges -90, Launch -30, Valor 30, Heart 90, Skill 150, Beast -150), a child
   sits 110 px further out than its parent (first ring 150 px), and siblings share their
   parent's angle span by their number of leaves (built or not). A node's **parent** is the
@@ -227,6 +254,7 @@ without asking first.
 | Flare Burst, Bigger Flare, Heart of Flame | `skill` 1, `skill_damage_pct` 0.2, `skill_boss` 1 | skill on; skill damage × (1 + pct); × (1 + skill_boss) on bosses |
 | Valor, Brave Waves, Face the Boss | `valor` 0.15, `kill_valor` 0.08, `valor` 0.2 | (step 4b) |
 | Swift | `launch_rate` 0.1 | home wait and return cooldown ÷ (1 + rate) |
+| Long Fuse, Kindling | `time_bonus` 10, `kill_time_bonus` 0.2 | timer start and cap + bonus; seconds per kill + amount |
 
 ## 5. The Fire tree
 
@@ -280,6 +308,8 @@ other (Steady Aim needs Hunter's Eye and Auto-Launch).
 | **Ward Flare** ★ | each bounce off the ward bursts into flame | 1 | 288 | - | Burning Ward, Rebound | later |
 | **Last Ember** ★ | once per attempt the Heart survives a breaking blow | 1 | 240 | - | Heart Glow | built |
 | Ember Roots | the Heart takes 20% less damage from bosses | 3 | 144 | ×1.8 | Heat Haze | later |
+| Long Fuse | +10 s on the timer at the start and on the most it holds | 5 | 36 | ×1.6 | Ember Heart | built |
+| Kindling | +0.2 s more per kill | 5 | 60 | ×1.7 | Long Fuse | built |
 
 **Skill (Flare Burst)**
 

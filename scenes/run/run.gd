@@ -6,7 +6,8 @@ extends Node2D
 
 signal run_ended(won: bool, stats: Dictionary)
 
-enum Phase { PLAYING, GAME_OVER }
+## RUSH: the time ran out and the monsters charge the Heart (prototype §3 "Time limit").
+enum Phase { PLAYING, RUSH, GAME_OVER }
 
 const CONFIG_PATH := "res://data/run/run_config.tres"
 ## Quitting an attempt returns to the title (the chapter screens come in step 4).
@@ -82,6 +83,11 @@ var ward_broken := false
 var _ward_bar: HudBar
 var _bank_t := 0.0
 var _valor_label: Label
+var _time_bar: HudBar
+## Time's up: seconds of the rush left, where each monster started it, and the flag for results.
+var _rush_left := 0.0
+var _rush_from: Dictionary = {}
+var time_up := false
 
 var _balls: Node2D
 var _monsters: Node2D
@@ -280,6 +286,8 @@ func monsters() -> Array[Enemy]:
 func _on_monster_died(m: Enemy) -> void:
 	resolved += 1
 	state.stats.kills += 1
+	if phase == Phase.PLAYING:
+		state.add_kill_time(m.is_elite)
 	if not m.is_boss:  # kills pay Valor (the boss paid per hit)
 		var v := state.kill_valor(m.art as MonsterData, state.wave_index + 1, m.is_elite)
 		state.valor += v
@@ -685,6 +693,9 @@ func _damage(m: Enemy, dmg: float, combo: int, color := Color.WHITE) -> void:
 # ---------------------------------------------------------------- loop
 
 func _physics_process(delta: float) -> void:
+	if phase == Phase.RUSH:
+		_rush_step(delta)
+		return
 	if phase != Phase.PLAYING:
 		return
 	run_time += delta
@@ -711,6 +722,10 @@ func _physics_process(delta: float) -> void:
 		if m.is_boss and m.parked_for >= cfg.boss_rage_time:
 			_boss_rage(m)
 			return
+	# Rage first, then the timer; it stops once the last wave is cleared (the win is pending).
+	if not (wave_clear_pending and state.is_last_wave()) and state.tick_time(delta):
+		_time_up()
+		return
 	_combo.step(delta, run_time)
 	_update_aim_end()
 	queue_redraw()
@@ -745,6 +760,44 @@ func _boss_rage(m: Enemy) -> void:
 	_game_over(false)
 
 
+## The timer ran out: every monster charges the Heart over rush_time, nothing else moves.
+func _time_up() -> void:
+	phase = Phase.RUSH
+	time_up = true
+	state.stats.time_up = true
+	aiming = false
+	Engine.time_scale = 1.0
+	_rush_left = cfg.rush_time
+	_rush_from.clear()
+	for b in _balls.get_children():
+		b.queue_free()
+	for m in monsters():
+		m.set_physics_process(false)
+		_rush_from[m] = m.position
+	if _pause_button:
+		_pause_button.visible = false
+	if not quiet:
+		_shout("TIME'S UP", cfg.rush_time)
+	sfx.play(&"leak")
+
+
+func _rush_step(delta: float) -> void:
+	_rush_left -= delta
+	var k := ease(clampf(1.0 - _rush_left / maxf(cfg.rush_time, 0.01), 0.0, 1.0), 2.0)
+	for m: Enemy in _rush_from:
+		if is_instance_valid(m):
+			m.position = (_rush_from[m] as Vector2).lerp(heart_pos, k)
+	_refresh_hud()
+	if _rush_left > 0.0:
+		return
+	state.damage_player(state.hp, true)
+	danger_flash = cfg.feel.danger_flash_time
+	juice.add_trauma(1.0)
+	Fx.ring(_fx, heart_pos, cfg.heart_radius * 3.0, Color(1, 0.3, 0.3), 0.4)
+	_refresh_hud()
+	_game_over(false)
+
+
 ## Where the aim line first hits a wall or monster.
 func _update_aim_end() -> void:
 	var space := get_world_2d().direct_space_state
@@ -758,6 +811,8 @@ func _process(delta: float) -> void:
 	_update_danger(delta)
 	_update_travel(delta)
 	_update_rage()
+	_time_bar.value = state.time_left / maxf(state.time_cap(), 0.01)
+	_time_bar.text = str(ceili(state.time_left))
 	_bank_t += delta
 	if _bank_t >= cfg.valor_save_every:
 		_bank_t = 0.0
@@ -993,7 +1048,7 @@ func _game_over(won: bool) -> void:
 ## Results (prototype §4): the wave reached, best wave, Valor, the attempt's numbers, RETRY,
 ## UPGRADE TREE and TITLE.
 func _show_results(won: bool, s: Dictionary) -> void:
-	var box := _open_overlay("THE HEART HOLDS!" if won else "THE HEART FELL")
+	var box := _open_overlay("THE HEART HOLDS!" if won else "TIME'S UP" if s.time_up else "THE HEART FELL")
 	box.get_parent().name = "Results"
 	var wave := UiKit.label("Reached wave %d of %d" % [s.wave, cfg.waves.size()], 16)
 	wave.name = "WaveReached"
@@ -1115,6 +1170,11 @@ func _build_hud() -> void:
 	_valor_label.size = Vector2(104, 20)
 	_valor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_valor_label.add_theme_constant_override("outline_size", 4)
+	# The attempt's timer, top right under the Valor (prototype §3 "Time limit").
+	_time_bar = HudBar.make(BAR_W, UiKit.GOLD_DARK)
+	_time_bar.name = "TimeBar"
+	_time_bar.position = Vector2(view.x - BAR_W - 6, 26)
+	_corner(Vector2(view.x, 0)).add_child(_time_bar)
 	_debug_label = _label(Vector2(view.x - 90, 6), 11)
 	# Frame counter only in editor/debug runs, never in release builds or recorded clips.
 	_debug_label.visible = GameData.show_fps and not showcase

@@ -28,6 +28,26 @@
   82.01,
   94.97
  ],
+ "wave_kills": [
+  8,
+  11,
+  13,
+  14,
+  14,
+  16,
+  16,
+  18,
+  24,
+  25,
+  28,
+  32,
+  35,
+  37,
+  43
+ ],
+ "time_start": 15.0,
+ "time_max": 90.0,
+ "time_per_kill": 1.0,
  "target": {
   "first_win_attempts": [
    6,
@@ -505,6 +525,36 @@
    "gate_wave": 0,
    "text": "the Heart takes 20% less damage from bosses",
    "built": false
+  },
+  "h_fuse": {
+   "name": "Long Fuse",
+   "branch": "heart",
+   "max": 5,
+   "cost": 36,
+   "growth": 1.6,
+   "kind": "time_add",
+   "effect": 10,
+   "requires": [
+    "h_hp"
+   ],
+   "gate_wave": 0,
+   "text": "+10 s on the timer at the start and on the most it holds",
+   "built": true
+  },
+  "h_kindle": {
+   "name": "Kindling",
+   "branch": "heart",
+   "max": 5,
+   "cost": 60,
+   "growth": 1.7,
+   "kind": "time_kill",
+   "effect": 0.2,
+   "requires": [
+    "h_fuse"
+   ],
+   "gate_wave": 0,
+   "text": "+0.2 s more per kill",
+   "built": true
   },
   "s_flare": {
    "name": "Flare Burst",

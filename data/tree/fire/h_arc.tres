@@ -16,4 +16,4 @@ needs_wave = 0
 keystone = true
 built = true
 effects = {&"ward": 1.0}
-pos = Vector2(44, 256)
+pos = Vector2(67, 251)

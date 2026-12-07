@@ -50,6 +50,7 @@ const TESTS := [
 	"test_challenges",
 	"test_ember_ward",
 	"test_tree_layout",
+	"test_time_limit",
 	"test_tree_screen",
 ]
 
@@ -1374,7 +1375,7 @@ func test_tree_data() -> bool:
 			check(not n.effects.is_empty(), "%s does something in the game" % id)
 		if n.keystone:
 			check(n.max_level == 1, "%s: a keystone has one level" % id)
-	check(built == 29, "29 nodes are built (%d)" % built)
+	check(built == 31, "31 nodes are built (%d)" % built)
 	return true
 
 
@@ -1626,5 +1627,62 @@ func test_tree_screen() -> bool:
 	p.valor = 0.0
 	p.nodes.clear()
 	gd.save_now()
+	return true
+
+
+## The time limit (prototype §3): drains, kills refill it (capped), the tree adds to it, and at
+## 0 the monsters rush the Heart and the attempt ends as TIME'S UP with the Valor kept.
+func test_time_limit() -> bool:
+	var cfg := run2_cfg()
+	var sim: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/pacing/fire_chapter.json"))
+	check(is_equal_approx(cfg.time_start, sim.time_start) and is_equal_approx(cfg.time_max, sim.time_max)
+		and is_equal_approx(cfg.time_per_kill, sim.time_per_kill), "timer numbers match the pacing model")
+	for i in _boss_wave(cfg):
+		var k := 0
+		for g in cfg.waves[i].groups():
+			k += g.count * (1 + (g.monster.split.count if g.monster.split else 0))
+		check(k == int(sim.wave_kills[i]), "wave %d kills %d match the model (%d)" % [i + 1, k, sim.wave_kills[i]])
+	var st := RunState.new(cfg, null, 1)
+	check(is_equal_approx(st.time_left, cfg.time_start), "the timer starts at time_start")
+	check(not st.tick_time(10.0) and is_equal_approx(st.time_left, cfg.time_start - 10.0 * cfg.time_drain), "it drains per second")
+	st.add_kill_time(false)
+	st.add_kill_time(true)
+	check(is_equal_approx(st.time_left, cfg.time_start - 10.0 + cfg.time_per_kill + cfg.time_per_elite), "a kill and an elite kill add their seconds")
+	for i in 200:
+		st.add_kill_time(false)
+	check(is_equal_approx(st.time_left, cfg.time_max), "never above time_max")
+	st.apply_tree({&"time_bonus": 20.0, &"kill_time_bonus": 0.4})
+	check(is_equal_approx(st.time_left, cfg.time_start + 20.0) and is_equal_approx(st.time_cap(), cfg.time_max + 20.0), "Long Fuse adds to the start and the cap")
+	st.add_kill_time(false)
+	check(is_equal_approx(st.time_left, cfg.time_start + 20.0 + cfg.time_per_kill + 0.4), "Kindling adds per kill")
+	check(st.tick_time(999.0) and is_equal_approx(st.time_left, 0.0) and not st.tick_time(1.0), "running out reports once")
+	# In a run.
+	var gd: Node = root.get_node("GameData")
+	gd.apply({})
+	var run: Node = await _empty_run()
+	var m := _monster_at(run, run.arena.get_center())
+	var before: float = run.state.time_left
+	m.take_damage(m.max_hp * 2.0)
+	await physics_frame
+	check(run.state.time_left > before, "a kill puts time back")
+	var far := _monster_at(run, run.arena.get_center() + Vector2(0, -60))
+	var d0: float = far.position.distance_to(run.heart_pos)
+	var valor: float = run.state.valor
+	run.state.time_left = 0.001
+	await physics_frame
+	await physics_frame
+	check(run.phase == run.Phase.RUSH and run.state.stats.time_up, "at 0 the monsters rush the Heart")
+	for i in 10:
+		await physics_frame
+	check(far.position.distance_to(run.heart_pos) < d0, "they move toward the Heart")
+	for i in int(run.cfg.rush_time * 60) + 10:
+		await physics_frame
+	check(run.phase == run.Phase.GAME_OVER and run.state.hp <= 0, "then the Heart breaks and the attempt ends")
+	var texts := []
+	for l in run._overlay.find_children("*", "Label", true, false):
+		texts.append(l.text)
+	check("TIME'S UP" in texts, "the results say TIME'S UP (%s)" % [texts])
+	check(gd.progress(&"fire").valor >= valor and valor > 0.0, "the Valor earned is kept")
+	run.free()
 	return true
 

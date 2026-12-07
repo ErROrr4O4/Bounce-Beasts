@@ -4,7 +4,9 @@
 Model (rough on purpose; the bot in tests/ checks the real physics later):
 - Each wave gives `wave_time` seconds before monsters reach the Elemental Heart. Damage dealt
   is dps * time; the wave HP left over leaks and hurts the Heart.
-- The attempt ends when the Heart breaks, or at the boss if it outlives `boss_time`.
+- The attempt ends when the Heart breaks, when the timer runs out (it drains 1 s per second,
+  each kill adds `time_per_kill`; `wave_kills` per full clear), or at the boss if it outlives
+  `boss_time`.
 - Kills pay Valor: a fully cleared wave pays `wave_valor[w]` (the wave's kills, computed from
   the wave files; a test keeps them in step), a partly cleared one its share; boss damage pays
   its share of `kill_valor x wave_growth^waves x boss_valor_share`. After each attempt a greedy player buys the
@@ -41,18 +43,31 @@ def attempt(cfg, lv):
     """Returns (waves reached, seconds, valor, won)."""
     dps, boss_dps, hp, vmult = stats(cfg, lv)
     t, valor = 0.0, 0.0
+    # The time limit: starts at time_start (+ Long Fuse), kills refill it, capped.
+    bonus = total(cfg, lv, "time_add")
+    cap = cfg["time_max"] + bonus
+    left = cfg["time_start"] + bonus
+    per_kill = cfg["time_per_kill"] + total(cfg, lv, "time_kill")
     for w in range(1, cfg["waves"] + 1):
         whp = cfg["wave_hp"] * cfg["wave_hp_growth"] ** (w - 1)
         dealt = dps * cfg["wave_time"]
-        t += max(cfg["min_clear_time"], min(cfg["wave_time"], whp / dps))
-        valor += cfg["wave_valor"][w - 1] * min(1.0, dealt / whp) * vmult
+        d = max(cfg["min_clear_time"], min(cfg["wave_time"], whp / dps))
+        share = min(1.0, dealt / whp)
+        net = cfg["wave_kills"][w - 1] * share * per_kill - d
+        if left + net <= 0:  # time runs out partway through the wave
+            f = left / -net
+            return w, t + d * f, valor + cfg["wave_valor"][w - 1] * share * f * vmult, False
+        left = min(cap, left + net)
+        t += d
+        valor += cfg["wave_valor"][w - 1] * share * vmult
         if dealt < whp:
             hp -= (whp - dealt) / whp * cfg["leak_damage"]
             if hp <= 0:
                 return w, t, valor, False
     boss = cfg["wave_hp"] * cfg["wave_hp_growth"] ** cfg["waves"] * cfg["boss_hp_mult"]
-    t += min(cfg["boss_time"], boss / boss_dps)
-    share = min(1.0, boss_dps * cfg["boss_time"] / boss)  # boss damage pays Valor too
+    fight = min(cfg["boss_time"], boss / boss_dps, left)
+    t += fight
+    share = min(1.0, boss_dps * fight / boss)  # boss damage pays Valor too
     valor += cfg["kill_valor"] * cfg["wave_growth"] ** cfg["waves"] * cfg["boss_valor_share"] * share * vmult
     return cfg["waves"] + 1, t, valor, share >= 1.0
 
@@ -64,7 +79,9 @@ def cost(cfg, lv, k):
 
 def score(cfg, lv):
     dps, boss_dps, hp, valor = stats(cfg, lv)
-    return 0.7 * math.log(dps) + 0.3 * math.log(boss_dps) + 0.5 * math.log(hp) + 0.3 * math.log(valor)
+    timer = cfg["time_start"] + total(cfg, lv, "time_add") + 20 * total(cfg, lv, "time_kill")
+    return (0.7 * math.log(dps) + 0.3 * math.log(boss_dps) + 0.5 * math.log(hp) + 0.3 * math.log(valor)
+            + 0.4 * math.log(timer))
 
 
 def open_nodes(cfg, lv, best_wave):

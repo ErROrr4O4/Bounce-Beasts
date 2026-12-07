@@ -17,6 +17,7 @@ EFFECTS = {
     "l_keen": {"aim_bonus": 0.08}, "l_twin": {"twin_launch": 1},
     "h_hp": {"heart_hp_pct": 0.2}, "h_arc": {"ward": 1}, "h_thick": {"ward_hp_pct": 0.2},
     "h_glow": {"heart_heal": 0.02}, "h_last": {"last_ember": 1},
+    "h_fuse": {"time_bonus": 10}, "h_kindle": {"kill_time_bonus": 0.2},
     "s_flare": {"skill": 1}, "s_power": {"skill_damage_pct": 0.2}, "s_boss": {"skill_boss": 1},
     "v_gain": {"valor": 0.15}, "v_waves": {"kill_valor": 0.08},
     "c_untouched": {"damage_pct": 0.1}, "c_sharp": {"aim_bonus": 0.15}, "c_ricochet": {"damage_pct": 0.1},
@@ -33,8 +34,10 @@ NEEDS_WAVE = {"b_evolve": 12}
 # 90 = down), each branch's sector, the first ring's radius and the step per ring, in pixels.
 ANGLES = {"challenge": -90, "launch": -30, "valor": 30, "heart": 90, "skill": 150, "beast": -150}
 SECTOR, RING0, RING_STEP = 58.0, 150.0, 110.0
+# Wider sectors for crowded branches.
+SECTOR_OF = {"heart": 70.0}
 # Hand nudges (pixels) where two nodes' labels would touch (test_tree_layout checks).
-NUDGE = {"l_bounce": (8, -8), "h_haze": (-4, 0)}
+NUDGE = {"l_bounce": (8, -8), "h_fuse": (-12, 24), "h_kindle": (-12, 0)}
 
 
 def layout(nodes):
@@ -63,9 +66,10 @@ def layout(nodes):
             s += w
     for b, a in ANGLES.items():
         roots = [k for k in nodes if nodes[k]["branch"] == b and parent(k) is None]
-        s = a - SECTOR / 2
+        sector = SECTOR_OF.get(b, SECTOR)
+        s = a - sector / 2
         for i, k in enumerate(roots):
-            w = SECTOR * leaves(k) / sum(leaves(x) for x in roots)
+            w = sector * leaves(k) / sum(leaves(x) for x in roots)
             # Many first nodes (the challenges) alternate between two rings to fit.
             place(k, s, s + w, i % 2 if len(roots) > 3 else 0)
             s += w

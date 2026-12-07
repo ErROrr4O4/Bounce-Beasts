@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"h_fuse"
+display_name = "Long Fuse"
+branch = &"heart"
+text = "+10 s on the timer at the start and on the most it holds"
+max_level = 5
+cost = 36.0
+growth = 1.6
+requires = Array[StringName]([&"h_hp"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"time_bonus": 10.0}
+pos = Vector2(-142, 249)
