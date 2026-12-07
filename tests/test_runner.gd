@@ -6,6 +6,7 @@ extends SceneTree
 const TESTS := [
 	"test_save_system", "test_summon", "test_banner_showcase", "test_flight_look",
 	"test_danger_zone",
+	"test_pc_layout",
 	"test_hub_tabs_and_back",
 	"test_prebattle_and_world",
 	"test_meter_fills",
@@ -97,6 +98,8 @@ func _initialize() -> void:
 	gd.login["last"] = gd.today()   # today's gift taken: no gift popup over the screens under test
 	gd.onboarding["guides"] = ["level_up", "summon"]   # guides done: none dims the screens under test
 	gd.onboarding["stories"] = ["intro", "trapped", "brood"]   # and no comic plays first
+	# The PC build has no limited events; the phone event tests below switch them on.
+	gd.events_enabled = true
 	for t: String in TESTS:
 		var ok: Variant = await call(t)
 		if ok != true:
@@ -646,6 +649,39 @@ func test_results_screen() -> bool:
 	return true
 
 
+## PC layout (owner, 2026-12-07): the Heart's ward is an arc over the core (highest in the
+## middle, low at the walls), the HUD sits small in the corners with pause top right and no
+## wave box, no limited event shows, and early monsters are smaller and do not rush in.
+func test_pc_layout() -> bool:
+	var gd: Node = root.get_node("GameData")
+	check(load("res://systems/game_data.gd").new().events_enabled == false, "the PC build starts with events off")
+	gd.events_enabled = false
+	check(gd.active_event() == null and gd.ui_skin().resource_path == "" , "no limited event or event skin in the PC build")
+	check(load("res://scenes/boot/boot.gd").current_title().resource_path == "res://data/title/title.tres", "the title is the normal one")
+	var run: Node = load("res://scenes/run/run.tscn").instantiate()
+	run.run_seed = 4
+	root.add_child(run)
+	for i in 90:
+		await physics_frame
+		if not run.monsters().is_empty():
+			break
+	var w: Ward = run.ward
+	var mid: float = w.y_at(w.cx)
+	check(is_equal_approx(mid, run.defend_y) and mid < run.launcher.y, "the ward peaks above the core (%s vs launcher %s)" % [mid, run.launcher.y])
+	check(w.y_at(run.arena.position.x + 20) > mid + 30.0, "the ward curves down toward the walls")
+	check(w.crossed(Vector2(w.cx, mid + 1)) and not w.crossed(Vector2(w.cx, mid - 1)), "crossing the ward is checked on the arc")
+	check(w.normal_at(w.cx).is_equal_approx(Vector2.UP) and w.normal_at(run.arena.end.x - 30).x > 0.3, "the arc's normal points up and outward")
+	var pause: Button = run._pause_button
+	check(pause.position.x > run.view.x - 40 and pause.position.y < 10 and pause.size.x <= 24, "a small pause button in the top-right corner")
+	check(run._wave_label.get_parent() == run._hud, "the wave text has no box behind it")
+	var m: Enemy = run.monsters()[0] if not run.monsters().is_empty() else null
+	check(m != null, "a monster has spawned")
+	check(m != null and m.art_scale == run.cfg.monster_size and m.rush_until_y == -INF, "early monsters are smaller and march in without a rush")
+	run.free()
+	gd.events_enabled = true
+	return true
+
+
 ## The meadow's painted floor is tiled at 1:1 over the whole arena, and the title screen shows the
 ## painted battle scene and drawn logo (the event's own at Christmas) and starts on a tap anywhere.
 func test_meadow_and_title() -> bool:
@@ -675,7 +711,7 @@ func test_meadow_and_title() -> bool:
 	check(boot.find_child("Snow", true, false) == null, "no snow outside winter events")
 	var plate: Control = boot.find_child("TapToStart", true, false)
 	var logo: Control = boot.find_child("Logo", true, false)
-	var screen := Rect2(Vector2.ZERO, Vector2(360, 640))
+	var screen := Rect2(Vector2.ZERO, Vector2(640, 360))
 	check(plate != null and screen.encloses(plate.get_global_rect()), "TAP TO START sits on screen")
 	check(plate != null and (plate as PanelContainer).get_theme_stylebox("panel") is StyleBoxTexture, "TAP TO START wears the painted gold plate")
 	check(logo != null and screen.grow(8).encloses(logo.get_global_rect()), "the logo sits on screen")
@@ -1320,7 +1356,7 @@ func test_fence_bounce() -> bool:
 		m.free()
 	run.spawned = 999   # no more monsters this test
 	var b: CreatureBall = run._spawn_ball(cr[&"zipwing"], Vector2(180, run.defend_y - 30), Vector2(0.3, 1).normalized(), 1.0, false)
-	check(b.fence_left == 1 and is_equal_approx(b.fence_y, run.defend_y), "a launched beast carries its fence bounce")
+	check(b.fence_left == 1 and b.ward == run.ward, "a launched beast carries its ward bounce")
 	var bounced := false
 	var home := false
 	for i in 400:
@@ -1331,7 +1367,7 @@ func test_fence_bounce() -> bool:
 		if b.velocity.y < 0.0 and not bounced:
 			bounced = true
 			check(b.wall_bounces == 1 and b.fence_left == 0, "the fence bounce counts as a wall bounce (%d)" % b.wall_bounces)
-			check(b.position.y <= run.defend_y + 0.5, "it turns at the fence (%s)" % b.position.y)
+			check(b.position.y <= run.ward.y_at(b.position.x) + 0.5, "it turns at the ward arc (%s)" % b.position)
 	check(bounced, "it bounced off the fence")
 	check(home, "the second time down it goes home")
 	run.free()

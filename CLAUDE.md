@@ -14,7 +14,10 @@ What the mobile game was and why: `docs/history/mobile_roadmap.md`. Owner's conc
 
 ## Stack
 - Godot **4.7.2**, GDScript only, GL Compatibility renderer.
-- The current build is portrait 360×640 (from mobile). PC target: landscape, screen-wide arena, 640×360 base integer-scaled (1280×720, 1080p), low-end PCs (pivot brief §6).
+- **A PC game, not mobile:** landscape 640×360 base, integer-scaled (1280×720, 1080p), stretch
+  `keep`; mouse and keyboard first, Esc pauses, small HUD in the corners, no events, low-end
+  PCs (pivot brief §6, prototype §2). Phone-only screens and skills (`mobile-meta-ui`,
+  `gacha-economy`) are for the `mobile` branch only.
 - Art: PixelLab MCP (`.mcp.json`). Sound is code-made (`tools/make_sfx.py`).
 - In cloud sessions Godot is at `/usr/local/bin/godot`.
 

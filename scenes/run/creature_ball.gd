@@ -58,6 +58,8 @@ var home := Vector2.ZERO
 ## (a wall bounce) instead of going home. docs/design/skills.md
 var fence_left := 0
 var fence_y := INF
+## The Heart's arc-shaped ward; when set the beast bounces off the arc instead of fence_y.
+var ward: Ward = null
 ## Its skill meter is full: the next monster hit fires the skill (glows in flight).
 var skill_ready := false
 var timeout := 9.0
@@ -213,16 +215,19 @@ func _physics_process(delta: float) -> void:
 			return
 	_keep_angle()
 	# Coming down onto the fence: bounce once (a wall bounce), then past the launcher = home.
-	if fence_left > 0 and global_position.y > fence_y and velocity.y > 0.0:
+	var line := ward.y_at(global_position.x) if ward else fence_y
+	if fence_left > 0 and global_position.y > line and velocity.y > 0.0:
 		fence_left -= 1
-		global_position.y = fence_y
+		global_position.y = line
+		if ward:
+			velocity = velocity.bounce(ward.normal_at(global_position.x))
 		velocity.y = -absf(velocity.y)
 		bounces += 1
 		_burst()
 		if not sleigh.is_empty():
 			sleigh.walls.append(sleigh.pts.size())
 		hit_wall.emit(self)
-	elif global_position.y > home.y and velocity.y > 0.0:
+	elif global_position.y > home.y and velocity.y > 0.0 and fence_left <= 0:
 		finish()
 	elif max_life > 0.0 and _age >= max_life:
 		finish()

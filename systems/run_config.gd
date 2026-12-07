@@ -26,6 +26,18 @@ extends Resource
 @export var arena_side: float = 0.0
 @export var arena_top: float = 0.0
 @export var arena_bottom: float = 0.0
+## The corner HUD (bars, squad, combo badge) is drawn at this share of its built size.
+@export var hud_scale: float = 0.65
+## The launcher sits this far above the arena's bottom edge.
+@export var launcher_from_bottom: float = 28.0
+## The Heart's ward (systems/ward.gd): its peak this far above the launcher, its ends this far
+## above the arena's bottom at the side walls. Monsters that cross it hurt the Heart.
+@export var ward_peak_above_launcher: float = 30.0
+@export var ward_edge_from_bottom: float = 6.0
+@export var ward_color: Color = Color(1.0, 0.62, 0.25)
+@export var ward_width: float = 2.0
+## Monster size on screen and for hits (1 = the art's own size). Later art is drawn small.
+@export var monster_size: float = 0.75
 
 @export_group("Player")
 @export var player_max_hp: int = 40
@@ -88,6 +100,9 @@ func combo_tier_bonus(bounces: int) -> float:
 @export var entrance_depth_max: float = 0.5
 ## Rush speed (pixels per second) and how far before the stop it eases down to the march speed.
 @export var entrance_speed: float = 140.0
+## Waves before this one (1-based) skip the rush: monsters just march in from the top, so the
+## early chapter is calm (owner, 2026-12-07). 0 = rush from the start.
+@export var rush_from_wave: int = 10
 @export var entrance_ease: float = 30.0
 ## Bosses stop their entrance higher up (share of the arena height).
 @export var boss_entrance_depth: float = 0.15

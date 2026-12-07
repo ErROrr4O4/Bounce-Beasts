@@ -17,6 +17,10 @@ var wobble := 10.0
 var is_boss := false
 var dead := false
 var defend_y := 500.0
+## The Heart's arc-shaped ward; when set it replaces the flat defend_y line.
+var ward: Ward = null
+## Draw scale of the sprite (RunConfig.monster_size); the radius is already scaled.
+var art_scale := 1.0
 var burn_left := 0.0
 ## Weakened: takes weak_mult x damage while weak_left > 0 (Shadepip).
 var weak_left := 0.0
@@ -286,7 +290,7 @@ func _physics_process(delta: float) -> void:
 		if _tick >= burn_tick:
 			_tick = 0.0
 			burn_ticked.emit(self)
-	if position.y >= defend_y and not dummy:
+	if position.y >= (ward.y_at(position.x) if ward else defend_y) and not dummy:
 		reached_line.emit(self)
 
 
@@ -423,8 +427,10 @@ func _draw_art() -> void:
 	if tex == null:
 		return
 	var size := tex.get_size()
-	var at := Vector2(-size.x / 2.0, radius * 0.9 + 1.0 - size.y).round()
-	draw_texture(tex, at, Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
+	var feet := radius * 0.9 + 1.0
+	draw_set_transform(Vector2(0, feet), 0.0, Vector2.ONE * art_scale)
+	draw_texture(tex, Vector2(-size.x / 2.0, -size.y).round(), Color(2.5, 2.5, 2.5) if _flash > 0.0 else Color.WHITE)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Greybox look: a circle with flapping wings (regular monsters) and glowing eyes.

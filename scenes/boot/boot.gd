@@ -1,5 +1,5 @@
 ## Title screen (owner concept docs/concept/concept_13_title.jpg): one painted battle scene with
-## the drawn BOUNCE BEASTS logo bobbing over its sky and a breathing TAP TO START plate. A tap
+## the drawn BOUNCE BEASTS logo bobbing over its sky and a breathing CLICK TO START plate. A click
 ## anywhere (or Enter/Space) starts. A running limited event shows its own title (EventData.title,
 ## e.g. Christmas: snow and Twinkledeer). Look: data/title/title.tres.
 extends Control
@@ -33,7 +33,7 @@ func _ready() -> void:
 	if data.snow:
 		_snow = _Snow.new()
 		_snow.name = "Snow"
-		_snow.setup(data.snow_flakes, Vector2(360, h))
+		_snow.setup(data.snow_flakes, Vector2(_width(), h))
 		add_child(_snow)
 	_build_logo()
 	_build_start(h)
@@ -41,12 +41,18 @@ func _ready() -> void:
 	_info.name = "Info"
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_info.position = Vector2(0, h - 22)
-	_info.size = Vector2(360, 16)
+	_info.size = Vector2(_width(), 16)
 	add_child(_info)
 
 
+## PC (landscape): the screen's own height; the portrait title art is centred and cropped
+## until the PC title art is made (art phase).
 func _height() -> float:
-	return maxf(get_viewport_rect().size.y, 640.0)
+	return get_viewport_rect().size.y
+
+
+func _width() -> float:
+	return get_viewport_rect().size.x
 
 
 func _process(delta: float) -> void:
@@ -105,16 +111,16 @@ func _build_backdrop(h: float) -> void:
 		return
 	# On a 640-tall screen the art's top sits at 0 (the logo needs its sky); taller screens
 	# centre it and fill the bands with sky and ground.
-	var top := maxf(0.0, roundf((h - art.get_height()) / 2.0))
+	var top := 0.0
 	var ground := ColorRect.new()
 	ground.color = data.ground_color
 	ground.position = Vector2(0, top + art.get_height() - 2)
-	ground.size = Vector2(360, maxf(h - ground.position.y, 0.0))
+	ground.size = Vector2(_width(), maxf(h - ground.position.y, 0.0))
 	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ground)
 	var bg := UiKit.pic(art, 1)
 	bg.name = "Backdrop"
-	bg.position = Vector2(roundf((360 - art.get_width()) / 2.0), top)
+	bg.position = Vector2(roundf((_width() - art.get_width()) / 2.0), top)
 	bg.size = art.get_size()
 	add_child(bg)
 
@@ -132,7 +138,7 @@ func _build_logo() -> void:
 		p.size = size
 		_logo.add_child(p)
 	_logo.size = size
-	_logo.position = Vector2(roundf((360 - size.x) / 2.0), data.logo_y)
+	_logo.position = Vector2(roundf((_width() - size.x) / 2.0), data.logo_y)
 	if not data.twinkles:
 		return
 	for p in [Vector2(-4, 12), Vector2(size.x - 2, 22), Vector2(30, size.y - 4), Vector2(size.x - 40, size.y + 2), Vector2(size.x / 2.0 + 60, -8), Vector2(-10, size.y - 40)]:
@@ -148,18 +154,18 @@ func _build_start(h: float) -> void:
 	plate.name = "TapToStart"
 	# The painted gold plate of the game's main buttons (PLAY, START), so the title matches them.
 	var box := UiKit.plate(UiKit.GOLD)
-	box.content_margin_left = 24
-	box.content_margin_right = 24
-	box.content_margin_top = 6
-	box.content_margin_bottom = 12
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.content_margin_top = 4
+	box.content_margin_bottom = 8
 	plate.add_theme_stylebox_override("panel", box)
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := UiKit.label("TAP TO START", 33, UiKit.TEXT, 8)
+	var l := UiKit.label("CLICK TO START", 22, UiKit.TEXT, 6)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plate.add_child(l)
 	add_child(plate)
 	plate.size = plate.get_combined_minimum_size()
-	plate.position = Vector2(roundf((360 - plate.size.x) / 2.0), roundf(h - 96))
+	plate.position = Vector2(roundf((_width() - plate.size.x) / 2.0), roundf(h - plate.size.y - 28))
 	plate.pivot_offset = plate.size / 2.0
 	_start = plate
 

@@ -38,6 +38,19 @@ Steam features, new sound.
 - The game boots straight into the chapter (title → chapter). The mobile hub, stage map and
   other mobile screens are no longer reachable in this build (their code stays until the
   cleanup; the full mobile game lives on the `mobile` branch).
+- **A PC game, not a phone game (owner, 2026-12-07):** mouse and keyboard first; Esc pauses;
+  small HUD in the screen corners (bounce badge top left, pause top right, Heart and wave bars
+  bottom left), wave text with no box, no thumb-sized buttons, no portrait layouts, no
+  limited events (Christmas and the like stay on the `mobile` branch; `GameData.events_enabled`
+  is off).
+- **The ward** (`systems/ward.gd`): an arc over the core shaped like a parenthesis lying on its
+  side, highest above the Heart and curving down to the side walls, drawn in code as a glowing
+  magic barrier. Monsters crossing the arc hurt the Heart; beasts bounce off it along its
+  curve. Its peak and ends are in `RunConfig` (Layout).
+- **Monsters:** drawn at `RunConfig.monster_size` (0.75 for now; the Fire art is drawn at its
+  final size). They march in calmly; the fast rush-in starts at `rush_from_wave` (10).
+- **Fantasy look (art phase):** magic, not modern or holiday: runes, glowing wards, crystals,
+  ember shrines, ancient stone, enchanted forests. Each world's concept board follows this.
 
 ## 3. One attempt
 

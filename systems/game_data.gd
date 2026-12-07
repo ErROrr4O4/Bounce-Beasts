@@ -38,6 +38,9 @@ var open_stage_map := false
 ## Practice battle to start ({creature, form}), and the beast info to reopen after it.
 var practice: Dictionary = {}
 var reopen_info: Dictionary = {}
+## Limited events (Christmas etc.) belong to the phone game; the PC build has none
+## (owner, 2026-12-07). Old phone-screen tests switch them on.
+var events_enabled := false
 ## Playtest switch (settings): show the event as running whatever today's date is.
 var event_preview := false
 ## Playtest switch: show the fps counter in runs ("-- fps" or "?fps"); players never see it.
@@ -57,6 +60,8 @@ func event_is_preview(ev: EventData) -> bool:
 
 ## The limited event running today, or null. With event_preview, the first event.
 func active_event() -> EventData:
+	if not events_enabled:
+		return null
 	for ev: EventData in events.values():
 		if event_preview or ev.is_running(today()):
 			return ev

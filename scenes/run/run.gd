@@ -30,7 +30,6 @@ const C_UI_TEXT := Color("fff4e0")
 const C_UI_GOLD := Color("c9a04a")
 const C_DANGER := Color("d9534a")
 ## The barricade art reaches this far below the defence line (its posts stand on it).
-const DANGER_ART_BELOW := 8.0
 
 ## Bot mode plays by itself (used by tests and balance checks).
 @export var bot := false
@@ -56,6 +55,8 @@ var phase := Phase.PLAYING
 var view := Vector2(360, 640)
 var launcher := Vector2.ZERO
 var defend_y := 0.0
+## The Heart's ward (systems/ward.gd); defend_y is its peak, above the core.
+var ward: Ward
 ## 0..1: how close the lowest monster is to the defence line (drives the red glow).
 var danger := 0.0
 ## Seconds left of the red flash after a monster broke through.
@@ -151,8 +152,9 @@ func _ready() -> void:
 			state.forms[i] = clampi(int(mate_forms.get(String(state.squad[i].id), 1)), 1, 3)
 	view = get_viewport_rect().size
 	arena = Rect2(cfg.arena_side, cfg.arena_top, view.x - cfg.arena_side * 2.0, view.y - cfg.arena_top - cfg.arena_bottom)
-	launcher = Vector2(arena.get_center().x, arena.end.y - 40.0)
-	defend_y = launcher.y - 34.0
+	launcher = Vector2(arena.get_center().x, arena.end.y - cfg.launcher_from_bottom)
+	defend_y = launcher.y - cfg.ward_peak_above_launcher
+	ward = Ward.make(arena, defend_y, arena.end.y - cfg.ward_edge_from_bottom)
 	RenderingServer.set_default_clear_color(UiKit.WOOD_DARK)
 	UiKit.skin = GameData.ui_skin()
 	for i in state.squad.size():
@@ -396,12 +398,12 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 	var w := state.current_wave()
 	if not boss and g == null:
 		g = w.groups()[0]
-	var r := w.boss_radius if boss else g.radius
+	var r := (w.boss_radius if boss else g.radius) * cfg.monster_size
 	var wob := 6.0 if boss else g.wobble
 	var m := Enemy.new()
 	var margin := r + wob + 4.0
 	if at != Vector2.INF:
-		m.position = Vector2(clampf(at.x, arena.position.x + r, arena.end.x - r), clampf(at.y, arena.position.y + r, defend_y - r))
+		m.position = Vector2(clampf(at.x, arena.position.x + r, arena.end.x - r), clampf(at.y, arena.position.y + r, ward.y_at(at.x) - r))
 	else:
 		m.position = Vector2(arena.get_center().x if boss else state.rng.randf_range(arena.position.x + margin,
 				arena.end.x - margin), arena.position.y + r + 4.0)
@@ -410,8 +412,12 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 		m.setup(roundi(w.boss_hp * cfg.hp_scale * cfg.boss_hp_scale), w.boss_attack, r, w.boss_speed * speed_mult, wob, true, defend_y, 0.0)
 	else:
 		m.setup(maxi(1, roundi(g.hp * cfg.hp_scale)), g.attack, r, g.speed * speed_mult, wob, false, defend_y, state.rng.randf() * TAU)
+	m.ward = ward
+	m.art_scale = cfg.monster_size
 	var depth := cfg.boss_entrance_depth if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
-	m.rush_until_y = arena.position.y + arena.size.y * depth if at == Vector2.INF else -INF
+	# Early waves march in calmly; the rush starts at rush_from_wave (bosses always park).
+	var rush := boss or state.wave_index + 1 >= cfg.rush_from_wave
+	m.rush_until_y = arena.position.y + arena.size.y * depth if at == Vector2.INF and rush else -INF
 	m.rush_speed = cfg.entrance_speed
 	m.rush_ease = cfg.entrance_ease
 	m.min_x = arena.position.x
@@ -487,8 +493,8 @@ func _on_monster_reached(m: Enemy) -> void:
 	if cfg.no_defeat_pushback > 0.0:
 		# The tutorial cannot be lost: the line throws the monster back up.
 		m.position.y -= cfg.no_defeat_pushback
-		Fx.ring(_fx, Vector2(m.position.x, defend_y), m.radius * 2.0, UiKit.GOLD, 0.3)
-		_float_text(Vector2(m.position.x, defend_y - 10), "BLOCKED!", UiKit.GOLD, 16)
+		Fx.ring(_fx, Vector2(m.position.x, ward.y_at(m.position.x)), m.radius * 2.0, UiKit.GOLD, 0.3)
+		_float_text(Vector2(m.position.x, ward.y_at(m.position.x) - 10), "BLOCKED!", UiKit.GOLD, 16)
 		return
 	m.leak()
 	resolved += 1
@@ -497,7 +503,7 @@ func _on_monster_reached(m: Enemy) -> void:
 	danger_flash = cfg.feel.danger_flash_time
 	juice.add_trauma(cfg.feel.leak_trauma)
 	sfx.play(&"leak")
-	_float_text(Vector2(m.position.x, defend_y), "-%d" % m.attack, Color(1, 0.35, 0.35), 22)
+	_float_text(Vector2(m.position.x, ward.y_at(m.position.x)), "-%d" % m.attack, Color(1, 0.35, 0.35), 22)
 	Fx.ring(_fx, m.position, m.radius * 2.0, Color(1, 0.3, 0.3), 0.3)
 	_refresh_hud()
 	# A boss that breaks through ends the run (owner 2026-12-04): it must be beaten, not outlasted.
@@ -684,6 +690,7 @@ func _spawn_ball(c: CreatureData, pos: Vector2, dir: Vector2, scale_factor: floa
 		b.pierce_left = int(state.ability(c, "pierce"))
 	b.fence_left = cfg.fence_bounces
 	b.fence_y = defend_y
+	b.ward = ward
 	b.launch(dir)
 	b.hit_monster.connect(_on_hit_monster)
 	b.hit_wall.connect(_on_hit_wall)
@@ -1182,11 +1189,11 @@ func _process(delta: float) -> void:
 
 func _update_danger(delta: float) -> void:
 	danger_flash = maxf(danger_flash - delta, 0.0)
-	var lowest := -INF
+	# Danger from the monster closest to the ward (its gap to the arc right below it).
+	var gap := INF
 	for m in monsters():
-		lowest = maxf(lowest, m.position.y + m.radius)
-	var gap := defend_y - lowest
-	danger = clampf(1.0 - gap / cfg.feel.danger_warn, 0.0, 1.0) if lowest > -INF else 0.0
+		gap = minf(gap, ward.y_at(m.position.x) - m.position.y - m.radius)
+	danger = clampf(1.0 - gap / cfg.feel.danger_warn, 0.0, 1.0) if gap < INF else 0.0
 	queue_redraw()
 
 
@@ -1615,35 +1622,35 @@ func _build_hud() -> void:
 	# The HUD keeps working while the run is paused, so the pause menu can be used.
 	_hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_hud)
-	# Pause button, top left (two bars, drawn so it needs no font or icon).
-	_pause_button = UiKit.button("", 30, UiKit.WOOD, 16)
-	_pause_button.custom_minimum_size = Vector2(30, 30)
-	_pause_button.position = Vector2(SIDE, 4)
-	_pause_button.size = Vector2(30, 30)
+	# PC HUD (owner, 2026-12-07): small, in the corners, no boards or boxes; Esc also pauses.
+	# Pause button, top right (two bars, drawn so it needs no font or icon).
+	_pause_button = UiKit.button("", 20, UiKit.WOOD, 11)
+	_pause_button.name = "Pause"
+	_pause_button.custom_minimum_size = Vector2(20, 20)
+	_pause_button.size = Vector2(20, 20)
+	_pause_button.position = Vector2(view.x - 24, 4)
+	_pause_button.tooltip_text = "Pause (Esc)"
 	_pause_button.focus_mode = Control.FOCUS_NONE
 	_pause_button.visible = not bot and not showcase
 	_pause_button.pressed.connect(pause)
-	for x in [10, 17]:
+	for x in [6, 11]:
 		var bar := ColorRect.new()
 		bar.color = C_UI_TEXT
-		bar.position = Vector2(x, 9)
-		bar.size = Vector2(4, 12)
+		bar.position = Vector2(x, 6)
+		bar.size = Vector2(3, 8)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_pause_button.add_child(bar)
 	_hud.add_child(_pause_button)
-	# Wave banner, top centre.
-	var banner := Panel.new()
-	banner.add_theme_stylebox_override("panel", UiKit.ribbon_box())
-	banner.position = Vector2(arena.get_center().x - 70, 3)
-	banner.size = Vector2(140, 32)
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(banner)
-	UiKit.trim(banner)
-	_wave_label = _label(Vector2.ZERO, 22, banner)
-	_wave_label.add_theme_constant_override("outline_size", 6)
-	_wave_label.size = banner.size
+	# Wave, top centre: plain outlined text, no box.
+	_wave_label = _label(Vector2(arena.get_center().x - 70, 2), 16)
+	_wave_label.name = "WaveLabel"
+	_wave_label.add_theme_constant_override("outline_size", 4)
+	_wave_label.size = Vector2(140, 20)
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# The squad and the bars are built at their old size, then shrunk into their corners.
+	var corner_br := _corner(view)
+	var corner_bl := _corner(Vector2(0, view.y))
 	# Squad row, bottom right.
 	var n := state.squad.size()
 	var panel := Panel.new()
@@ -1651,14 +1658,14 @@ func _build_hud() -> void:
 	panel.size = Vector2(n * SLOT.x + (n - 1) * SLOT_GAP + 8.0, SLOT.y + 8.0)
 	panel.position = Vector2(view.x - SIDE - panel.size.x, view.y - panel.size.y - 4.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(panel)
+	corner_br.add_child(panel)
 	for i in n:
 		# Display only: the launch order is automatic.
 		var b := Panel.new()
 		b.position = panel.position + Vector2(4.0 + i * (SLOT.x + SLOT_GAP), 4.0)
 		b.size = SLOT
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hud.add_child(b)
+		corner_br.add_child(b)
 		var art := TextureRect.new()
 		art.texture = state.art(i).icon()
 		art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -1692,18 +1699,18 @@ func _build_hud() -> void:
 	var y := view.y - 54.0
 	_hp_bar = HudBar.make(BAR_W, UiKit.GREEN, "HP")
 	_hp_bar.position = Vector2(SIDE, y)
-	_hud.add_child(_hp_bar)
+	corner_bl.add_child(_hp_bar)
 	_wave_bar = HudBar.make(BAR_W, UiKit.GOLD, "", UiKit.icon("star"), true)
 	_wave_bar.position = Vector2(SIDE, y + 28)
 	_wave_bar.track = Color("5a2a1c")
 	_wave_bar.value = 0.0
-	_hud.add_child(_wave_bar)
+	corner_bl.add_child(_wave_bar)
 	if not practice.is_empty():
 		# Practice: form tabs where the HP and wave bars go (nothing can hurt the squad here).
 		_hp_bar.visible = false
 		_wave_bar.visible = false
 		# Compact: "FORM: <beast>" over buttons 1-2-3, then TEAM, all clear of the team slots.
-		_form_label = _label(Vector2(SIDE + 2, y - 4), 11)
+		_form_label = _label(Vector2(SIDE + 2, y - 4), 11, corner_bl)
 		_form_label.name = "PracticeFormLabel"
 		_form_label.size = Vector2(180, 14)
 		_form_label.clip_text = true
@@ -1714,7 +1721,7 @@ func _build_hud() -> void:
 			b.position = Vector2(SIDE + f * 34, y + 14)
 			b.size = Vector2(30, 30)
 			b.pressed.connect(set_practice_form.bind(f + 1))
-			_hud.add_child(b)
+			corner_bl.add_child(b)
 			_form_tabs.append(b)
 		var team := UiKit.button("TEAM", 30, UiKit.GREEN, 11)
 		team.name = "PracticeTeam"
@@ -1722,7 +1729,7 @@ func _build_hud() -> void:
 		team.position = Vector2(SIDE + 3 * 34 + 8, y + 14)
 		team.size = Vector2(56, 30)
 		team.pressed.connect(open_practice_team)
-		_hud.add_child(team)
+		corner_bl.add_child(team)
 		# Tap a team slot to change that beast's form.
 		for i in _slot_buttons.size():
 			var pick := Button.new()
@@ -1732,18 +1739,30 @@ func _build_hud() -> void:
 			pick.position = _slot_buttons[i].position
 			pick.size = SLOT
 			pick.pressed.connect(set_form_target.bind(i))
-			_hud.add_child(pick)
+			corner_br.add_child(pick)
 		_refresh_practice_tabs()
 	# Combo badge, top left of the arena; it gains effects as the combo climbs, never size.
 	_combo = ComboBadge.new()
 	_combo.setup(cfg.feel, cfg)
 	_combo.position = arena.position + Vector2(6, 6)
-	_hud.add_child(_combo)
+	# Its own pops animate its scale, so the shrink sits on a holder in the top-left corner.
+	_corner(Vector2.ZERO).add_child(_combo)
 	_debug_label = _label(Vector2(view.x - 60, 10), 11)
 	# Frame counter only in editor/debug runs, never in release builds or recorded clips.
 	_debug_label.visible = GameData.show_fps and not showcase
 	_debug_label.modulate = Color(1, 1, 1, 0.4)
 	_refresh_slots()
+
+
+## A full-screen holder that shrinks its children (RunConfig.hud_scale) toward one corner.
+func _corner(pivot: Vector2) -> Control:
+	var c := Control.new()
+	c.size = view
+	c.pivot_offset = pivot
+	c.scale = Vector2.ONE * cfg.hud_scale
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(c)
+	return c
 
 
 func _label(pos: Vector2, font_size: int, parent: Node = null) -> Label:
@@ -1935,26 +1954,23 @@ func _draw_danger_zone() -> void:
 	var pulse := 0.5 + 0.5 * sin(anim_t * f.danger_pulse_speed)
 	var a := lerpf(f.danger_alpha_idle, f.danger_alpha_max, danger * (0.6 + 0.4 * pulse))
 	a = maxf(a, f.danger_alpha_max * flash)
+	# A red glow rising from the ward as monsters get close, then the ward itself: a glowing
+	# magic arc over the core (fantasy, not a wooden fence), flashing red on a leak.
 	var red := Color(0.95, 0.2, 0.15)
-	var top := defend_y - f.danger_glow_height
-	draw_polygon(PackedVector2Array([Vector2(arena.position.x, top), Vector2(arena.end.x, top),
-			Vector2(arena.end.x, defend_y), Vector2(arena.position.x, defend_y)]),
-			PackedColorArray([Color(red, 0.0), Color(red, 0.0), Color(red, a), Color(red, a)]))
-	var art := biome.danger_art
-	if art == null:
-		var dash := arena.position.x
-		while dash < arena.end.x:
-			draw_line(Vector2(dash, defend_y), Vector2(dash + 6, defend_y), Color(red, 0.5 + a), 1.0)
-			dash += 12.0
-		return
-	var tint := Color.WHITE.lerp(Color(1.0, 0.45, 0.4), flash)
-	var w := float(art.get_width())
-	var y := defend_y - art.get_height() + DANGER_ART_BELOW
-	var x := arena.position.x
-	while x < arena.end.x:
-		var part := minf(w, arena.end.x - x)
-		draw_texture_rect_region(art, Rect2(x, y, part, art.get_height()), Rect2(0, 0, part, art.get_height()), tint)
-		x += w
+	var low := ward.points(48)
+	var high := ward.points(48, f.danger_glow_height)
+	for i in low.size() - 1:
+		draw_polygon(PackedVector2Array([high[i], high[i + 1], low[i + 1], low[i]]),
+				PackedColorArray([Color(red, 0.0), Color(red, 0.0), Color(red, a), Color(red, a)]))
+	var col := cfg.ward_color.lerp(red, flash)
+	var shimmer := 0.75 + 0.25 * sin(anim_t * 2.0)
+	draw_polyline(ward.points(48), Color(col, 0.25 * shimmer), cfg.ward_width * 4.0, true)
+	draw_polyline(ward.points(48), Color(col, 0.9), cfg.ward_width, true)
+	draw_polyline(ward.points(48, 3.0), Color(col, 0.35 * shimmer), 1.0, true)
+	# Rune sparks drifting along the arc.
+	for k in 7:
+		var x := ward.cx - ward.half_w + fposmod(anim_t * 18.0 + k * ward.half_w * 2.0 / 7.0, ward.half_w * 2.0)
+		draw_circle(Vector2(x, ward.y_at(x)), 1.5, Color(1, 0.9, 0.6, 0.8 * shimmer))
 
 
 func _draw_greybox_floor() -> void:
