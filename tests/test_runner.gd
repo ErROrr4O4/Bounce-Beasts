@@ -2216,7 +2216,7 @@ func test_practice_battle() -> bool:
 				break
 			await physics_frame
 		check(not is_instance_valid(cart) and not is_instance_valid(body), "when the ride ends, the sleigh goes too")
-	run.quit_to_menu.call_deferred()  # leaves for the hub
+	run.quit_to_menu.call_deferred()  # practice leaves for the hub
 	await process_frame
 	check(gd.reopen_info.get("creature") == &"twinkledeer" and gd.practice.is_empty(), "leaving reopens its info screen")
 	await process_frame

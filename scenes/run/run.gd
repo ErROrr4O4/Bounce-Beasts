@@ -9,8 +9,10 @@ enum Phase { PLAYING, UPGRADE, GAME_OVER }
 enum Slot { READY, OUT, COOLDOWN }
 
 const CONFIG_PATH := "res://data/run/run_config.tres"
-## Quitting a run returns to the title (the PC build has no hub yet).
+## Quitting a run returns to the title (the PC build has no hub yet); practice, opened from the
+## phone hub, returns there.
 const TITLE_SCENE := "res://scenes/boot/boot.tscn"
+const HUB_SCENE := "res://scenes/meta/hub.tscn"
 const RUN_LOG := "user://runs.log"
 const PLAQUE_WIN := "res://assets/ui/plaque_victory.png"
 const PLAQUE_LOSS := "res://assets/ui/plaque_defeat.png"
@@ -1279,6 +1281,8 @@ func quit_to_menu() -> void:
 	if not practice.is_empty():
 		GameData.reopen_info = practice.duplicate()
 		GameData.practice = {}
+		get_tree().change_scene_to_file(HUB_SCENE)
+		return
 	get_tree().change_scene_to_file(TITLE_SCENE)
 
 
