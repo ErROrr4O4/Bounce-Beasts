@@ -103,7 +103,34 @@ The tree (step 4) changes these through `RunState.modifiers`, never by editing t
 Tuning stays as today until the chapter data and tree arrive in step 4; the bot still loses
 with one beast (concept_fit #8).
 
+### The Ember Ward barrier (step 4c)
+
+- **Up:** the Ember Ward node (modifier `ward`) puts the arc up at the start of every attempt
+  with **ward HP** = `RunConfig.ward_hp_share` (0.3) × the Heart's max HP × (1 + `ward_hp_pct`,
+  Thick Ward), rounded, at least 1.
+- **Clawing:** a monster whose body reaches the arc (`y + radius >= Ward.y_at(x)`) stops
+  there and claws: it deals its `attack` to the ward at once, then every
+  `RunConfig.ward_claw_every` (1.0 s). The claw timer counts down in physics time while the
+  monster is not stunned and never resets, so knocking it off and back never claws faster.
+  A clawing monster stands still (a hop in progress ends) and can be hit; it still burns, gets
+  stunned and can be pulled. Anything below the arc while it stands (split pieces, summons,
+  knockback, a hop) is held on its outer side. Bosses never reach it (they park).
+- **Not the Heart:** ward damage never counts as Heart damage (Untouched, Last Ember, leaks,
+  the danger flash); a claw past 0 is lost; a monster that reaches the Heart after the break
+  deals its full `attack`.
+- **Break:** at ward HP 0 the ward breaks for the rest of the attempt: the arc vanishes with a
+  ring and the ward sound, every monster walks on to the Heart, and Rebound bounces off the
+  flat line above the launcher instead (beasts in flight switch at once). Ward Mend (later)
+  restores it.
+- **Shown:** the arc's glow dims with its HP share; a thin ward bar in the theme's `main`
+  sits above the Heart bar while the ward is up.
+- **Not Valor:** a monster that claws or breaks the ward pays nothing until it is killed.
+
 ## 4. Tests
+
+- Ember Ward: ward HP = 30 % of the Heart's max HP (x1.2 with one Thick Ward); a monster at
+  the arc stops and claws `attack` at once and each second; at 0 the ward breaks, the monster
+  walks on and the next home bounce uses the flat line; without the node nothing claws.
 
 - `UiKit.tint` maps every role constant to the Fire theme's field and leaves other colours;
   a label, a button and a panel built under Fire use Fire colours; `UiKit.use(null)` restores

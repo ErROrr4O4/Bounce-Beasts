@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"c_ricochet"
+display_name = "Ricochet"
+branch = &"challenge"
+text = "one launch with 10 bounces"
+max_level = 1
+cost = 120.0
+growth = 1.0
+requires = Array[StringName]([&"l_bounce"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"damage_pct": 0.1}
+goal = &"launch_bounces"
+goal_count = 10
+goal_wave = 0
+goal_time = 0.0

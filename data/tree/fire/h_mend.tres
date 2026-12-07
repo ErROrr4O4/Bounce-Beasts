@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"h_mend"
+display_name = "Ward Mend"
+branch = &"heart"
+text = "a broken or worn ward regains 15% HP after each wave"
+max_level = 3
+cost = 96.0
+growth = 1.8
+requires = Array[StringName]([&"h_arc"])
+needs_wave = 0
+keystone = false
+built = false
+effects = {}

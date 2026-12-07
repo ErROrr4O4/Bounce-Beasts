@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"v_boss"
+display_name = "Boss Bounty"
+branch = &"valor"
+text = "+25% Valor from boss damage"
+max_level = 4
+cost = 96.0
+growth = 1.8
+requires = Array[StringName]([&"v_waves"])
+needs_wave = 0
+keystone = false
+built = false
+effects = {}

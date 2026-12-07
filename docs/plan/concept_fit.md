@@ -15,11 +15,10 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | 2 | Emberhorn uses the old Ember Fox sprites; its forms "Blazehorn" and "Solhorn" are placeholder names | Final Emberhorn art and form names (PixelLab + cleanup) | Phase 2 |
 | 3 | Fire arena, its moving layers and the Ember Heart are greybox shapes drawn in code | Painted Fire floor layers and an Ember Heart sprite (same code paths, `world_look.md` §2) | Phase 2 (art) |
 | 4 | Every Fire monster and the Cinder Tyrant is a greybox body (a coloured circle) | New Fire monster designs and art, one body per kind (`monster_roster.md` §1); never the old meadow or Gloom looks | Phase 2 (art) |
-| 15 | The Ember Ward is only a switch that draws the arc; its barrier (ward HP, monsters break it first) and the Rebound and Ember Ward nodes are not buyable yet | Tree data and the ward's barrier | Step 4 |
 | 16 | Monsters closing in on the Heart crowd the launcher at the end of a wave; untested for feel | Owner playtest; spacing or a push-back if it reads badly | Step 4 playtest |
 | 5 | UI wears the Fire theme, but as flat code-drawn panels and buttons; the wood textures remain for screens with no theme | Painted Fire panel and button art on `WorldTheme` (`STYLE.md` UI) | Art phase |
-| 7 | Valor is earned and saved but there is nothing to spend it on: no upgrade tree yet | Tree data (4c) and the tree screen (4d) | Step 4 |
-| 8 | One Emberhorn loses every attempt (bot: 0 % wins; median wave 8 of 15 in the Fire chapter, about 5 min per attempt): expected until the tree arrives | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
+| 7 | The tree exists in data and works in attempts, but there is no tree screen to spend Valor on | Results and tree screens (4d) | Step 4 |
+| 8 | One Emberhorn loses every attempt (bot: 0 % wins; with no nodes, skill locked, ends on wave 6 of 15 in the Fire chapter, about 5 min per attempt): expected until the tree arrives | Retune with the tree in place: the first attempts should lose, the tree should carry the player to the boss | Steps 3-4 (`tools/pacing/chapter_sim.py` + bot) |
 | 11 | No music; sounds are the phone set | Fire music (licence open, business doc §6) | Phase 2 |
 | 12 | `assets/ui/icons/` still holds a few phone upgrade icons (claws, momentum, snail, launch, gear) | Replace or drop when the tree icons are made | Step 4 |
 
@@ -49,3 +48,4 @@ Each row: what clashes, what fixes it, and when. Fixed rows move to the bottom w
 | No plan for which monsters attack each world | `docs/design/monster_roster.md`: kinds and variants for all six worlds | 2026-12-07 |
 | STYLE.md described the phone wood look, meadow worlds and Gloom monsters | Rewritten for the fantasy PC look: horned heroes from `concept_15`, element palettes per world, new corrupted monster designs | 2026-12-07 |
 | No Valor, best wave or saved progress; the boss paid nothing | Valor from kills (at least +1, more each wave) and per share of boss HP, banked on quit; HUD and results show it; save v3 keeps Valor, nodes, challenges and best wave per world | 2026-12-07 |
+| Ember Ward only drew an arc; no tree nodes existed | 50 tree nodes in data (29 built) with buying, locks, effects and challenges; the ward is a barrier monsters claw down | 2026-12-07 |

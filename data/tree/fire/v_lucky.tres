@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"v_lucky"
+display_name = "Lucky Embers"
+branch = &"valor"
+text = "5% of kills drop double Valor"
+max_level = 5
+cost = 72.0
+growth = 1.7
+requires = Array[StringName]([&"v_gain"])
+needs_wave = 0
+keystone = false
+built = false
+effects = {}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"h_pulse"
+display_name = "Ward Pulse"
+branch = &"heart"
+text = "when the ward breaks it pulses, pushing every monster near it back up (control limit applies)"
+max_level = 1
+cost = 264.0
+growth = 1.0
+requires = Array[StringName]([&"h_thick"])
+needs_wave = 0
+keystone = true
+built = false
+effects = {}

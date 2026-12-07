@@ -23,6 +23,7 @@ var _loading := false
 var worlds: Dictionary = {}
 ## Kept from an older phone-era save, never read (save v3 migration).
 var _archive: Dictionary = {}
+var _trees: Dictionary = {}  # String -> UpgradeTree
 
 ## Settings (saved).
 var sound_on := true:
@@ -134,6 +135,14 @@ func progress(world: StringName) -> Dictionary:
 	if not worlds.has(id):
 		worlds[id] = {"valor": 0.0, "nodes": {}, "challenges": [], "best_wave": 0, "attempts": 0, "wins": 0}
 	return worlds[id]
+
+
+## A world's upgrade tree (data/tree/<world>/), loaded once.
+func tree(world: StringName) -> UpgradeTree:
+	var id := String(world)
+	if not _trees.has(id):
+		_trees[id] = UpgradeTree.load_dir("res://data/tree/" + id)
+	return _trees[id]
 
 
 ## Writes the save now (after every change). Failing keeps the game running and says why.

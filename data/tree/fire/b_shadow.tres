@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"b_shadow"
+display_name = "Shadow Burner"
+branch = &"beast"
+text = "+15% damage to corrupted elites"
+max_level = 5
+cost = 84.0
+growth = 1.6
+requires = Array[StringName]([&"b_burn"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"elite_damage": 0.15}

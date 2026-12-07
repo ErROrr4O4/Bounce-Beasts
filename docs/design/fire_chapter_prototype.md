@@ -116,6 +116,60 @@ Steam features, new sound.
   mechanic). Challenge nodes show their goal and become buyable once it is met. "Later"
   nodes are drawn locked.
 
+### Tree data and buying (step 4c)
+
+- **Data:** one `TreeNodeData` per node in `data/tree/fire/<id>.tres` (`systems/tree_node_data.gd`),
+  written from `tools/pacing/fire_chapter.json` by `tools/pacing/make_tree.py`; a test keeps
+  name, branch, levels, cost, growth, requirements and "built" equal to the JSON. The JSON's
+  `kind`/`effect` are the pacing model's estimate; the game's effect is `effects`
+  (modifier key → amount per level, below). `UpgradeTree` (`systems/upgrade_tree.gd`) loads a
+  world's nodes (`GameData.tree(world)`).
+- **Cost** of level n+1 (owning n): `round(cost × growth^n)` Valor. Buying spends exactly that.
+- **Locked, with the reason shown:** not built ("Coming later"), at max level, a requirement
+  not owned ("Needs Hot Hooves"), `needs_wave` not reached ("Reach wave 12"), a challenge's
+  goal not met ("Goal: ..."), or too little Valor.
+- **Into the attempt:** at the start `RunState.apply_tree(mods)` sets the modifiers (sum of
+  level × amount per key), the form (1 + `form`) and the Heart's max HP. Bot runs use no
+  nodes (until `nodes=`, step 4d).
+- **Challenges:** checked during a player's attempt (`goal` + numbers on the node); met once,
+  saved to the world's `challenges` at once with a "CHALLENGE MET" shout. Goals: `unhurt`
+  (reach wave `goal_count` with no Heart damage), `aimed_hits` (count in one attempt),
+  `launch_bounces` (one launch with `goal_count` bounces), `reach_boss`, `swift` (clear wave
+  `goal_wave` within `goal_time` seconds of attempt time).
+- **Formulas:** hit = `compute_damage` (base × (1 + `damage_pct`) × combo) × (1 + aim bonus if
+  aimed) × 2 on a Lucky Horn roll (hits only, its own dice `RunState.luck`); skill =
+  `compute_damage(0)` × skill damage × (1 + `skill_damage_pct`) × (1 + `skill_boss` on a boss);
+  burn = (`burn_damage` + `burn_damage_bonus`) × (1 + `burn_pct`). The older flat keys stay.
+- **Twin Launch:** counts every launch of the attempt (`stats.shots`); the second shot goes
+  0.15 rad toward the arena's middle, copies `aimed`, and either shot can fire the full skill.
+  `launch_bounces` counts each shot on its own.
+- **Swift's clock** is `RunState.challenge_time`: physics time while playing, not paused, not
+  between waves; only attempts started at wave 1 count.
+- **The skill is a node now:** Flare Burst (`skill`) unlocks it; until then the meter is hidden
+  and never charges.
+
+| Node | `effects` (per level) | Where it acts |
+|---|---|---|
+| Sharp Horns, Untouched, Ricochet | `damage_pct` 0.2 / 0.1 / 0.1 | hit damage × (1 + pct) |
+| Hot Hooves | `burn_pct` 0.25 | burn damage × (1 + pct) |
+| Lucky Horn | `double_hit` 0.05 | chance a hit deals ×2 |
+| Shadow Burner | `elite_damage` 0.15 | (built in step 3) |
+| Wildfire | `fire_spread` 1 | (step 3) |
+| Evolve: Form 2 | `form` 1, `needs_wave` 12 | Emberhorn in Form 2 |
+| Strong Legs | `launch_speed_bonus` 0.1 | launch speed |
+| Auto-Launch, Quick Return | `auto_launch` 1, `auto_wait_cut` 0.1 | (step 3) |
+| Springy Hide | `bounce_speedup` 0.06 | speed × (1 + x) per bounce, up to `RunConfig.bounce_speed_cap` (×2), resets each launch |
+| Rebound | `bounces` 1 | (step 3) |
+| Hunter's Eye, Keen Eye, Sharpshooter | `aim_bonus` 0.25 / 0.08 / 0.15 | (step 3) |
+| Twin Launch | `twin_launch` 1 | every `RunConfig.twin_every` (5th) launch also fires a second shot 0.15 rad to the side |
+| Ember Heart | `heart_hp_pct` 0.2 | Heart max HP × (1 + pct), rounded |
+| Ember Ward, Thick Ward | `ward` 1, `ward_hp_pct` 0.2 | the barrier (`world_look.md` §3) |
+| Heart Glow | `heart_heal` 0.02 | after each cleared wave the Heart heals that share of max HP (rounded up) |
+| Last Ember | `last_ember` 1 | once per attempt a blow that would break the Heart leaves 1 HP (not the boss's rage) |
+| Flare Burst, Bigger Flare, Heart of Flame | `skill` 1, `skill_damage_pct` 0.2, `skill_boss` 1 | skill on; skill damage × (1 + pct); × (1 + skill_boss) on bosses |
+| Valor, Brave Waves, Face the Boss | `valor` 0.15, `kill_valor` 0.08, `valor` 0.2 | (step 4b) |
+| Swift | `launch_rate` 0.1 | home wait and return cooldown ÷ (1 + rate) |
+
 ## 5. The Fire tree
 
 Patterns from the research (Booster Pack Heroes, BALL x PIT, Sir, We Have an Orc Problem,

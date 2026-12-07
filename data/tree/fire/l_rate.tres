@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"l_rate"
+display_name = "Quick Return"
+branch = &"launch"
+text = "Auto-Launch waits 0.1 s less at home"
+max_level = 10
+cost = 43.0
+growth = 1.5
+requires = Array[StringName]([&"l_auto"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"auto_wait_cut": 0.1}

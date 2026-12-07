@@ -143,6 +143,19 @@ func combo_tier_bonus(bounces: int) -> float:
 ## Seconds between saves while earned Valor waits to be banked (quit and close bank at once).
 @export var valor_save_every: float = 5.0
 
+@export_group("Tree")
+## The beast's skill works without the tree's Flare Burst node (tests; players need the node).
+@export var skill_unlocked: bool = false
+## Springy Hide speeds the beast up per bounce, up to this multiple of its launch speed.
+@export var bounce_speed_cap: float = 2.0
+## Twin Launch: every this-many launches also fires a second shot, twin_angle radians aside.
+@export var twin_every: int = 5
+@export var twin_angle: float = 0.15
+## The Ember Ward's HP as a share of the Heart's max HP, and how often a monster at the arc
+## claws it for its attack (world_look.md §3, Ember Ward barrier).
+@export var ward_hp_share: float = 0.3
+@export var ward_claw_every: float = 1.0
+
 @export_group("Moving battle")
 ## The defence charges the corruption (world_look.md §2): the floor scrolls down at this speed
 ## (px/s, ground layer) and eases to a stop over travel_stop_time when the boss wave starts.

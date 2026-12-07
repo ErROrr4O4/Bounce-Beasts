@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"v_waves"
+display_name = "Brave Waves"
+branch = &"valor"
+text = "+8% Valor from kills"
+max_level = 5
+cost = 60.0
+growth = 1.6
+requires = Array[StringName]([&"v_gain"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"kill_valor": 0.08}

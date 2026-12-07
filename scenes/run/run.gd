@@ -71,6 +71,13 @@ var _stop_t := -1.0
 var _auto_left := 0.0
 ## Valor already added to the world's progress (the rest is banked by _bank()).
 var _banked := 0.0
+## The world's upgrade tree and its challenge nodes not met yet (checked during the attempt).
+var tree: UpgradeTree
+var _goals: Array[TreeNodeData] = []
+## Damage the Ember Ward has taken; it breaks at its max (world_look.md §3).
+var ward_damage := 0
+var ward_broken := false
+var _ward_bar: HudBar
 var _bank_t := 0.0
 var _valor_label: Label
 
@@ -97,6 +104,10 @@ func _ready() -> void:
 	cfg = load(CONFIG_PATH)
 	biome = cfg.biome
 	state = RunState.new(cfg, GameData.get_creature(cfg.beast), run_seed)
+	tree = GameData.tree(cfg.biome.id)
+	if banks_valor():
+		state.apply_tree(tree.modifiers(GameData.progress(cfg.biome.id)))
+		_goals = tree.open_goals(GameData.progress(cfg.biome.id))
 	view = get_viewport_rect().size
 	arena = Rect2(cfg.arena_side, cfg.arena_top, view.x - cfg.arena_side * 2.0, view.y - cfg.arena_top - cfg.arena_bottom)
 	launcher = Vector2(arena.get_center().x, arena.end.y - cfg.launcher_from_bottom)
@@ -158,6 +169,9 @@ func _start_wave() -> void:
 	wave_clear_pending = false
 	phase = Phase.PLAYING
 	_bank()
+	_check_goal(&"reach_boss", 1 if state.current_wave().boss else 0)
+	if not state.heart_hit:
+		_check_goal(&"unhurt", state.wave_index + 1)
 	# The boss wave: the charge slows to a stop, the defence has reached the corruption's source.
 	if state.current_wave().boss and _stop_t < 0.0:
 		_stop_t = 0.0
@@ -204,6 +218,8 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 		state.stats.elites += 1
 	m.heart_pos = heart_pos
 	m.heart_reach = cfg.heart_radius
+	m.ward = ward if ward_up() else null
+	m.claw_every = cfg.ward_claw_every
 	m.art_scale = cfg.monster_size
 	var depth := cfg.boss_park if boss else state.rng.randf_range(cfg.entrance_depth_min, cfg.entrance_depth_max)
 	# Early waves march in calmly; the rush starts at rush_from_wave (bosses always park).
@@ -223,6 +239,7 @@ func _spawn_monster(boss: bool, g: WaveGroup = null, at := Vector2.INF) -> Enemy
 	m.reached_line.connect(_on_monster_reached)
 	m.burn_ticked.connect(_on_burn_tick)
 	m.summoned.connect(_on_summon)
+	m.clawed.connect(_on_clawed)
 	_monsters.add_child(m)
 	return m
 
@@ -312,6 +329,13 @@ func _check_wave_clear() -> void:
 		return
 	wave_clear_pending = true
 	state.stats.waves_cleared += 1
+	var heal := state.mod(&"heart_heal")
+	if heal > 0.0 and state.hp > 0:
+		state.hp = mini(state.max_hp, state.hp + ceili(state.max_hp * heal))
+		_refresh_hud()
+	for n in _goals.duplicate():
+		if n.goal == &"swift" and start_wave == 0 and state.wave_index + 1 == n.goal_wave and state.challenge_time <= n.goal_time:
+			_meet(n)
 	await get_tree().create_timer(cfg.wave_break).timeout
 	if phase != Phase.PLAYING:
 		return
@@ -361,9 +385,47 @@ func launch_speed() -> float:
 	return cfg.launch_speed * (1.0 + state.mod(&"launch_speed_bonus"))
 
 
-## The ward arc over the Heart is up (the config's flag or the tree's "ward" modifier).
+## The attempt has the ward arc over the Heart (the config's flag or the tree's "ward").
 func ward_on() -> bool:
 	return state.flag(&"ward", cfg.ward_on)
+
+
+## The ward stands: on and not broken yet.
+func ward_up() -> bool:
+	return ward_on() and not ward_broken
+
+
+## The ward's HP: a share of the Heart's max HP, more with Thick Ward.
+func ward_max() -> int:
+	return maxi(1, roundi(state.max_hp * cfg.ward_hp_share * (1.0 + state.mod(&"ward_hp_pct"))))
+
+
+## A monster at the ward claws it; at 0 HP it breaks for the rest of the attempt.
+func _on_clawed(m: Enemy) -> void:
+	if phase != Phase.PLAYING or m.dead or not ward_up():
+		return
+	ward_damage += m.attack
+	if not quiet:
+		Fx.ring(_fx, Vector2(m.position.x, ward.y_at(m.position.x)), m.radius * 1.4, cfg.ward_color, 0.2)
+		_float_text(m.position + Vector2(0, m.radius), "-%d" % m.attack, cfg.ward_color, 11)
+	sfx.play(&"wall")
+	if ward_damage >= ward_max():
+		_break_ward()
+	_refresh_hud()
+
+
+func _break_ward() -> void:
+	ward_broken = true
+	for e in monsters():
+		e.ward = null
+	for b in _balls.get_children():
+		if b is CreatureBall:
+			b.ward = null
+	juice.add_trauma(cfg.feel.leak_trauma)
+	sfx.play(&"leak")
+	if not quiet:
+		for x in [ward.cx - ward.half_w * 0.6, ward.cx, ward.cx + ward.half_w * 0.6]:
+			Fx.ring(_fx, Vector2(x, ward.y_at(x)), 40.0, cfg.ward_color, 0.4)
 
 
 ## Bounces back up on the way home (the config plus the tree's "bounces").
@@ -378,7 +440,7 @@ func auto_launch_on() -> bool:
 
 ## The home wait before an auto launch (the tree's Quick Return cuts it).
 func auto_wait() -> float:
-	return maxf(0.1, cfg.auto_wait - state.mod(&"auto_wait_cut"))
+	return maxf(0.1, cfg.auto_wait - state.mod(&"auto_wait_cut")) / (1.0 + state.mod(&"launch_rate"))
 
 
 ## aimed: the player dragged this shot by hand (any manual launch, with or without Auto-Launch).
@@ -390,6 +452,11 @@ func launch(aimed := false) -> void:
 	var b := _spawn_ball(launcher, aim_dir)
 	b.aimed = aimed
 	b.skill_ready = state.skill_ready()
+	# Twin Launch: every twin_every-th launch also fires a second shot a little to the side.
+	if state.mod(&"twin_launch") > 0.0 and cfg.twin_every > 0 and state.stats.shots % cfg.twin_every == 0:
+		var twin := _spawn_ball(launcher, aim_dir.rotated(cfg.twin_angle if aim_dir.x <= 0.0 else -cfg.twin_angle))
+		twin.aimed = aimed
+		state.stats.twins += 1
 	sfx.play(&"launch")
 	queue_redraw()
 
@@ -404,7 +471,7 @@ func _spawn_ball(pos: Vector2, dir: Vector2) -> CreatureBall:
 	b.art_scale = c.form_radius_scale(state.form)   # a little bigger each form
 	b.fence_left = home_bounces()
 	b.fence_y = defend_y
-	b.ward = ward if ward_on() else null
+	b.ward = ward if ward_up() else null
 	b.launch(dir)
 	b.hit_monster.connect(_on_hit_monster)
 	b.hit_wall.connect(_on_hit_wall)
@@ -414,7 +481,7 @@ func _spawn_ball(pos: Vector2, dir: Vector2) -> CreatureBall:
 
 
 func _on_ball_returned(_b: CreatureBall) -> void:
-	_cooldown = cfg.return_cooldown
+	_cooldown = cfg.return_cooldown / (1.0 + state.mod(&"launch_rate"))
 
 
 # ---------------------------------------------------------------- hits and the skill
@@ -428,6 +495,8 @@ func _on_hit_monster(ball: CreatureBall, m: Enemy) -> void:
 	ball.flash()
 	if ball.aimed:
 		state.stats.aimed_hits += 1
+		_check_goal(&"aimed_hits", state.stats.aimed_hits)
+	_bounce_speedup(ball)
 	if ball.creature.on_hit_ability == &"burn" and not m.dead:
 		if not m.is_burning():
 			state.stats.burns += 1
@@ -454,19 +523,37 @@ func _on_hit_wall(ball: CreatureBall) -> void:
 	state.record_combo(ball.bounces)
 	sfx.play(&"wall")
 	ball.wall_bounces += 1
+	_bounce_speedup(ball)
 	_show_combo(ball.bounces)
 
 
-## Damage of one hit: base, form and combo; a hand-aimed launch adds the aim bonus.
+## Springy Hide: each bounce speeds the beast up, to bounce_speed_cap x its launch speed.
+## Also checks the one-launch bounce challenge.
+func _bounce_speedup(ball: CreatureBall) -> void:
+	_check_goal(&"launch_bounces", ball.bounces)
+	var k := state.mod(&"bounce_speedup")
+	if k <= 0.0:
+		return
+	ball.speed = minf(ball.speed * (1.0 + k), launch_speed() * cfg.bounce_speed_cap)
+	ball.velocity = ball.velocity.normalized() * ball.speed
+
+
+## Damage of one hit: base, form and combo; a hand-aimed launch adds the aim bonus; Lucky Horn
+## may double it.
 func hit_damage(ball: CreatureBall) -> float:
 	var d := state.compute_damage(ball.bounces, ball.damage_scale)
-	return d * (1.0 + state.mod(&"aim_bonus")) if ball.aimed else d
+	if ball.aimed:
+		d *= 1.0 + state.mod(&"aim_bonus")
+	var chance := state.mod(&"double_hit")
+	if chance > 0.0 and state.luck.randf() < chance:
+		d *= 2.0
+	return d
 
 
 ## Every monster hit adds 1 to the skill meter; with the meter full, this hit fires the skill
 ## instead and empties it. docs/design/skills.md
 func _charge_skill(ball: CreatureBall, m: Enemy) -> void:
-	if state.beast.skill == &"":
+	if not state.skill_on():
 		return
 	if state.skill_ready():
 		state.charge = 0
@@ -494,10 +581,12 @@ func _fire_skill(at: Vector2) -> void:
 	var c := state.beast
 	state.stats.skills += 1
 	var dmg := maxf(0.1, state.compute_damage(0) * state.skill("damage")) if c.skill_params.has("damage") else 0.0
+	dmg *= 1.0 + state.mod(&"skill_damage_pct")
+	_check_goal(&"skills", state.stats.skills)
 	match c.skill:
 		&"flare_burst":
 			for m in _monsters_near(at, state.skill("radius")):
-				_damage(m, dmg, 0, Color(1, 0.6, 0.25))
+				_damage(m, dmg * (1.0 + state.mod(&"skill_boss") if m.is_boss else 1.0), 0, Color(1, 0.6, 0.25))
 				if not m.dead:
 					m.ignite(cfg.burn_time * state.skill("burn_mult"), cfg.burn_tick)
 			sfx.play(&"fire")
@@ -554,7 +643,7 @@ func _skill_moment(at: Vector2, col: Color) -> void:
 
 func _on_burn_tick(m: Enemy) -> void:
 	if phase == Phase.PLAYING:
-		_damage(m, cfg.burn_damage + state.mod(&"burn_damage_bonus"), 0, Color(1, 0.6, 0.25))
+		_damage(m, (cfg.burn_damage + state.mod(&"burn_damage_bonus")) * (1.0 + state.mod(&"burn_pct")), 0, Color(1, 0.6, 0.25))
 
 
 func _spread_fire(from: Enemy) -> void:
@@ -595,6 +684,8 @@ func _physics_process(delta: float) -> void:
 	if phase != Phase.PLAYING:
 		return
 	run_time += delta
+	if not wave_clear_pending:
+		state.challenge_time += delta
 	var w := state.current_wave()
 	if spawned < _spawn_queue.size():
 		spawn_timer -= delta
@@ -641,7 +732,7 @@ func _auto_step(delta: float) -> void:
 
 ## The boss's rage bar is full: it smashes the Heart and the attempt ends.
 func _boss_rage(m: Enemy) -> void:
-	state.damage_player(state.hp)
+	state.damage_player(state.hp, true)
 	danger_flash = cfg.feel.danger_flash_time
 	juice.add_trauma(1.0)
 	sfx.play(&"leak")
@@ -835,6 +926,26 @@ func _exit_tree() -> void:
 	_bank()
 
 
+## A challenge counter reached `value`: meets every open goal of that kind it satisfies.
+func _check_goal(kind: StringName, value: int) -> void:
+	for n in _goals.duplicate():
+		if n.goal == kind and value >= maxi(n.goal_count, 1):
+			_meet(n)
+
+
+## A challenge is met: saved at once (even if the attempt is then lost) and shouted.
+func _meet(n: TreeNodeData) -> void:
+	_goals.erase(n)
+	if not banks_valor():
+		return
+	var p := GameData.progress(biome.id)
+	if not String(n.id) in p.challenges:
+		p.challenges.append(String(n.id))
+	GameData.save_now()
+	if not quiet:
+		_shout("CHALLENGE MET: %s" % n.display_name.to_upper(), 1.6)
+
+
 ## Player attempts add their Valor to the world's progress; bot and showcase runs never do.
 func banks_valor() -> bool:
 	return not bot and not showcase
@@ -963,7 +1074,13 @@ func _build_hud() -> void:
 	_hp_bar = HudBar.make(BAR_W, UiKit.RED, "", UiKit.icon("heart"))
 	_hp_bar.name = "HeartBar"
 	_hp_bar.position = Vector2(_hp_bar_x(view.y - 30.0), view.y - 30.0)
-	_corner(Vector2(0, view.y)).add_child(_hp_bar)
+	var corner := _corner(Vector2(0, view.y))
+	corner.add_child(_hp_bar)
+	# The Ember Ward's HP, just above the Heart's, while the ward stands.
+	_ward_bar = HudBar.make(BAR_W, UiKit.GOLD)
+	_ward_bar.name = "WardBar"
+	_ward_bar.position = _hp_bar.position - Vector2(0, 22)
+	corner.add_child(_ward_bar)
 	# Combo badge, top left; its own pops animate its scale, so the shrink sits on a holder.
 	_combo = ComboBadge.new()
 	_combo.setup(cfg.feel, cfg)
@@ -1023,6 +1140,10 @@ func _refresh_hud() -> void:
 		return
 	_hp_bar.value = float(state.hp) / state.max_hp
 	_hp_bar.text = "%d / %d" % [state.hp, state.max_hp]
+	_ward_bar.visible = ward_up()
+	if ward_up():
+		_ward_bar.value = 1.0 - float(ward_damage) / ward_max()
+		_ward_bar.text = "%d / %d" % [ward_max() - ward_damage, ward_max()]
 	_update_valor_label()
 	_wave_label.text = "WAVE %d" % (state.wave_index + 1) if not state.current_wave().boss else "BOSS WAVE"
 
@@ -1203,11 +1324,12 @@ func _draw_danger_zone() -> void:
 	var outer := cfg.heart_radius + f.danger_glow_height * (0.5 + 0.5 * danger)
 	for i in 6:
 		draw_circle(heart_pos, lerpf(outer, cfg.heart_radius, i / 6.0), Color(red, a / 4.0))
-	if not ward_on():
+	if not ward_up():
 		return
 	var low := ward.points(48)
 	var col := cfg.ward_color.lerp(red, flash)
-	var shimmer := 0.75 + 0.25 * sin(anim_t * 2.0)
+	# The glow dims as the ward wears down.
+	var shimmer := (0.75 + 0.25 * sin(anim_t * 2.0)) * lerpf(0.35, 1.0, 1.0 - float(ward_damage) / ward_max())
 	draw_polyline(low, Color(col, 0.25 * shimmer), cfg.ward_width * 4.0, true)
 	draw_polyline(low, Color(col, 0.9), cfg.ward_width, true)
 	draw_polyline(ward.points(48, 3.0), Color(col, 0.35 * shimmer), 1.0, true)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"v_market"
+display_name = "Ember Market"
+branch = &"valor"
+text = "every Fire node costs 10% less"
+max_level = 1
+cost = 480.0
+growth = 1.0
+requires = Array[StringName]([&"v_lucky"])
+needs_wave = 0
+keystone = true
+built = false
+effects = {}

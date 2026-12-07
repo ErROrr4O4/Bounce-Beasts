@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"b_wild"
+display_name = "Wildfire"
+branch = &"beast"
+text = "burning monsters spread fire when they die (off until bought)"
+max_level = 1
+cost = 216.0
+growth = 1.0
+requires = Array[StringName]([&"b_burn"])
+needs_wave = 0
+keystone = true
+built = true
+effects = {&"fire_spread": 1.0}

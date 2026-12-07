@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"b_burn"
+display_name = "Hot Hooves"
+branch = &"beast"
+text = "burn deals +25% more"
+max_level = 6
+cost = 36.0
+growth = 1.5
+requires = Array[StringName]([&"b_horns"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"burn_pct": 0.25}

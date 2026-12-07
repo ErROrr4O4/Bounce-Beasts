@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"s_power"
+display_name = "Bigger Flare"
+branch = &"skill"
+text = "+20% skill damage"
+max_level = 8
+cost = 48.0
+growth = 1.5
+requires = Array[StringName]([&"s_flare"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"skill_damage_pct": 0.2}

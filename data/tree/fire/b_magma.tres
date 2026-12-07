@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"b_magma"
+display_name = "Magma Horns"
+branch = &"beast"
+text = "Form 2: horns leave magma pools"
+max_level = 5
+cost = 192.0
+growth = 1.6
+requires = Array[StringName]([&"b_evolve"])
+needs_wave = 0
+keystone = false
+built = false
+effects = {}

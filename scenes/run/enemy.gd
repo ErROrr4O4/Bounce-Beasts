@@ -7,6 +7,8 @@ signal reached_line(enemy: Enemy)
 signal burn_ticked(enemy: Enemy)
 ## A summoner's ring has charged: the run plants its summons now.
 signal summoned(enemy: Enemy)
+## Clawing the Ember Ward: deal attack to it (world_look.md §3).
+signal clawed(enemy: Enemy)
 
 ## Decimal HP (world_look.md §3): small damage bonuses always count.
 var hp := 6.0
@@ -27,6 +29,14 @@ var defend_y := 500.0
 ## Monsters head for the Ember Heart and hurt it on touching it (reach = the Heart's radius).
 var heart_pos := Vector2(INF, INF)
 var heart_reach := 0.0
+## The Ember Ward while it stands (null: none or broken); a monster touching it stops and claws
+## it every claw_every seconds.
+var ward: Ward = null
+var claw_every := 1.0
+var clawing := false
+## Seconds until the next claw; counts down while not stunned and never resets on leaving, so
+## knocking a monster off and back never claws faster than once per claw_every.
+var _claw_cd := 0.0
 ## Draw scale of the sprite (RunConfig.monster_size); the radius is already scaled.
 var art_scale := 1.0
 var burn_left := 0.0
@@ -277,6 +287,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		control_meter = maxf(control_meter - control_decay * delta, 0.0)
 	_pulled = false
+	if stun_left <= 0.0:
+		_claw_cd = maxf(_claw_cd - delta, 0.0)
 	if stun_left > 0.0:
 		stun_left = maxf(stun_left - delta, 0.0)
 	elif position.y >= park_y:
@@ -284,7 +296,10 @@ func _physics_process(delta: float) -> void:
 		position.y = park_y
 		parked_for = maxf(parked_for, 0.0) + delta
 		position.x = clampf(_base_x + sin(_t * 1.2 + _phase) * wobble, min_x + radius, max_x - radius)
+	elif at_ward():
+		_claw()
 	else:
+		clawing = false
 		_march(delta)
 	var l := look()
 	if l and l.summon and l.summon_every > 0.0:
@@ -303,6 +318,22 @@ func _physics_process(delta: float) -> void:
 			reached_line.emit(self)
 	elif position.y >= defend_y:
 		reached_line.emit(self)
+
+
+## Touching the standing ward (or below it: pieces, summons, knockback and hops are held at it).
+func at_ward() -> bool:
+	return ward != null and not is_boss and position.y + radius >= ward.y_at(position.x)
+
+
+## Stands on the ward's outer side and claws it: on arrival, then every claw_every seconds.
+func _claw() -> void:
+	clawing = true
+	_hop_left = 0.0
+	_hop_t = 0.0
+	position.y = minf(position.y, ward.y_at(position.x) - radius)
+	if _claw_cd <= 0.0:
+		_claw_cd = claw_every
+		clawed.emit(self)
 
 
 func _march(delta: float) -> void:

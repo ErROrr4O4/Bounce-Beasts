@@ -44,6 +44,11 @@ const TESTS := [
 	"test_fire_roster",
 	"test_save_v3",
 	"test_valor",
+	"test_tree_data",
+	"test_tree_buying",
+	"test_tree_effects",
+	"test_challenges",
+	"test_ember_ward",
 ]
 
 const RUN_SCENE := "res://scenes/run/run.tscn"
@@ -636,6 +641,8 @@ func test_skills() -> bool:
 	var c: CreatureData = data.creatures[&"emberhorn"]
 	check(c.skill == &"flare_burst" and c.skill_name != "" and c.skill_text != "" and c.skill_charge > 0, "Emberhorn has Flare Burst")
 	var run: Node = await _empty_run()
+	check(not run.state.skill_on(), "the skill is locked until Flare Burst")
+	run.state.modifiers[&"skill"] = 1.0  # Flare Burst
 	run.set_physics_process(false)
 	var m := _monster_at(run, Vector2(320, 200))
 	m.hp = 9999
@@ -1334,3 +1341,199 @@ func test_valor() -> bool:
 	gd.apply({})
 	gd.save_now()
 	return true
+
+
+func _fire_tree() -> UpgradeTree:
+	return UpgradeTree.load_dir("res://data/tree/fire")
+
+
+## Every node of the pacing model has a .tres with the same numbers (fire_chapter_prototype.md §4).
+func test_tree_data() -> bool:
+	var sim: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/pacing/fire_chapter.json"))
+	var tree := _fire_tree()
+	check(tree.nodes.size() == sim.nodes.size(), "one .tres per node (%d)" % tree.nodes.size())
+	var built := 0
+	for id: String in sim.nodes:
+		var j: Dictionary = sim.nodes[id]
+		var n: TreeNodeData = tree.nodes.get(StringName(id))
+		if n == null:
+			check(false, "%s has a .tres" % id)
+			continue
+		var reqs: Array = []
+		for r in n.requires:
+			reqs.append(String(r))
+		check(n.display_name == j.name and String(n.branch) == j.branch and n.max_level == int(j.max)
+			and is_equal_approx(n.cost, j.cost) and is_equal_approx(n.growth, j.growth) and reqs == j.requires
+			and n.built == bool(j.get("built", true)), "%s matches the pacing model" % id)
+		if n.built:
+			built += 1
+			check(not n.effects.is_empty(), "%s does something in the game" % id)
+		if n.keystone:
+			check(n.max_level == 1, "%s: a keystone has one level" % id)
+	check(built == 29, "29 nodes are built (%d)" % built)
+	return true
+
+
+## Cost, locks with their reason, and buying (fire_chapter_prototype.md §4).
+func test_tree_buying() -> bool:
+	var tree := _fire_tree()
+	var p := {"valor": 0.0, "nodes": {}, "challenges": [], "best_wave": 0}
+	var horns: TreeNodeData = tree.nodes[&"b_horns"]
+	check(tree.cost(p, &"b_horns") == roundf(horns.cost), "level 1 costs the first cost")
+	check(not tree.buy(p, &"b_horns") and p.nodes.is_empty(), "too little Valor: nothing bought")
+	p.valor = 1000.0
+	check(tree.buy(p, &"b_horns") and p.nodes.b_horns == 1 and is_equal_approx(p.valor, 1000.0 - roundf(horns.cost)), "buying spends exactly the cost")
+	var v: float = p.valor
+	var c2 := tree.cost(p, &"b_horns")
+	check(c2 == roundf(horns.cost * horns.growth), "level 2 costs cost x growth")
+	tree.buy(p, &"b_horns")
+	check(is_equal_approx(p.valor, v - c2), "and spends that")
+	check(tree.why_locked(p, &"h_arc") == "Needs Ember Heart", "a requirement not owned locks it (%s)" % tree.why_locked(p, &"h_arc"))
+	check(tree.why_locked(p, &"b_magma") == "Coming later" and not tree.buy(p, &"b_magma"), "later nodes are never bought")
+	p.nodes["b_burn"] = 1
+	p.nodes["b_wild"] = 1
+	check(tree.why_locked(p, &"b_evolve") == "Reach wave 12", "Evolve needs wave 12 reached")
+	p.best_wave = 12
+	check(tree.why_locked(p, &"b_evolve") == "", "then it opens")
+	check(tree.why_locked(p, &"c_brave").begins_with("Goal:"), "a challenge is locked until its goal is met")
+	p.challenges.append("c_brave")
+	check(tree.buy(p, &"c_brave"), "then it can be bought")
+	check(tree.why_locked(p, &"c_brave") == "Max level", "and a one-level node is then maxed")
+	var mods := tree.modifiers(p)
+	check(is_equal_approx(mods[&"damage_pct"], 0.4) and is_equal_approx(mods[&"valor"], 0.2), "modifiers sum level x effect")
+	return true
+
+
+## What the nodes do in an attempt.
+func test_tree_effects() -> bool:
+	var cfg := run2_cfg()
+	var st := RunState.new(cfg, data.get_creature(cfg.beast), 5)
+	var plain := st.compute_damage(0)
+	st.apply_tree({&"damage_pct": 0.4, &"heart_hp_pct": 0.2, &"form": 1.0})
+	check(is_equal_approx(st.compute_damage(0) / plain, 1.4 * (st.beast.base_damage + st.beast.form_damage_bonus(2)) / (st.beast.base_damage + st.beast.form_damage_bonus(1))),
+		"Sharp Horns: damage x (1 + damage_pct)")
+	check(st.form == 2, "Evolve: Form 2")
+	check(st.max_hp == roundi(cfg.player_max_hp * 1.2) and st.hp == st.max_hp, "Ember Heart: +20% Heart HP")
+	st.modifiers[&"last_ember"] = 1.0
+	st.damage_player(st.hp + 5)
+	check(st.hp == 1 and st.heart_hit, "Last Ember leaves 1 HP once")
+	st.damage_player(5)
+	check(st.hp == 0, "only once")
+	# Player attempts take the saved node levels.
+	var gd: Node = root.get_node("GameData")
+	gd.apply({})
+	gd.progress(&"fire").nodes = {"b_horns": 2, "s_flare": 1, "l_auto": 1}
+	var run: Node = await _empty_run()
+	check(is_equal_approx(run.state.mod(&"damage_pct"), 0.4) and run.state.skill_on() and run.auto_launch_on(), "a player's attempt uses the saved nodes")
+	var ball: CreatureBall = run._spawn_ball(run.launcher, Vector2.UP)
+	run.state.modifiers[&"double_hit"] = 1.0
+	var d1: float = run.hit_damage(ball)
+	run.state.modifiers[&"double_hit"] = 0.0
+	check(is_equal_approx(d1, 2.0 * run.hit_damage(ball)), "Lucky Horn doubles a hit")
+	run.state.modifiers[&"bounce_speedup"] = 0.5
+	for i in 5:
+		run._bounce_speedup(ball)
+	check(is_equal_approx(ball.speed, run.launch_speed() * cfg.bounce_speed_cap), "Springy Hide speeds up to the cap")
+	ball.queue_free()
+	run.state.modifiers[&"twin_launch"] = 1.0
+	await physics_frame
+	run.state.stats.shots = cfg.twin_every - 1
+	run.beast_ready = true
+	run.launch(false)
+	check(run._balls.get_child_count() == 2 and run.state.stats.twins == 1, "Twin Launch fires a second shot on the 5th launch")
+	run.state.modifiers[&"heart_heal"] = 0.1
+	run.state.hp = 10
+	run.resolved = 999
+	run._check_wave_clear()
+	check(run.state.hp == 10 + ceili(run.state.max_hp * 0.1), "Heart Glow heals after a cleared wave")
+	run.free()
+	gd.apply({})
+	gd.save_now()
+	return true
+
+
+## Challenges are met during a player's attempt and saved at once.
+func test_challenges() -> bool:
+	var gd: Node = root.get_node("GameData")
+	gd.apply({})
+	var run: Node = await _empty_run()
+	var ids: Array = []
+	for n: TreeNodeData in run._goals:
+		ids.append(String(n.id))
+	check(ids.has("c_sharp") and ids.has("c_brave") and not ids.has("c_flare"), "open goals are the built challenges")
+	run._check_goal(&"aimed_hits", 19)
+	check(not gd.progress(&"fire").challenges.has("c_sharp"), "19 aimed hits are not enough")
+	run._check_goal(&"aimed_hits", 20)
+	check(gd.progress(&"fire").challenges.has("c_sharp"), "20 aimed hits meet Sharpshooter")
+	run._check_goal(&"launch_bounces", 10)
+	check(gd.progress(&"fire").challenges.has("c_ricochet"), "10 bounces in a launch meet Ricochet")
+	run.state.wave_index = 7
+	run._start_wave()
+	check(gd.progress(&"fire").challenges.has("c_untouched"), "reaching wave 8 unhurt meets Untouched")
+	run.state.heart_hit = true
+	run.state.wave_index = _boss_wave(run.cfg)
+	run._start_wave()
+	check(gd.progress(&"fire").challenges.has("c_brave"), "reaching the boss meets Face the Boss")
+	run.free()
+	gd.load_game()
+	check(gd.progress(&"fire").challenges.size() == 4, "met challenges are saved")
+	var run2: Node = await _empty_run()
+	run2.state.heart_hit = true
+	run2.state.wave_index = 7
+	run2._start_wave()
+	check(run2._goals.size() == 1, "a hurt Heart does not meet Untouched; only Swift is left")
+	run2.state.wave_index = 9
+	run2.state.challenge_time = 200.0
+	run2.resolved = 999
+	run2._check_wave_clear()
+	check(run2._goals.size() == 1, "wave 10 cleared too slowly does not meet Swift")
+	run2.wave_clear_pending = false
+	run2.state.challenge_time = 150.0
+	run2._check_wave_clear()
+	check(run2._goals.is_empty(), "under 3 minutes meets Swift")
+	run2.free()
+	gd.apply({})
+	gd.save_now()
+	return true
+
+
+## The Ember Ward barrier (world_look.md §3).
+func test_ember_ward() -> bool:
+	var run: Node = await _empty_run()
+	var off := _monster_at(run, Vector2(run.ward.cx, run.ward.y_at(run.ward.cx) - 4.0))
+	check(off.ward == null, "without Ember Ward nothing claws")
+	off.free()
+	run.state.modifiers[&"ward"] = 1.0
+	check(run.ward_max() == roundi(run.state.max_hp * run.cfg.ward_hp_share), "ward HP = 30% of the Heart's")
+	run.state.modifiers[&"ward_hp_pct"] = 0.2
+	check(run.ward_max() == roundi(run.state.max_hp * run.cfg.ward_hp_share * 1.2), "Thick Ward adds 20%")
+	var m := _monster_at(run, Vector2(run.ward.cx, run.ward.y_at(run.ward.cx) - m_radius_guess()))
+	m.speed = 30.0
+	await physics_frame
+	await physics_frame
+	check(m.clawing and run.ward_damage == m.attack, "a monster at the arc claws its attack at once (%d)" % run.ward_damage)
+	var y := m.position.y
+	for i in 65:
+		await physics_frame
+	check(run.ward_damage == 2 * m.attack and is_equal_approx(m.position.y, y), "it stands and claws again after a second")
+	check(run.state.hp == run.state.max_hp and not run.state.heart_hit, "the Heart is not hurt")
+	var below := _monster_at(run, Vector2(run.ward.cx + 40, run.ward.y_at(run.ward.cx + 40) + 20.0))
+	await physics_frame
+	await physics_frame
+	check(below.position.y <= run.ward.y_at(below.position.x) - below.radius + 0.5, "a monster below the arc is held on its outer side")
+	run.ward_damage = run.ward_max() - 1
+	run._on_clawed(m)
+	check(run.ward_broken and not run.ward_up() and m.ward == null and below.ward == null, "at 0 the ward breaks and monsters walk on")
+	var b: CreatureBall = run._spawn_ball(run.launcher, Vector2.UP)
+	check(b.ward == null, "the next shot bounces off the flat line")
+	b.free()
+	await physics_frame
+	await physics_frame
+	check(m.position.y > y, "the monster walks on to the Heart")
+	run.free()
+	return true
+
+
+func m_radius_guess() -> float:
+	return 10.0
+

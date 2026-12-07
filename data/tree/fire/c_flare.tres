@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"c_flare"
+display_name = "Flare Master"
+branch = &"challenge"
+text = "5 skills in one attempt"
+max_level = 1
+cost = 144.0
+growth = 1.0
+requires = Array[StringName]([&"s_flare"])
+needs_wave = 0
+keystone = false
+built = false
+effects = {}
+goal = &"skills"
+goal_count = 5
+goal_wave = 0
+goal_time = 0.0

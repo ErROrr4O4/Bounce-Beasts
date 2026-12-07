@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"s_after"
+display_name = "Afterglow"
+branch = &"skill"
+text = "the skill leaves burning ground"
+max_level = 3
+cost = 120.0
+growth = 1.8
+requires = Array[StringName]([&"s_wide"])
+needs_wave = 0
+keystone = false
+built = false
+effects = {}

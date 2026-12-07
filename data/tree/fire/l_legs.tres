@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"l_legs"
+display_name = "Strong Legs"
+branch = &"launch"
+text = "+10% launch speed"
+max_level = 8
+cost = 24.0
+growth = 1.45
+requires = Array[StringName]([])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"launch_speed_bonus": 0.1}

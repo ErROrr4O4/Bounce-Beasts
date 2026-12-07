@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"l_bounce"
+display_name = "Springy Hide"
+branch = &"launch"
+text = "+6% speed after each bounce (resets each launch)"
+max_level = 5
+cost = 53.0
+growth = 1.6
+requires = Array[StringName]([&"l_legs"])
+needs_wave = 0
+keystone = false
+built = true
+effects = {&"bounce_speedup": 0.06}

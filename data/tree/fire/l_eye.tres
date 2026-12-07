@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"l_eye"
+display_name = "Hunter's Eye"
+branch = &"launch"
+text = "aimed launches (dragged by you) deal x1.25"
+max_level = 1
+cost = 72.0
+growth = 1.0
+requires = Array[StringName]([&"l_legs"])
+needs_wave = 0
+keystone = true
+built = true
+effects = {&"aim_bonus": 0.25}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"h_arc"
+display_name = "Ember Ward"
+branch = &"heart"
+text = "a glowing arc over the Heart; monsters must break it (ward HP = 30% of Heart HP) before they reach the Heart"
+max_level = 1
+cost = 108.0
+growth = 1.0
+requires = Array[StringName]([&"h_hp"])
+needs_wave = 0
+keystone = true
+built = true
+effects = {&"ward": 1.0}

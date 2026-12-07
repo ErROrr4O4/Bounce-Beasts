@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"h_aim"
+display_name = "Guiding Arc"
+branch = &"heart"
+text = "bounces off the ward turn 10° toward the nearest monster"
+max_level = 3
+cost = 144.0
+growth = 1.9
+requires = Array[StringName]([&"h_arc", &"l_rebound"])
+needs_wave = 0
+keystone = false
+built = false
+effects = {}

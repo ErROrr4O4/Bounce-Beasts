@@ -16,21 +16,39 @@ var wave_index := 0
 var modifiers: Dictionary = {}  # StringName -> float
 var stats := {"shots": 0, "bounces": 0, "monster_hits": 0, "best_combo": 0, "damage": 0.0, "aimed_hits": 0, "elites": 0,
 	"kills": 0, "leaks": 0, "waves_cleared": 0, "burns": 0, "spreads": 0,
-	"monster_splits": 0, "summons": 0, "blocked": 0, "skills": 0}
+	"monster_splits": 0, "summons": 0, "blocked": 0, "skills": 0, "twins": 0}
 ## Skill charge: monster hits since the skill last fired, kept between launches and waves
 ## (docs/design/skills.md).
 var charge := 0
 ## Valor earned this attempt, a decimal (fire_chapter_prototype.md §4).
 var valor := 0.0
+## The Heart was hurt this attempt (the Untouched challenge).
+var heart_hit := false
+## Lucky Horn's own dice, so the run's seeded sequence is the same with or without it.
+var luck := RandomNumberGenerator.new()
+## Attempt time for challenges: counts while playing, not between waves or paused.
+var challenge_time := 0.0
+## Last Ember (tree) already saved the Heart this attempt.
+var last_ember_used := false
 
 
 ## beast: the CreatureData to play (normally creatures[cfg.beast]).
 func _init(cfg: RunConfig, beast_data: CreatureData, seed_value: int = 0) -> void:
 	config = cfg
 	rng.seed = seed_value if seed_value != 0 else randi()
+	luck.seed = rng.seed + 1
 	beast = beast_data
 	form = clampi(cfg.beast_form, 1, 3)
 	max_hp = cfg.player_max_hp
+	hp = max_hp
+
+
+## The upgrade tree's modifiers for this attempt (UpgradeTree.modifiers): the form (Evolve) and
+## the Heart's max HP (Ember Heart) follow from them.
+func apply_tree(mods: Dictionary) -> void:
+	modifiers = mods.duplicate()
+	form = clampi(config.beast_form + int(mod(&"form")), 1, 3)
+	max_hp = maxi(1, roundi(config.player_max_hp * (1.0 + mod(&"heart_hp_pct"))))
 	hp = max_hp
 
 
@@ -59,7 +77,12 @@ func skill(key: String) -> float:
 
 ## The skill meter is full: the next monster hit fires the skill.
 func skill_ready() -> bool:
-	return beast.skill != &"" and charge >= beast.skill_charge
+	return skill_on() and charge >= beast.skill_charge
+
+
+## The beast's skill is unlocked (the config's flag or the tree's Flare Burst, "skill").
+func skill_on() -> bool:
+	return beast.skill != &"" and flag(&"skill", config.skill_unlocked)
 
 
 ## The beast's art in its form.
@@ -69,7 +92,7 @@ func art() -> CreatureArt:
 
 ## Damage of a hit, as a decimal (world_look.md §3): small % bonuses always count. At least 0.1.
 func compute_damage(combo: int, scale := 1.0) -> float:
-	var base := (beast.base_damage + beast.form_damage_bonus(form) + mod(&"damage_bonus")) * scale
+	var base := (beast.base_damage + beast.form_damage_bonus(form) + mod(&"damage_bonus")) * scale * (1.0 + mod(&"damage_pct"))
 	var mult := (1.0 + combo * (config.combo_step + mod(&"combo_step_bonus"))) * config.combo_tier_bonus(combo)
 	return maxf(0.1, base * mult)
 
@@ -87,7 +110,14 @@ func boss_valor(kind: MonsterData, n: int) -> float:
 	return config.kill_valor * pow(config.wave_growth, n - 1) * share * (1.0 + mod(&"valor")) * (1.0 + mod(&"boss_valor"))
 
 
-func damage_player(amount: int) -> void:
+## Hurts the Heart. Last Ember (tree) leaves 1 HP once per attempt, unless `final` (the boss's rage).
+func damage_player(amount: int, final := false) -> void:
+	if amount > 0:
+		heart_hit = true
+	if hp - amount <= 0 and not final and mod(&"last_ember") > 0.0 and not last_ember_used and hp > 0:
+		last_ember_used = true
+		hp = 1
+		return
 	hp = maxi(0, hp - amount)
 
 

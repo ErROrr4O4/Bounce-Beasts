@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TreeNodeData" format=3]
+
+[ext_resource type="Script" path="res://systems/tree_node_data.gd" id="1_tn"]
+
+[resource]
+script = ExtResource("1_tn")
+id = &"b_evolve"
+display_name = "Evolve: Form 2"
+branch = &"beast"
+text = "Emberhorn evolves (needs wave 12 reached)"
+max_level = 1
+cost = 720.0
+growth = 1.0
+requires = Array[StringName]([&"b_wild"])
+needs_wave = 12
+keystone = true
+built = true
+effects = {&"form": 1.0}
